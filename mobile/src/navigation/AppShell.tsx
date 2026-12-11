@@ -55,7 +55,7 @@ export function AppShell() {
     <View style={styles.frame}>
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.header}>
         {isRoleHome ? (
-          <RoleHomeHeader onMenu={() => setMenuOpen(true)} onProfile={() => router.navigate('/profile')} />
+          <RoleHomeHeader onHome={openHome} onMenu={() => setMenuOpen(true)} onProfile={() => router.navigate('/profile')} />
         ) : (
           <View style={styles.headerRow}>
             {(showTabs || isPet || isRecipient)
@@ -66,9 +66,15 @@ export function AppShell() {
                 </Pressable>
               )
               : <HeaderAction label="Back" onPress={goBack} />}
-            <View style={isPet ? styles.content : undefined}>
-              <AppText role="subheading" tone="brand">{isPet ? 'Pet' : 'KindBite'}</AppText>
-            </View>
+            {isPet ? (
+              <View style={styles.content}>
+                <AppText role="subheading" tone="brand">Pet</AppText>
+              </View>
+            ) : (
+              <Pressable accessibilityRole="button" accessibilityLabel="KindBite Home" onPress={openHome} style={styles.action}>
+                <AppText role="subheading" tone="brand">KindBite</AppText>
+              </Pressable>
+            )}
             <View style={styles.headerActions}>
               <Pressable accessibilityRole="switch" accessibilityLabel="Dark mode" aria-checked={isDark} accessibilityState={{ checked: isDark }}
                 onPress={toggle} style={styles.themeAction}>

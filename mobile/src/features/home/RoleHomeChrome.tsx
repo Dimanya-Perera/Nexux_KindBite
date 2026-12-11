@@ -3,7 +3,9 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@/ui/ThemeProvider';
 import { fontKey } from '@/ui/theme';
 
-export function RoleHomeHeader({ onMenu, onProfile }: { onMenu: () => void; onProfile: () => void }) {
+export function RoleHomeHeader({ onHome, onMenu, onProfile }: {
+  onHome: () => void; onMenu: () => void; onProfile: () => void;
+}) {
   const { colors, isDark } = useTheme();
   return (
     <View style={[styles.header, { borderColor: colors.chromeBorder }]}>
@@ -11,10 +13,12 @@ export function RoleHomeHeader({ onMenu, onProfile }: { onMenu: () => void; onPr
         <Pressable accessibilityRole="button" accessibilityLabel="Open menu" hitSlop={{ left: 6, right: 6 }} onPress={onMenu} style={styles.menu}>
           <Image source={require('./assets/menu.png')} style={[styles.menuIcon, isDark && { tintColor: colors.tealInk }]} />
         </Pressable>
-        <View style={styles.logo}>
-          <Image source={require('./assets/logo.png')} resizeMode="stretch" style={styles.logoArtwork} />
-        </View>
-        <Text style={[styles.brandLabel, isDark && { color: colors.tealInk }]}>KindBite</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="KindBite Home" onPress={onHome} style={styles.brandLink}>
+          <View style={styles.logo}>
+            <Image source={require('./assets/logo.png')} resizeMode="stretch" style={styles.logoArtwork} />
+          </View>
+          <Text style={[styles.brandLabel, isDark && { color: colors.tealInk }]}>KindBite</Text>
+        </Pressable>
       </View>
       <View style={styles.headerActions}>
         <Image source={require('./assets/bell.png')} style={[styles.bell, isDark && { tintColor: colors.tealInk }]} accessible accessibilityLabel="Notifications" />
@@ -64,6 +68,7 @@ export function RoleHomeFooter({ withoutPet }: { withoutPet: boolean }) {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 64, paddingHorizontal: 16, borderBottomWidth: 1 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  brandLink: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
   menu: { width: 32, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   menuIcon: { width: 20, height: 20, resizeMode: 'contain' },
   logo: { position: 'relative', width: 28, height: 28, overflow: 'hidden' },
