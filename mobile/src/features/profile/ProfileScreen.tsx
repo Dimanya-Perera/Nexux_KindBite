@@ -1,12 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { creditProfileReward, useWallet } from '@/shared/wallet';
 import * as Picker from 'expo-image-picker';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
   Image,
   Modal,
+  PanResponder,
   Platform,
   Pressable,
   ScrollView,
@@ -16,6 +17,7 @@ import {
   View,
   type ImageSourcePropType,
   type TextStyle,
+  type ViewStyle,
 } from 'react-native';
 import { palette as p, fontKey } from '@/ui/theme';
 
@@ -190,6 +192,115 @@ function BadgeConfetti() {
   );
 }
 
+const privacyHoldDuration = 1200;
+const privacyTouchStyle =
+  Platform.OS === 'web'
+    ? ({ touchAction: 'none', userSelect: 'none' } as ViewStyle)
+    : undefined;
+
+function PrivacyControl({
+  enabled,
+  isPrivate,
+  onConfirm,
+}: {
+  enabled: boolean;
+  isPrivate: boolean;
+  onConfirm: () => void;
+}) {
+  const fill = useRef(new Animated.Value(0)).current;
+  const holding = useRef(false);
+  const action = useRef({ enabled, onConfirm });
+  action.current = { enabled, onConfirm };
+  const [inProgress, setInProgress] = useState(false);
+  useEffect(() => () => fill.stopAnimation(), [fill]);
+
+  const gesture = useMemo(() => {
+    function reset() {
+      if (!holding.current) return;
+      holding.current = false;
+      fill.stopAnimation();
+      fill.setValue(0);
+      setInProgress(false);
+    }
+
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => action.current.enabled,
+      onPanResponderMove: (_, { dx, dy }) => {
+        if (dy > -28 || Math.abs(dx) >= 45) {
+          reset();
+          return;
+        }
+        if (holding.current || !action.current.enabled) return;
+        holding.current = true;
+        setInProgress(true);
+        Animated.timing(fill, {
+          toValue: 1,
+          duration: privacyHoldDuration,
+          easing: Easing.linear,
+          useNativeDriver: false,
+        }).start(({ finished }) => {
+          if (!finished || !holding.current) return;
+          holding.current = false;
+          setInProgress(false);
+          if (action.current.enabled) action.current.onConfirm();
+        });
+      },
+      onPanResponderRelease: reset,
+      onPanResponderTerminate: reset,
+      onPanResponderTerminationRequest: () => false,
+    });
+  }, [fill]);
+
+  return (
+    <View style={s.privacy}>
+      <View
+        {...gesture.panHandlers}
+        accessible
+        accessibilityRole="button"
+        accessibilityLabel={
+          isPrivate ? 'Profile is private' : 'Make profile anonymous'
+        }
+        accessibilityHint="Swipe up on the circle and hold until it fills."
+        accessibilityState={{ disabled: !enabled }}
+        accessibilityActions={[
+          { name: 'activate', label: 'Make profile anonymous' },
+        ]}
+        onAccessibilityAction={({ nativeEvent }) => {
+          if (nativeEvent.actionName === 'activate' && enabled) onConfirm();
+        }}
+        style={[s.circle, enabled && privacyTouchStyle]}
+      >
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            bottom: 0,
+            width: '100%',
+            height: isPrivate
+              ? '100%'
+              : fill.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: ['0%', '100%'],
+                }),
+            backgroundColor: '#86d79c',
+          }}
+        />
+        <Icon source={art.private} size={24} />
+      </View>
+      <Label weight={600}>
+        {isPrivate ? 'Profile is private' : 'Make profile anonymous'}
+      </Label>
+      <Label size={12}>
+        {isPrivate
+          ? 'Your name and photo are hidden from public view.'
+          : inProgress
+            ? 'Keep holding to confirm'
+            : 'Swipe up on the circle and hold to confirm'}
+      </Label>
+    </View>
+  );
+}
+
 const initial = {
   name: 'Supun Perera',
   photo: '',
@@ -208,8 +319,6 @@ export function ProfileScreen() {
   const [all, setAll] = useState(false),
     [edit, setEdit] = useState(false),
     [name, setName] = useState('');
-  const [progress, setProgress] = useState(0),
-    privacyEnd = useRef(0);
   const [flight, setFlight] = useState<{
     x: number;
     y: number;
@@ -324,25 +433,7 @@ export function ProfileScreen() {
       collapsable={false}
       style={{ flex: 1, backgroundColor: 'white' }}
     >
-      <ScrollView
-        scrollEventThrottle={16}
-        contentContainerStyle={s.content}
-        onScroll={({ nativeEvent: e }) => {
-          if (!ready || current.current.private || !privacyEnd.current) return;
-          const amount = Math.max(
-            0,
-            Math.min(
-              1,
-              (e.contentOffset.y +
-                e.layoutMeasurement.height -
-                privacyEnd.current) /
-                140,
-            ),
-          );
-          setProgress(amount);
-          if (amount >= 1) save({ private: true });
-        }}
-      >
+      <ScrollView contentContainerStyle={s.content}>
         <View style={s.card}>
           <View style={s.row}>
             <View>
@@ -499,37 +590,11 @@ export function ProfileScreen() {
               ))}
           </View>
         </View>
-        <View
-          style={s.privacy}
-          onLayout={({ nativeEvent: { layout } }) => {
-            privacyEnd.current = layout.y + layout.height;
-          }}
-        >
-          <View style={s.circle}>
-            <View
-              style={{
-                position: 'absolute',
-                bottom: 0,
-                width: '100%',
-                height: ((profile.private ? 1 : progress) * 100 +
-                  '%') as `${number}%`,
-                backgroundColor: '#86d79c',
-              }}
-            />
-            <Icon source={art.private} size={24} />
-          </View>
-          <Label weight={600}>
-            {profile.private ? 'Profile is private' : 'Make profile anonymous'}
-          </Label>
-          <Label size={12}>
-            {profile.private
-              ? 'Your name and photo are hidden from public view.'
-              : progress > 0
-                ? 'Keep scrolling to confirm'
-                : 'Hide your name & photo from public view'}
-          </Label>
-        </View>
-        <View style={{ height: 145 }} />
+        <PrivacyControl
+          enabled={ready && !profile.private}
+          isPrivate={profile.private}
+          onConfirm={() => save({ private: true })}
+        />
         {error ? <Label color={p.danger}>{error}</Label> : null}
       </ScrollView>
       {flight && (
