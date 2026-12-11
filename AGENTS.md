@@ -22,6 +22,7 @@ Before touching another owner's screen or a shared file, use an issue or draft P
 - Keep screen code within its feature area. Put a component in shared UI when multiple features need the same behaviour. Coordinate shared navigation with Dimanya and request review from the destination screen owner.
 - Agree on route names, required inputs, status values, and loading or error states before changing a cross-feature interface. Keep common roles, listing data, and QR or delivery statuses in shared definitions. Use shared fixtures when screens are built in parallel.
 - Give each app-wide change a named lead. Examples include framework setup, root navigation, design tokens, dependencies and lockfiles, and CI. Land shared setup or interface changes in a small PR first when multiple branches depend on them. If a change affects existing consumers, update them together or provide a compatible transition.
+- Follow the [mobile folder ownership map](README.md#run-the-mobile-app). Keep screen logic in `mobile/src/features/` and export it through a thin route in the matching `mobile/app/` directory. Coordinate edits to `mobile/src/ui/`, `mobile/src/navigation/`, `mobile/src/shared/`, root layouts, and framework config as shared changes.
 
 ### Branch, review, and merge
 
@@ -40,4 +41,4 @@ Before touching another owner's screen or a shared file, use an issue or draft P
 - Restrict food requests to verified recipients. Preserve anonymity where selected, including the map identity and post-delivery review prompts. Use fictional details in examples and prototypes.
 - Check the work distribution before changing a screen boundary. Update affected handoffs and documentation when behaviour or design tokens change.
 
-Run the [UI consistency checks](README.md#ui-consistency-checks) after changing tokens, style observations, or the checker. When an app framework is selected, add its setup, run, and verification commands to the README.
+Run the [UI consistency checks](README.md#ui-consistency-checks) after changing tokens, style observations, or the checker. For mobile changes, run the [mobile checks](README.md#run-the-mobile-app) and exercise the changed routes in the app.

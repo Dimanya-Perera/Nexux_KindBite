@@ -2,6 +2,8 @@
 
 Screen ownership follows the Round 2 design specification, PDF pages 1–3. Responsibilities below include each owner's screen variants, states, and shared components listed there.
 
+See the [mobile folder and route map](README.md#run-the-mobile-app) for the implementation directories assigned to each owner.
+
 ## Dasun Jayasanka
 
 | Screen | Responsibility |
