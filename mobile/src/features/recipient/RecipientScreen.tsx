@@ -9,18 +9,19 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import { HandoverQr } from '@/ui/HandoverQr';
 import { AppText, Button } from '@/ui';
 import { themedStyles, useTheme } from '@/ui/ThemeProvider';
 import {
   cancelClaim,
   confirmClaim,
   dismissCancellation,
+  handoverCode,
   useRecipientSession,
   type Collection,
 } from '@/shared/recipientSession';
 
 const photo = require('./assets/Image4.png');
-const code = require('./assets/QrCode.png');
 const options = {
   pickup: { label: 'Pickup', icon: require('./assets/PickupIcon.png') },
   delivery: {
@@ -48,10 +49,10 @@ const details = [
 ] as const;
 const meal = [
   ['Food type', 'Home-cooked Vegetarian'],
-  ['Food', 'Vegetable Rice & Curry Pack'],
+  ['Food', 'Home-Cooked Vegetable Meal'],
   ['Quantity', '2 Meal Portions'],
-  ['Collection location', 'Katubedda Junction, Moratuwa'],
-  ['Collection time', 'Today, 6:30 PM – 7:00 PM'],
+  ['Collection location', 'Greenwood Kitchen'],
+  ['Collection time', 'Before 8:00 PM today'],
 ];
 function Page({
   children,
@@ -121,10 +122,15 @@ export function RecipientScreen() {
   const router = useRouter(),
     s = useStyles(),
     { colors } = useTheme(),
-    { verified, claim, cancelledAt } = useRecipientSession();
-  const photoWidth = Math.min(400, Math.max(0, useWindowDimensions().width - 40));
+    { verified, claim, cancelledAt, ready, error } = useRecipientSession();
+  const photoWidth = Math.min(
+    400,
+    Math.max(0, useWindowDimensions().width - 40),
+  );
   const [choice, setChoice] = useState<Collection>('pickup'),
     [popup, setPopup] = useState(false);
+  const [claimError, setClaimError] = useState('');
+  const [claiming, setClaiming] = useState(false);
   const selected = claim?.method ?? choice;
   return (
     <Page cancellation={cancelledAt}>
@@ -157,7 +163,10 @@ export function RecipientScreen() {
         source={photo}
         accessibilityLabel="Home-cooked vegetable rice and curry"
         resizeMode="cover"
-        style={[s.photo, { width: photoWidth, height: photoWidth * 225 / 400 }]}
+        style={[
+          s.photo,
+          { width: photoWidth, height: (photoWidth * 225) / 400 },
+        ]}
       />
       <View style={s.card}>
         <AppText role="subheading">Food details</AppText>
@@ -206,13 +215,26 @@ export function RecipientScreen() {
               ✓
             </AppText>
           </View>
-          <Button onPress={() => router.push('/recipient/accepted')}>
-            View request
+          <Button
+            onPress={() =>
+              router.push(
+                claim.status === 'delivered'
+                  ? {
+                      pathname: '/completion',
+                      params: { role: 'recipient', order: claim.id },
+                    }
+                  : '/recipient/accepted',
+              )
+            }
+          >
+            {claim.status === 'delivered'
+              ? 'View completed order'
+              : 'View request'}
           </Button>
         </>
       ) : (
         <>
-          <Button disabled={!verified} onPress={() => setPopup(true)}>
+          <Button disabled={!verified || !ready} onPress={() => setPopup(true)}>
             Claim Food
           </Button>
           {!verified && (
@@ -231,10 +253,24 @@ export function RecipientScreen() {
               Claim 2 servings of Home-Cooked Vegetable Meal for{' '}
               {options[selected].label.toLowerCase()}?
             </AppText>
+            {claimError ? <AppText tone="danger">{claimError}</AppText> : null}
             <Button
-              onPress={() => {
-                confirmClaim(selected);
-                setPopup(false);
+              disabled={claiming}
+              onPress={async () => {
+                setClaiming(true);
+                setClaimError('');
+                try {
+                  await confirmClaim(selected);
+                  setPopup(false);
+                } catch (cause) {
+                  setClaimError(
+                    cause instanceof Error
+                      ? cause.message
+                      : 'Could not claim the meal.',
+                  );
+                } finally {
+                  setClaiming(false);
+                }
               }}
             >
               Confirm claim
@@ -251,8 +287,10 @@ export function RecipientScreen() {
 export function AcceptedScreen() {
   const s = useStyles(),
     router = useRouter(),
-    { claim } = useRecipientSession();
+    { claim, ready, error } = useRecipientSession();
   const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [cancelError, setCancelError] = useState('');
+  const [cancelling, setCancelling] = useState(false);
   const [now, setNow] = useState(Date.now);
   const deadline = claim?.cancelUntil;
   useEffect(() => {
@@ -262,32 +300,54 @@ export function AcceptedScreen() {
     const interval = setInterval(tick, 250);
     return () => clearInterval(interval);
   }, [deadline]);
+  if (!ready)
+    return (
+      <Page>
+        <AppText>{error || 'Loading order…'}</AppText>
+      </Page>
+    );
   if (!claim) return <Redirect href="/recipient" />;
+  if (claim.status === 'delivered')
+    return (
+      <Redirect
+        href={{
+          pathname: '/completion',
+          params: { role: 'recipient', order: claim.id },
+        }}
+      />
+    );
   const delivery = claim.method === 'delivery';
-  const remaining = Math.max(0, Math.ceil((claim.cancelUntil - now) / 1000));
+  const remaining =
+    claim.status === 'claimed'
+      ? Math.max(0, Math.ceil((claim.cancelUntil - now) / 1000))
+      : 0;
+  const token = handoverCode(claim, delivery ? 'delivery' : 'pickup');
   const countdown = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
   return (
     <Page>
       <View style={s.center}>
         <Image source={require('./assets/HappyPuppy.png')} style={s.puppy} />
         <AppText role="pageHeading" tone="brand">
-          Your request has been accepted!
+          Your meal is reserved!
         </AppText>
-        <AppText>A kind heart has accepted your food request. 💚</AppText>
+        <AppText>Your food claim is confirmed. 💚</AppText>
         <AppText role="secondaryBody" tone="muted">
           {delivery
-            ? 'Your meal is on its way! A volunteer will contact you shortly with the collection details.'
+            ? claim.status === 'picked-up'
+              ? 'Your meal is on its way!'
+              : 'Waiting for the volunteer to confirm pickup.'
             : 'Collect your meal during the pickup window below.'}
         </AppText>
       </View>
       <View style={[s.note, s.center]}>
         <AppText>Please produce this QR code when receiving the food</AppText>
-        <Image
-          source={code}
-          accessibilityLabel="Collection QR code"
-          style={s.code}
-        />
-        <AppText role="caption">Pickup Code · {claim.id}</AppText>
+        <HandoverQr code={token} />
+        <AppText role="caption">
+          {delivery ? 'Delivery' : 'Pickup'} code · {claim.id}
+        </AppText>
+        <AppText selectable role="caption">
+          {token}
+        </AppText>
       </View>
       <AppText role="sectionHeading">Your meal details</AppText>
       <View style={s.card}>
@@ -320,16 +380,31 @@ export function AcceptedScreen() {
         <View style={s.scrim}>
           <View style={s.dialog} accessibilityViewIsModal>
             <AppText role="sectionHeading">Cancel this order?</AppText>
+            {cancelError ? (
+              <AppText tone="danger">{cancelError}</AppText>
+            ) : null}
             <AppText>
               {remaining
                 ? 'Confirm to cancel your food claim.'
                 : 'The 3-minute cancellation window has closed.'}
             </AppText>
             <Button
-              disabled={remaining === 0}
-              onPress={() => {
-                setConfirmingCancel(false);
-                if (cancelClaim()) router.dismissTo('/recipient');
+              disabled={remaining === 0 || cancelling}
+              onPress={async () => {
+                setCancelling(true);
+                setCancelError('');
+                try {
+                  await cancelClaim();
+                  setConfirmingCancel(false);
+                } catch (cause) {
+                  setCancelError(
+                    cause instanceof Error
+                      ? cause.message
+                      : 'Could not cancel the order.',
+                  );
+                } finally {
+                  setCancelling(false);
+                }
               }}
             >
               Confirm cancellation
@@ -348,8 +423,23 @@ export function AcceptedScreen() {
 }
 export function DeliveryScreen() {
   const s = useStyles(),
-    { claim } = useRecipientSession(),
+    { claim, ready, error } = useRecipientSession(),
     [qr, setQr] = useState(false);
+  if (!ready)
+    return (
+      <Page>
+        <AppText>{error || 'Loading order…'}</AppText>
+      </Page>
+    );
+  if (claim?.status === 'delivered')
+    return (
+      <Redirect
+        href={{
+          pathname: '/completion',
+          params: { role: 'recipient', order: claim.id },
+        }}
+      />
+    );
   if (claim?.method !== 'delivery') return <Redirect href="/recipient" />;
   return (
     <Page>
@@ -359,7 +449,11 @@ export function DeliveryScreen() {
             Delivery status
           </AppText>
           <View style={s.badge}>
-            <AppText role="caption">On the way</AppText>
+            <AppText role="caption">
+              {claim.status === 'picked-up'
+                ? 'On the way'
+                : 'Waiting for pickup'}
+            </AppText>
           </View>
         </View>
         <View style={s.steps}>
@@ -367,7 +461,15 @@ export function DeliveryScreen() {
           {['Going to pickup', 'Picked up', 'On the way'].map((label, i) => (
             <View style={s.step} key={label}>
               <View style={s.dot}>
-                <AppText tone="inverse">{i === 2 ? '●' : '✓'}</AppText>
+                <AppText tone="inverse">
+                  {claim.status === 'picked-up'
+                    ? i === 2
+                      ? '●'
+                      : '✓'
+                    : i === 0
+                      ? '●'
+                      : '○'}
+                </AppText>
               </View>
               <AppText role="caption">{label}</AppText>
             </View>
@@ -376,15 +478,14 @@ export function DeliveryScreen() {
       </View>
       <Image
         source={require('./assets/Map.png')}
-        accessibilityLabel="Illustrated delivery route from Colombo 7 Café to you"
+        accessibilityLabel="Illustrative delivery map"
         style={s.map}
       />
       <View style={[s.between, s.eta]}>
         <Image source={require('./assets/ClockIcon.png')} style={s.icon} />
         <View style={{ flex: 1 }}>
-          <AppText tone="brand">Latest arrival in 10 mins</AppText>
+          <AppText tone="brand">Arrival time pending</AppText>
         </View>
-        <AppText role="caption">On time</AppText>
       </View>
       <Pressable
         accessibilityRole="button"
@@ -408,12 +509,7 @@ export function DeliveryScreen() {
           onPress={() => setQr(false)}
           style={s.qrOnly}
         >
-          <Image
-            source={code}
-            accessible={false}
-            resizeMode="contain"
-            style={s.largeCode}
-          />
+          <HandoverQr code={handoverCode(claim, 'delivery')} size={246} />
         </Pressable>
       </Modal>
     </Page>
@@ -529,14 +625,6 @@ const useStyles = themedStyles((c) =>
     },
     center: { alignItems: 'center', gap: 12 },
     puppy: { width: 104, height: 104 },
-    code: {
-      width: '80%',
-      maxWidth: 280,
-      aspectRatio: 1,
-      resizeMode: 'contain',
-      backgroundColor: 'white',
-      borderRadius: 12,
-    },
     map: {
       width: '100%',
       aspectRatio: 400 / 456,
@@ -578,6 +666,5 @@ const useStyles = themedStyles((c) =>
       backgroundColor: 'white',
       padding: 20,
     },
-    largeCode: { width: '100%', height: '85%', maxWidth: 480 },
   }),
 );

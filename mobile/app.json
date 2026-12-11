@@ -7,6 +7,15 @@
     "userInterfaceStyle": "light",
     "android": { "package": "org.teamnmdd.kindbite" },
     "ios": { "bundleIdentifier": "org.teamnmdd.kindbite" },
-    "plugins": ["expo-router"]
+    "plugins": [
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow KindBite to scan order handover codes.",
+          "recordAudioAndroid": false
+        }
+      ]
+    ]
   }
 }

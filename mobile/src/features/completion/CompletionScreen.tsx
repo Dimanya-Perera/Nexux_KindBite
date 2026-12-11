@@ -15,13 +15,9 @@ import { fontKey } from '@/ui/theme';
 import { missions, missionRunKey } from '../volunteer/missions';
 import { isRole, type Role } from '@/shared/roles';
 
-// A separate, already handed-over demo order. Active claims and pickup scans cannot unlock this receipt.
-const receipt = {
-  id: 'KB-2047',
-  handover: 'delivery-confirmed',
-  coins: 20,
-  gift: 10,
-} as const;
+import { useRecipientSession } from '@/shared/recipientSession';
+import { creditHandoverReward, handoverReward } from '@/shared/wallet';
+
 const heroes = {
   recipient: require('./assets/HappyPuppyWithHeart.png'),
   volunteer: require('./assets/BunnyOriginalArtwork.png'),
@@ -51,19 +47,19 @@ function Panel({
   const s = useStyles();
   return <View style={[s.card, warm && s.warm]}>{children}</View>;
 }
-function Coins({ bonus = false }: { bonus?: boolean }) {
+function Coins({ credited }: { credited: boolean }) {
   const s = useStyles();
   return (
     <View style={s.coins}>
       <Image source={require('./assets/GoldCoinImage.png')} style={s.coin} />
       <View style={s.flex}>
         <AppText role="subheading" tone="brand">
-          {bonus ? '+10 bonus coins' : '+20 coins'}
+          {credited ? '+' + handoverReward + ' coins' : 'Reward pending'}
         </AppText>
         <AppText role="caption" tone="muted">
-          {bonus
-            ? 'They sent you this reward'
-            : 'Coins earned for completing your food request.'}
+          {credited
+            ? 'Added to your Kindness Coins balance.'
+            : 'The wallet reward is being processed.'}
         </AppText>
       </View>
     </View>
@@ -114,11 +110,19 @@ export function CompletionScreen() {
     role?: string;
     order?: string;
   }>();
-  if (!isRole(role) || !order) return <Redirect href="/home" />;
-  if (order === receipt.id) return <Receipt key={role} role={role} order={order} />;
-  if (role !== 'volunteer' || !missions.some(mission => mission.id === order))
+  const { claim, ready, error } = useRecipientSession();
+  if (role === 'volunteer' && order && missions.some(mission => mission.id === order))
+    return <MissionReceipt key={order} order={order} />;
+  if (!ready) return <AppText>{error || 'Loading order…'}</AppText>;
+  if (
+    !isRole(role) ||
+    !claim ||
+    order !== claim.id ||
+    claim.status !== 'delivered' ||
+    (role === 'volunteer' && claim.method !== 'delivery')
+  )
     return <Redirect href="/home" />;
-  return <MissionReceipt key={order} order={order} />;
+  return <Receipt key={claim.id + role} role={role} order={claim.id} rewardEligible />;
 }
 function MissionReceipt({ order }: { order: string }) {
   const [confirmed, setConfirmed] = useState<boolean | null>(null);
@@ -134,11 +138,28 @@ function MissionReceipt({ order }: { order: string }) {
   if (!confirmed) return <Redirect href="/home/volunteer" />;
   return <Receipt role="volunteer" order={order} />;
 }
-function Receipt({ role, order }: { role: Role; order: string }) {
+function Receipt({ role, order, rewardEligible = false }: { role: Role; order: string; rewardEligible?: boolean }) {
   const router = useRouter(),
     s = useStyles(),
     { colors } = useTheme(),
     recipient = role === 'recipient';
+  const [credited, setCredited] = useState(false);
+  const [rewardError, setRewardError] = useState(false);
+  const [rewardAttempt, setRewardAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    if (!rewardEligible) return;
+    creditHandoverReward(order)
+      .then(() => {
+        if (active) setCredited(true);
+      })
+      .catch(() => {
+        if (active) setRewardError(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [order, rewardAttempt, rewardEligible]);
   const [ready, setReady] = useState(false),
     [privateRecipient, setPrivateRecipient] = useState(true),
     [saved, setSaved] = useState<Feedback>({}),
@@ -177,7 +198,7 @@ function Receipt({ role, order }: { role: Role; order: string }) {
     return () => {
       active = false;
     };
-  }, [role, recipient, order]);
+  }, [order, role, recipient]);
   const home = () =>
     router.dismissTo({ pathname: '/home/[role]', params: { role } });
   async function save(change: Feedback) {
@@ -186,7 +207,10 @@ function Receipt({ role, order }: { role: Role; order: string }) {
     setError('');
     try {
       const next = { ...saved, ...change };
-      await AsyncStorage.setItem(feedbackKey(order, role), JSON.stringify(next));
+      await AsyncStorage.setItem(
+        feedbackKey(order, role),
+        JSON.stringify(next),
+      );
       setSaved(next);
       if (change.review) setReviewOpen(false);
     } catch {
@@ -256,11 +280,23 @@ function Receipt({ role, order }: { role: Role; order: string }) {
           little act of kindness.
         </AppText>
       </View>
+      <AppText role="caption">Order {order}</AppText>
       <Panel warm>
         <AppText role="subheading" tone="brand">
           Your kindness rewards
         </AppText>
-        <Coins />
+        {rewardEligible ? <Coins credited={credited} /> : <AppText>This practice mission is complete.</AppText>}
+        {rewardError && (
+          <Button
+            variant="outlined"
+            onPress={() => {
+              setRewardError(false);
+              setRewardAttempt((n) => n + 1);
+            }}
+          >
+            Retry wallet reward
+          </Button>
+        )}
       </Panel>
       {recipient ? (
         <Panel>
@@ -337,7 +373,7 @@ function Receipt({ role, order }: { role: Role; order: string }) {
           <Panel>
             <AppText role="sectionHeading">They appreciate you!</AppText>
             <AppText tone="muted">
-              The recipient sent a thank-you note and reward for{' '}
+              Thank-you messages from the recipient for{' '}
               {role === 'donor'
                 ? 'your generous donation.'
                 : 'delivering their meal.'}
@@ -349,16 +385,14 @@ function Receipt({ role, order }: { role: Role; order: string }) {
                 )}
                 <View style={s.flex}>
                   <AppText tone="brand">Message from your recipient</AppText>
-                  <AppText role="caption">Delivered safely • Just now</AppText>
+                  <AppText role="caption">Handover confirmed</AppText>
                 </View>
               </View>
               <View style={s.quote}>
                 <AppText>
-                  {fromRecipient.message ??
-                    'Thank you so much for your kindness! This meal truly made my day. 💚'}
+                  {fromRecipient.message ?? 'No thank-you message yet.'}
                 </AppText>
               </View>
-              <Coins bonus />
               {role === 'donor' &&
                 !privateRecipient &&
                 fromRecipient.review && (
