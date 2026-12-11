@@ -1,10 +1,10 @@
 # KindBite mobile design specification
 
-The Round 2 design PDF supplies the screen inventory, palette, typography, and layout values. The Round 1 project brief supplies the user journeys and behaviour. See [work distribution](WORK_DISTRIBUTION.md) for screen-by-screen responsibilities.
+The Round 2 design PDF supplies the screen inventory. The Figma colour and design rules and the four screen exports supply the detailed UI styles. The Round 1 brief supplies the user journeys and behaviour. See [work distribution](WORK_DISTRIBUTION.md) for screen-by-screen responsibilities.
 
 ## Mobile layout
 
-Use a **390 × 844 px** reference frame. Treat these values as reference design dimensions and adapt the layout to the actual screen, safe areas, and text size. Use Figma Auto Layout and reusable components for design work.
+Use the **390 × 844 px** and **440 × 956 px** reference frames. Adapt the layout to the actual screen, safe areas, and text size. Use Figma Auto Layout and reusable components for design work.
 
 | Layout element | Reference size |
 | --- | --- |
@@ -41,11 +41,25 @@ Green is the primary brand colour, supported by white and black. Provide light a
 | Cream | `#EFEBDF` |
 | Lime | `#ADBF15` |
 
-The design PDF shows all five brand swatches at 100% opacity. Surface, text, border, and status colour assignments for each theme are open. Check contrast when mapping swatches to UI roles. Use text or icons alongside colour for food type, urgency, and verification states.
+The Figma references use white canvas and cards, cream feature cards, teal ink for card text, and charcoal section headings. The expanded [design tokens](design/tokens.json) contain the UI palette and light-theme button variants. Dark-theme and disabled-state values are still open. Check text contrast when implementing the palette. Use text or icons alongside colour for food type, urgency, and verification states.
+
+| Button variant | Fill | Label | Reference use |
+| --- | --- | --- | --- |
+| Vibrant primary | `#16A34A` | `#FFFFFF` | Claim Food, Submit Rating, Continue to Home |
+| Forest primary | `#156730` | `#EFEBDF` or `#FFFFFF` | Shop, Send Thank-You |
+| Wallet pill | `#788B30` | `#EFEBDF` | Pet room coin balance |
+| Outlined | `#FFFFFF` | `#156730` or `#173D30` | Volunteer Delivery, Back |
+| Mint active | `#ECFDF5` | `#156730` | Selected Pickup, anonymous profile action |
+| Soft neutral | `#F9FAF8` | `#173D30` | Cancel logout, close drawer |
+| Pet care tile | Earth tones | `#156730` | Feed, Dress Up, Decorate, Play |
+| Danger row | `#FEF2F2` | `#DC2626` | Logout in the drawer |
+| Ghost | Transparent | `#6B7280` or `#526045` | Cancel Request, Skip |
+
+Use a 44 × 44 px touch area even when the visible control is smaller, such as the 36 px ghost button.
 
 ## Typography
 
-Use **Playpen Sans** as the brand typeface. Use readable, script-appropriate fallbacks for Sinhala and Tamil where needed. Check translated labels and larger text on small screens.
+Use **Playpen Sans** for app content, controls, and app navigation labels. Use **Inter** for system UI in the reference designs. Use readable, script-appropriate fallbacks for Sinhala and Tamil where needed. Check translated labels and larger text on small screens.
 
 | Text style | Size | Weight |
 | --- | --- | --- |
@@ -68,6 +82,12 @@ Use **Playpen Sans** as the brand typeface. Use readable, script-appropriate fal
 - **Recipient.** Register through a verification route, view food details, and request eligible food using Kindness Coins. Show photo, donor information and rating, advisory check, and remaining usable time before a request. After volunteer acceptance, show status, the route map, and the QR for delivery. A confirmed receipt opens thanks, gifting or rating, and an optional external shop review for eligible recipients.
 - **Progression.** Pet care, clothing, and home decoration use Kindness Coins. The shop and level-up pop-up support progression. Profile shows badges, history, XP, and level. Leaderboards show a podium and ranked list by role.
 
+## Reference screen details
+
+- **Profile and navigation.** Use a circular forest green camera badge with a cream border. The recipient, volunteer, and donor flow exports use a 45% green highlight for the active Home tab. The 440 px mockups reserve a 40 px bottom area for the home indicator with a teal ink accent. Respect the device's safe area and system indicator in the app.
+- **Pet shop.** The 440 × 956 px reference has an 812 px wardrobe scroll area. Keep the room floor grounded and the puppy on its fixed, stepped podium while the wardrobe contents scroll.
+- **Recipient delivery and completion.** Reuse the selected mint pickup control, the outlined volunteer delivery control, cream QR and rewards cards, and vibrant main actions. Use the forest action for the recipient's thank-you and keep the recipient, volunteer, and donor completion content role-specific.
+
 ## Product behaviour
 
 - Verified recipients can request food. Offer verification through a registered institution or a senior religious figure. Show an anonymous marker for recipients who choose anonymity, and omit the external shop-review prompt for them.
@@ -82,3 +102,5 @@ Use **Playpen Sans** as the brand typeface. Use readable, script-appropriate fal
 | --- | --- |
 | `NEXUS_UIUX_NMDD_R1.pdf` | PDF pages 7–14 for design implications, journeys, proposed features, and behaviour. Pages 14–16 for early wireframes. |
 | `design spec.pdf` (Round 2) | PDF pages 1–3 for responsibilities, page 4 for palette, page 5 for font and theme toggle, and pages 6–10 for layout and typography. |
+| `KindBite_Colors_and_Design_Rules.md` | Figma-derived colours, button variants, typography, layout, and reference component details. |
+| `Pet Companion & Shop.pdf`, `Profile & Navigation.pdf`, `Recipient Meal & Delivery Flow.pdf`, `Order Completion R,V,D.pdf` | Round 2 light-theme screen references for the pet room, profile, delivery, and completion flows. |

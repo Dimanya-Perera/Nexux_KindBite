@@ -18,7 +18,19 @@ The Round 1 concept also proposes a late-night option for requested surplus to g
 | [AGENTS.md](AGENTS.md) | Instructions for contributors and coding agents |
 | [Design specification](DESIGN_SPEC.md) | Mobile UI rules, design tokens, navigation, and flow requirements |
 | [Work distribution](WORK_DISTRIBUTION.md) | Screen inventory, team ownership, and cross-owner handoffs |
+| [Design tokens](design/tokens.json) | Shared light-theme styles, palette, typography, and layout values |
 
-This repository currently contains the product and design documentation. The app framework, data services, and local development commands are pending selection.
+## UI consistency checks
+
+Run the same checks as GitHub Actions with Python 3. No third-party packages are required.
+
+```sh
+python scripts/check_ui.py
+python -B -m unittest discover -s scripts -p test_ui.py
+```
+
+The default command checks the [reference style data](design/reference/light.json), transcribed from the design rules and labelled using the screen exports. It validates button colours, strokes, dimensions, touch targets, and label text styles, plus the reported text roles. To audit your own style data, use the same JSON structure and run `python scripts/check_ui.py path/to/styles.json`. Report resolved values from the screen or component, using six-digit hex colours, `null` for transparent fills or absent borders, and design units for sizes. Use the `system` text role to check the Inter family where the design supplies no system type scale.
+
+The app framework and data services are pending selection. Once the app exists, have component tests export resolved styles to this checker and add screenshot comparisons for the rendered screens. The current workflow checks reference data on pull requests and pushes to `main`.
 
 **Team NMDD** · Dimanya Perera, Neleesha Peiris, Methoo Gunathilake, and Dasun Jayasanka
