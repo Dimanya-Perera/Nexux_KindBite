@@ -38,6 +38,9 @@ export function RoleHomeScreen() {
       {actions[role].map(({ href, label }) => (
         <Button key={label} onPress={() => { enterRolePreview(role); router.push(href); }}>{label}</Button>
       ))}
+      <Button variant="outlined" onPress={() => router.push({
+        pathname: '/completion', params: { role, order: 'KB-2047' },
+      })}>View completed order</Button>
       <Button variant="outlined" onPress={() => router.push('/food-map')}>Food map</Button>
       <Button variant="ghost" onPress={() => router.replace('/home')}>Switch role preview</Button>
     </ScreenHeading>
