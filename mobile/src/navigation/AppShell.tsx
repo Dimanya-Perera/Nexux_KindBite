@@ -1,12 +1,12 @@
 import { themedStyles, useTheme } from '@/ui/ThemeProvider';
 import { Stack, useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SideNavigation } from '@/features/profile/MenuScreen';
 import { ProfileFooter } from '@/features/profile/ProfileFooter';
 import { RoleHomeFooter, RoleHomeHeader } from '@/features/home/RoleHomeChrome';
-import { isRole } from '@/shared/roles';
+import { isRole, type Role } from '@/shared/roles';
 import { AppText } from '@/ui';
 import { layout } from '@/ui/theme';
 
@@ -26,7 +26,28 @@ export function AppShell() {
   const isPet = pathname === '/pet' || pathname === '/pet/shop';
   const isRecipient = pathname === '/recipient' || pathname.startsWith('/recipient/');
   const inHome = pathname === '/home' || pathname.startsWith('/home/');
-  const isRoleHome = pathname.startsWith('/home/') && isRole(pathname.slice('/home/'.length));
+  const role = pathname.startsWith('/home/') ? pathname.slice('/home/'.length) : null;
+  const isRoleHome = isRole(role);
+  const withoutPet = role === 'recipient' && pet === 'none';
+  const [lastRoleHome, setLastRoleHome] = useState<{ role: Role; withoutPet: boolean } | null>(null);
+  useEffect(() => {
+    if (isRole(role)) setLastRoleHome({ role, withoutPet });
+  }, [role, withoutPet]);
+
+  function openHome() {
+    if (inHome) return;
+    if (!lastRoleHome) {
+      router.navigate('/home');
+      return;
+    }
+    router.dismissTo({
+      pathname: '/home/[role]',
+      params: {
+        role: lastRoleHome.role,
+        ...(lastRoleHome.withoutPet ? { pet: 'none' } : {}),
+      },
+    });
+  }
   const showTabs = inHome || tabs.some(({ href }) => href === pathname);
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/home'));
 
@@ -65,9 +86,9 @@ export function AppShell() {
         <Stack screenOptions={{ headerShown: false, contentStyle: styles.frame }} />
       </View>
       <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.footer}>
-        {(pathname === '/profile' || isRecipient) && <ProfileFooter />}
-        {pathname === '/pet' && <ProfileFooter activeTab="/pet" />}
-        {isRoleHome && <RoleHomeFooter withoutPet={pathname === '/home/recipient' && pet === 'none'} />}
+        {(pathname === '/profile' || isRecipient) && <ProfileFooter onHomePress={openHome} />}
+        {pathname === '/pet' && <ProfileFooter activeTab="/pet" onHomePress={openHome} />}
+        {isRoleHome && <RoleHomeFooter withoutPet={withoutPet} />}
         {showTabs && !isPet && !isRoleHome && (
           <View style={styles.tabRow} accessibilityRole="tablist">
             {tabs.map(({ href, label }) => {
@@ -77,7 +98,10 @@ export function AppShell() {
                   key={href}
                   accessibilityRole="tab"
                   accessibilityState={{ selected }}
-                  onPress={() => { if (!selected) router.replace(href); }}
+                  onPress={() => {
+                    if (href === '/home') openHome();
+                    else if (!selected) router.replace(href);
+                  }}
                   style={[styles.tab, selected && styles.selectedTab]}
                 >
                   <AppText role="navigation" tone={selected ? 'inverse' : 'default'}>{label}</AppText>
