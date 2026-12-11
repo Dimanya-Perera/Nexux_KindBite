@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SideNavigation } from '@/features/profile/MenuScreen';
+import { ProfileFooter } from '@/features/profile/ProfileFooter';
 import { AppText } from '@/ui';
 import { layout, palette } from '@/ui/theme';
 
@@ -40,6 +41,7 @@ export function AppShell() {
         <Stack screenOptions={{ headerShown: false, contentStyle: styles.frame }} />
       </View>
       <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.footer}>
+        {pathname === '/profile' && <ProfileFooter />}
         {showTabs && (
           <View style={styles.tabRow} accessibilityRole="tablist">
             {tabs.map(({ href, label }) => {
