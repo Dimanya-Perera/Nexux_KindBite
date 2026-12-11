@@ -1,7 +1,8 @@
+import { themedStyles, useTheme } from '@/ui/ThemeProvider';
 import { useId } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { AppText } from './AppText';
-import { layout, palette, textStyle } from './theme';
+import { layout, textStyle } from './theme';
 
 interface Props extends Omit<TextInputProps, 'style' | 'placeholderTextColor'> {
   label: string;
@@ -9,6 +10,8 @@ interface Props extends Omit<TextInputProps, 'style' | 'placeholderTextColor'> {
 }
 
 export function Field({ label, error, accessibilityLabel, ...props }: Props) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const labelId = useId();
   return (
     <View style={styles.field}>
@@ -17,7 +20,7 @@ export function Field({ label, error, accessibilityLabel, ...props }: Props) {
         {...props}
         accessibilityLabel={accessibilityLabel ?? label}
         accessibilityLabelledBy={labelId}
-        placeholderTextColor={palette.mutedOlive}
+        placeholderTextColor={colors.mutedOlive}
         style={[styles.input, error ? styles.error : undefined]}
       />
       {error ? <AppText role="caption" tone="danger" accessibilityLiveRegion="polite">{error}</AppText> : null}
@@ -25,12 +28,12 @@ export function Field({ label, error, accessibilityLabel, ...props }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(palette => StyleSheet.create({
   field: { gap: layout.spacing[1] },
   input: {
     ...textStyle('body'), minHeight: layout.inputHeight, borderRadius: layout.inputRadius,
     borderWidth: 1, borderColor: palette.captionSlate, paddingHorizontal: layout.cardPadding,
-    paddingVertical: layout.spacing[1], color: palette.tealInk, backgroundColor: palette.white,
+    paddingVertical: layout.spacing[1], color: palette.tealInk, backgroundColor: palette.surface,
   },
   error: { borderColor: palette.danger },
-});
+}));
