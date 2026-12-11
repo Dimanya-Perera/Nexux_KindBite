@@ -1,3 +1,4 @@
+import { useMission } from './missions';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import { fontKey, palette } from '@/ui/theme';
@@ -19,6 +20,7 @@ const deliveryMap = {
 type Layer = readonly [x: number, y: number, width: number, height: number];
 
 export function VolunteerMap({ compact = false }: { compact?: boolean }) {
+  const mission = useMission();
   const [scale, setScale] = useState(1);
   const [zoom, setZoom] = useState(1);
   const art = compact ? compactMap : deliveryMap;
@@ -54,10 +56,10 @@ export function VolunteerMap({ compact = false }: { compact?: boolean }) {
         ) : (
           <>
             <View style={[styles.label, { left: 16 * scale, top: 123 * scale }]}>
-              <Text style={styles.green}>Pickup</Text><Text style={styles.location}>Colombo 7 Café</Text>
+              <Text style={styles.green}>Pickup</Text><Text style={styles.location}>{mission.donor}</Text>
             </View>
             <View style={[styles.label, { right: 20 * scale, top: 415 * scale }]}>
-              <Text style={styles.green}>Delivery</Text><Text style={styles.location}>Dehiwala Elders’ Home</Text>
+              <Text style={styles.green}>Delivery</Text><Text style={styles.location}>{mission.destination}</Text>
             </View>
           </>
         )}
@@ -65,8 +67,8 @@ export function VolunteerMap({ compact = false }: { compact?: boolean }) {
       {!compact && (
         <>
           <View style={[styles.distance, styles.label]}>
-            <View><Text style={styles.stat}>1.4 km</Text><Text style={styles.green}>Distance</Text></View>
-            <View style={styles.travel}><Text style={styles.stat}>8 min</Text><Text style={styles.green}>Est. travel time</Text></View>
+            <View><Text style={styles.stat}>{mission.distance}</Text><Text style={styles.green}>Distance</Text></View>
+            <View style={styles.travel}><Text style={styles.stat}>{mission.minutes} min</Text><Text style={styles.green}>Est. travel time</Text></View>
           </View>
           <View style={styles.zoom}>
             <Pressable accessibilityRole="button" accessibilityLabel="Zoom in" onPress={() => setZoom(value => Math.min(1.75, value + 0.25))} style={styles.zoomButton}>

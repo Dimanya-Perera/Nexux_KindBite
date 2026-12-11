@@ -1,4 +1,6 @@
-import { useRouter } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { MissionContext, missions, useMission } from './missions';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { BackHandler, Image, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,7 +10,7 @@ import { useTheme } from '@/ui/ThemeProvider';
 import { palette } from '@/ui/theme';
 import { VolunteerMap } from './VolunteerMap';
 import { VolunteerScanner } from './VolunteerScanner';
-import { Action, Badge, clockIcon, foodPhoto, Glyph, locationIcon, Panel, ResultArtwork, VolunteerText as Label } from './VolunteerUI';
+import { Action, Badge, clockIcon, Glyph, locationIcon, Panel, ResultArtwork, VolunteerText as Label } from './VolunteerUI';
 
 type Screen = 'mission' | 'map' | 'scanner' | 'success' | 'failed';
 type Handover = 'pickup' | 'delivery';
@@ -19,6 +21,17 @@ const checklist = [
 ];
 
 export function VolunteerScreen() {
+  const { mission: id } = useLocalSearchParams<{ mission?: string }>();
+  const mission = id === undefined ? missions[0] : missions.find(item => item.id === id);
+  if (!mission) return <Redirect href="/home/volunteer" />;
+  return <MissionContext.Provider value={mission}><MissionRun key={mission.id} /></MissionContext.Provider>;
+}
+
+function MissionRun() {
+  const mission = useMission();
+  const storageKey = 'kindbite.volunteer.run.v1.' + mission.id;
+  const [loaded, setLoaded] = useState(false);
+  const [storageError, setStorageError] = useState(false);
   const router = useRouter();
   const { colors } = useTheme();
   const [screen, setScreen] = useState<Screen>('mission');
@@ -28,6 +41,36 @@ export function VolunteerScreen() {
   const [showInspection, setShowInspection] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scannedAt, setScannedAt] = useState<Date | null>(null);
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(storageKey).then(raw => {
+      if (!active) return;
+      if (raw) {
+        const run = JSON.parse(raw);
+        if (!['mission', 'map', 'scanner', 'success', 'failed'].includes(run.screen) ||
+          !['pickup', 'delivery'].includes(run.handover) ||
+          ![null, 'pickup', 'delivery'].includes(run.verified) ||
+          !Array.isArray(run.inspection) || !run.inspection.every((value: unknown) => typeof value === 'boolean')) {
+          throw new Error('Invalid saved run');
+        }
+        setScreen(run.screen);
+        setHandover(run.handover);
+        setVerified(run.verified);
+        setInspection(run.inspection);
+        setShowInspection(run.showInspection === true);
+        setScannedAt(run.scannedAt ? new Date(run.scannedAt) : null);
+      }
+      setLoaded(true);
+    }).catch(() => { if (active) setStorageError(true); });
+    return () => { active = false; };
+  }, [storageKey]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    const snapshot = JSON.stringify({ screen, handover, verified, inspection, showInspection, scannedAt });
+    AsyncStorage.setItem(storageKey, snapshot).catch(() => setStorageError(true));
+  }, [loaded, storageKey, screen, handover, verified, inspection, showInspection, scannedAt]);
+
   const pickup = handover === 'pickup';
   const confirmed = verified === 'delivery';
   const currentHandoverVerified = verified === handover;
@@ -74,6 +117,8 @@ export function VolunteerScreen() {
     return () => listener.remove();
   }, [menuOpen, screen]);
 
+  if (storageError) return <SafeAreaView><Label>Could not access saved mission progress.</Label><Action label="Back to Volunteer Home" onPress={volunteerHome} /></SafeAreaView>;
+  if (!loaded) return null;
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.surface }]}>
       {result ? (
@@ -166,32 +211,33 @@ export function VolunteerScreen() {
 }
 
 function Mission({ onClaim }: { onClaim: () => void }) {
+  const mission = useMission();
   return (
     <>
       <View>
-        <Label size={28} weight={700} accessibilityRole="header">Rice & Curry Packs</Label>
+        <Label size={28} weight={700} accessibilityRole="header">{mission.name}</Label>
         <View style={styles.row}>
           <Label tone="muted">Prepared meals</Label>
           <Label>·</Label>
           <Glyph source={require('./assets/1-QuantityIcon.png')} />
-          <Label tone="green" weight={600}>15 packs</Label>
+          <Label tone="green" weight={600}>{mission.quantity}</Label>
         </View>
       </View>
-      <Image source={foodPhoto} resizeMode="cover" style={styles.missionPhoto} />
+      <Image source={mission.image} resizeMode="cover" style={styles.missionPhoto} />
       <Panel>
         <View style={styles.addresses}>
           <Badge><View style={styles.addressBadge}><Glyph source={locationIcon} /><Label size={12} weight={700}>Pickup</Label></View></Badge>
           <View style={styles.flex}>
-            <Label size={15} tone="title" weight={700}>Colombo 7 Café</Label>
-            <Label size={13} tone="muted">Horton Place, Colombo 07</Label>
+            <Label size={15} tone="title" weight={700}>{mission.donor}</Label>
+            <Label size={13} tone="muted">{mission.address}</Label>
           </View>
         </View>
         <Rule />
         <View style={styles.addresses}>
           <Badge tone="warm"><View style={styles.addressBadge}><Glyph source={locationIcon} /><Label size={12} weight={700}>Delivery</Label></View></Badge>
           <View style={styles.flex}>
-            <Label size={15} tone="title" weight={700}>Dehiwala Elders’ Home</Label>
-            <Label size={13} tone="muted">Dehiwala, Sri Lanka</Label>
+            <Label size={15} tone="title" weight={700}>{mission.destination}</Label>
+            <Label size={13} tone="muted">{mission.dropoff}</Label>
           </View>
         </View>
       </Panel>
@@ -200,19 +246,19 @@ function Mission({ onClaim }: { onClaim: () => void }) {
           <Glyph source={clockIcon} />
           <View>
             <Label tone="muted" size={13}>Pickup deadline</Label>
-            <Label size={15} weight={700}>Today · in 3 hours</Label>
+            <Label size={15} weight={700}>Today · in {mission.hours} hours</Label>
           </View>
         </View>
         <Badge tone="urgent">Time-sensitive</Badge>
       </View>
       <Panel tone="warm">
         <Label size={16} weight={700} tone="title">Pickup instructions</Label>
-        <Label tone="title" weight={400}>Collect 15 labelled packs at the café’s side entrance.</Label>
+        <Label tone="title" weight={400}>{mission.instructions}</Label>
       </Panel>
       <View style={styles.mapPreview}>
         <View style={styles.between}>
           <Label size={18} weight={700}>Route preview</Label>
-          <Label tone="green" weight={600}>1.4 km · Est. 8 min</Label>
+          <Label tone="green" weight={600}>{mission.distance} · Est. {mission.minutes} min</Label>
         </View>
         <VolunteerMap compact />
       </View>
@@ -224,6 +270,7 @@ function Mission({ onClaim }: { onClaim: () => void }) {
 function Delivery({ pickup, verified, onScan }: {
   pickup: boolean; verified: boolean; onScan: () => void;
 }) {
+  const mission = useMission();
   return (
     <>
       <VolunteerMap />
@@ -232,7 +279,7 @@ function Delivery({ pickup, verified, onScan }: {
           <Label size={22} weight={700} style={styles.flex}>{verified ? (pickup ? 'Pickup verified' : 'Delivery confirmed') : pickup ? 'Waiting for pickup' : 'On the way to delivery'}</Label>
           <Badge>{pickup ? 'Step 1 of 2' : 'Step 2 of 2'}</Badge>
         </View>
-        <Label tone="muted" weight={400}>{pickup ? 'Collect the donation from Colombo 7 Café.' : 'Deliver the donation to Dehiwala Elders’ Home.'}</Label>
+        <Label tone="muted" weight={400}>{pickup ? `Collect the donation from ${mission.donor}.` : `Deliver the donation to ${mission.destination}.`}</Label>
         <View style={styles.track}><View style={[styles.progress, { width: pickup ? '50%' : '100%' }]} /></View>
       </Panel>
       <Panel style={styles.deliveryDonation}><DonationRow label="Donation" large /></Panel>
@@ -251,6 +298,7 @@ function Verification({ success, pickup, scannedAt, onContinue, onRetry, onBack 
   onContinue: () => void; onRetry: () => void; onBack: () => void;
 }) {
   const time = scannedAt?.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const mission = useMission();
   return (
     <>
       <ResultArtwork success={success} />
@@ -270,14 +318,14 @@ function Verification({ success, pickup, scannedAt, onContinue, onRetry, onBack 
         <View style={styles.summaryDetails}>
           <View style={styles.flex}>
             <Label size={12} tone="muted">{pickup ? 'Donor' : 'Recipient'}</Label>
-            <Label weight={600}>{pickup ? 'Colombo 7 Café' : 'Dehiwala Elders’ Home'}</Label>
+            <Label weight={600}>{pickup ? mission.donor : mission.destination}</Label>
           </View>
           <View style={styles.summaryLocation}>
             <View style={styles.row}>
               <Glyph source={locationIcon} />
               <Label size={12} tone="muted">{pickup ? 'Pickup location' : 'Delivery location'}</Label>
             </View>
-            <Label weight={600}>{pickup ? 'Horton Place, Colombo 07' : 'Dehiwala, Sri Lanka'}</Label>
+            <Label weight={600}>{pickup ? mission.address : mission.dropoff}</Label>
           </View>
         </View>
         <Rule />
@@ -307,15 +355,16 @@ function Verification({ success, pickup, scannedAt, onContinue, onRetry, onBack 
 
 function DonationRow({ label, large = false }: { label?: string; large?: boolean }) {
   const size = large ? 62 : 56;
+  const mission = useMission();
   return (
     <View style={styles.row}>
-      <Image source={foodPhoto} style={[styles.donationPhoto, { width: size, height: size }]} resizeMode="cover" />
+      <Image source={mission.image} style={[styles.donationPhoto, { width: size, height: size }]} resizeMode="cover" />
       <View style={styles.flex}>
         {label && <Label size={12} tone="muted">{label}</Label>}
-        <Label size={16} weight={700} tone="title">Rice & Curry Packs</Label>
+        <Label size={16} weight={700} tone="title">{mission.name}</Label>
         {!label && <Label size={13} tone="muted">Prepared meals</Label>}
       </View>
-      <View style={styles.quantity}><Badge>15 packs</Badge></View>
+      <View style={styles.quantity}><Badge>{mission.quantity}</Badge></View>
     </View>
   );
 }

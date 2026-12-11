@@ -3,7 +3,6 @@ import { Image, Pressable, StyleSheet, Text, View, type ImageSourcePropType, typ
 import { useTheme } from '@/ui/ThemeProvider';
 import { fontKey, palette } from '@/ui/theme';
 
-export const foodPhoto = require('../home/assets/rice-curry.png');
 export const locationIcon = require('./assets/1-LocationIcon.png');
 export const clockIcon = require('./assets/1-PreparationTimeIcon.png');
 

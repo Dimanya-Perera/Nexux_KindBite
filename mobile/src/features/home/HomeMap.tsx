@@ -1,3 +1,4 @@
+import { missions, type Mission } from '../volunteer/missions';
 import { useState } from 'react';
 import { Image, Modal, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -59,7 +60,7 @@ const designs = {
 
 export type HomeMapVariant = keyof typeof designs;
 
-function MapArtwork({ variant, expanded = false }: { variant: HomeMapVariant; expanded?: boolean }) {
+function MapArtwork({ variant, expanded = false, onMission }: { variant: HomeMapVariant; expanded?: boolean; onMission?: (mission: Mission) => void }) {
   const design: MapDesign = designs[variant];
   const [size, setSize] = useState({ width: 0, height: 0 });
   const scale = size.width / 408;
@@ -73,8 +74,8 @@ function MapArtwork({ variant, expanded = false }: { variant: HomeMapVariant; ex
     <View
       style={[styles.canvas, expanded ? styles.expanded : { aspectRatio: 408 / design.height }]}
       onLayout={({ nativeEvent: { layout: { width, height } } }) => setSize({ width, height })}
-      accessible={expanded}
-      accessibilityRole={expanded ? 'image' : undefined}
+      accessible={expanded && !onMission}
+      accessibilityRole={expanded && !onMission ? 'image' : undefined}
       accessibilityLabel={expanded ? 'Map of nearby food in Colombo 07' : undefined}
     >
       {size.width > 0 && (
@@ -108,6 +109,11 @@ function MapArtwork({ variant, expanded = false }: { variant: HomeMapVariant; ex
               <Text style={[styles.placeLabel, { left: 341 * scale, top: 99 * scale + offset }]}>Delivery</Text>
             </>
           )}
+          {onMission && missions.map((mission, index) => (
+            <Pressable key={mission.id} accessibilityRole="button" accessibilityLabel={mission.name}
+              onPress={() => onMission(mission)} hitSlop={6}
+              style={[styles.layer, markerStyle(design.markers[index === 0 ? 1 : 0])]} />
+          ))}
         </>
       )}
     </View>
@@ -122,14 +128,14 @@ export function HomeMapPreview({ variant, onOpen }: { variant: HomeMapVariant; o
   );
 }
 
-export function ExpandedHomeMap({ variant, onClose }: { variant: HomeMapVariant; onClose: () => void }) {
+export function ExpandedHomeMap({ variant, onClose, onMission }: { variant: HomeMapVariant; onClose: () => void; onMission?: (mission: Mission) => void }) {
   return (
     <Modal visible animationType="none" presentationStyle="fullScreen" onRequestClose={onClose}>
       <SafeAreaView style={styles.fullScreen} accessibilityViewIsModal>
         <View style={styles.toolbar}>
           <Button variant="outlined" onPress={onClose}>Back</Button>
         </View>
-        <MapArtwork variant={variant} expanded />
+        <MapArtwork variant={variant} expanded onMission={onMission} />
       </SafeAreaView>
     </Modal>
   );

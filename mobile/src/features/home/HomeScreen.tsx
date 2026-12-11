@@ -1,3 +1,4 @@
+import { missions as listings, type Mission } from '../volunteer/missions';
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, type ImageSourcePropType, type TextProps } from 'react-native';
@@ -27,19 +28,6 @@ const homeContent = {
     companion: 'Pengu', portrait: require('./assets/pengu.png'), mapTitle: 'Around your community', listingTitle: 'Recent donations',
   },
 };
-
-const listings = [
-  {
-    name: 'Rice & Curry Packs', image: require('./assets/rice-curry.png'), quantity: '15 packs',
-    donor: 'Colombo 7 Café', neighbourhood: ' · Colombo 07', distance: '1.4 km',
-    destination: 'Dehiwala Elders’ Home', hours: 3, date: '21 Nov 2026', status: 'Delivered',
-  },
-  {
-    name: 'Home-Cooked Vegetable Meal', image: require('./assets/vegetable-meal.png'), quantity: '2 servings',
-    donor: 'Greenwood Kitchen', neighbourhood: '', distance: '1.2 km',
-    destination: 'Cinnamon Gardens', hours: 4, date: '18 Nov 2026', status: 'Collected',
-  },
-] as const;
 
 export function HomeScreen() {
   const router = useRouter();
@@ -73,6 +61,11 @@ function RoleHome({ role, withoutPet }: { role: Role; withoutPet: boolean }) {
   const mapVariant: HomeMapVariant = withoutPet ? 'noPet' : role;
   const openMap = () => setMapOpen(true);
 
+  function openMission(mission: Mission) {
+    setMapOpen(false);
+    openRoute({ pathname: '/volunteer', params: { mission: mission.id } });
+  }
+
   function openRoute(href: Href) {
     enterRolePreview(role);
     router.push(href);
@@ -94,7 +87,7 @@ function RoleHome({ role, withoutPet }: { role: Role; withoutPet: boolean }) {
           </View>
           <HomeMapPreview variant={mapVariant} onOpen={openMap} />
           {role === 'donor' && <HomeAction onPress={() => openRoute('/surplus')}>Add Surplus Food</HomeAction>}
-          {role === 'volunteer' && <HomeAction onPress={() => openRoute('/volunteer')}>Explore Missions</HomeAction>}
+          {role === 'volunteer' && <HomeAction onPress={openMap}>Explore Missions</HomeAction>}
           {role === 'recipient' && <HomeAction outlined={withoutPet} onPress={openMap}>Explore Food</HomeAction>}
         </View>
         <View style={styles.listings}>
@@ -106,12 +99,12 @@ function RoleHome({ role, withoutPet }: { role: Role; withoutPet: boolean }) {
               role={role}
               withoutPet={withoutPet}
               onPress={role === 'recipient' ? (index === 0 ? openMap : () => openRoute('/recipient'))
-                : role === 'volunteer' && index === 0 ? () => openRoute('/volunteer') : undefined}
+                : role === 'volunteer' ? () => openMission(listing) : undefined}
             />
           ))}
         </View>
       </ScrollView>
-      {mapOpen && <ExpandedHomeMap variant={mapVariant} onClose={() => setMapOpen(false)} />}
+      {mapOpen && <ExpandedHomeMap onMission={role === 'volunteer' ? openMission : undefined} variant={mapVariant} onClose={() => setMapOpen(false)} />}
     </View>
   );
 }
