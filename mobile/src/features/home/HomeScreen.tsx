@@ -85,7 +85,7 @@ function RoleHome({ role, withoutPet }: { role: Role; withoutPet: boolean }) {
           <HomeText size={28} lineHeight={34} weight={700} accessibilityRole="header">{content.greeting}</HomeText>
           <HomeText size={14} lineHeight={20} tone="muted">{withoutPet ? 'A little kindness goes a long way.' : content.subtitle}</HomeText>
         </View>
-        {withoutPet ? <AdoptionCard onCreate={() => openRoute('/account')} /> : <CompanionCard role={role} />}
+        {withoutPet ? <AdoptionCard onCreate={() => openRoute('/account')} /> : <CompanionCard role={role} onOpen={() => openRoute('/pet')} />}
         {role === 'donor' && <DonationImpact />}
         <View style={[styles.mapSection, role === 'volunteer' && styles.volunteerMapSection]}>
           <View style={styles.between}>
@@ -116,12 +116,17 @@ function RoleHome({ role, withoutPet }: { role: Role; withoutPet: boolean }) {
   );
 }
 
-function CompanionCard({ role }: { role: Role }) {
+function CompanionCard({ role, onOpen }: { role: Role; onOpen: () => void }) {
   const { colors, isDark } = useTheme();
   const { companion, portrait } = homeContent[role];
 
   return (
-    <View style={[styles.companion, { backgroundColor: colors.cream, borderColor: isDark ? colors.warmBorder : '#e2e5d9' }]}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Open ${companion}’s pet dashboard. Level 5, 360 of 500 XP.`}
+      onPress={onOpen}
+      style={[styles.companion, { backgroundColor: colors.cream, borderColor: isDark ? colors.warmBorder : '#e2e5d9' }]}
+    >
       <Portrait image={portrait} name={companion} />
       <View style={styles.companionProgress}>
         <View style={styles.between}>
@@ -136,7 +141,7 @@ function CompanionCard({ role }: { role: Role }) {
           <View style={styles.xpProgress} />
         </View>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
