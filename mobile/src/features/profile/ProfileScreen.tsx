@@ -202,10 +202,12 @@ function PrivacyControl({
   enabled,
   isPrivate,
   onConfirm,
+  onMakePublic,
 }: {
   enabled: boolean;
   isPrivate: boolean;
   onConfirm: () => void;
+  onMakePublic: () => void;
 }) {
   const fill = useRef(new Animated.Value(0)).current;
   const holding = useRef(false);
@@ -297,6 +299,15 @@ function PrivacyControl({
             ? 'Keep holding to confirm'
             : 'Swipe up on the circle and hold to confirm'}
       </Label>
+      {isPrivate && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onMakePublic}
+          style={s.makePublic}
+        >
+          <Label color={p.forest} weight={600}>Make profile public</Label>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -456,6 +467,13 @@ export function ProfileScreen() {
               <Label size={22} weight={600} color={p.forest}>
                 {profile.name}
               </Label>
+              {ready && (
+                <View style={[s.visibility, profile.private && s.privateVisibility]}>
+                  <Label size={12} weight={600} color={p.forest}>
+                    {profile.private ? 'Private' : 'Public'}
+                  </Label>
+                </View>
+              )}
               <Label>Surplus Champion</Label>
               <View style={s.inline}>
                 <Icon source={art.pin} size={14} />
@@ -591,9 +609,11 @@ export function ProfileScreen() {
           </View>
         </View>
         <PrivacyControl
+          key={profile.private ? 'private' : 'public'}
           enabled={ready && !profile.private}
           isPrivate={profile.private}
           onConfirm={() => save({ private: true })}
+          onMakePublic={() => save({ private: false })}
         />
         {error ? <Label color={p.danger}>{error}</Label> : null}
       </ScrollView>
@@ -803,6 +823,23 @@ const s = StyleSheet.create({
     borderColor: p.cardBorder,
   },
   privacy: { alignItems: 'center', gap: 8 },
+  visibility: {
+    alignSelf: 'flex-start',
+    borderRadius: 10,
+    backgroundColor: p.mint,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  privateVisibility: { backgroundColor: p.petLeaf },
+  makePublic: {
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: p.forest,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   circle: {
     width: 56,
     height: 56,
