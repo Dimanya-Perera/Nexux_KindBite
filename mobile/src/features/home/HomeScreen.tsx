@@ -1,27 +1,58 @@
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useState, type ReactNode } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View, type ImageSourcePropType, type TextProps } from 'react-native';
 import { enterRolePreview } from '@/shared/recipientSession';
+import { isRole, roleLabels, roles, type Role } from '@/shared/roles';
 import { Button, Card } from '@/ui';
 import { ScreenHeading } from '@/ui/ScreenHeading';
-import { isRole, roleLabels, roles, type Role } from '@/shared/roles';
+import { useTheme } from '@/ui/ThemeProvider';
+import { fontKey, palette } from '@/ui/theme';
+import { ExpandedHomeMap, HomeMapPreview, type HomeMapVariant } from './HomeMap';
 
-const actions: Record<Role, { href: Href; label: string }[]> = {
-  donor: [{ href: '/surplus', label: 'Add surplus' }],
-  volunteer: [{ href: '/volunteer', label: 'Find food runs' }],
-  recipient: [{ href: '/recipient', label: 'View meal and delivery' }],
+const milo = require('./assets/milo.png');
+const homeContent = {
+  recipient: {
+    greeting: 'Welcome back, Supun!',
+    subtitle: 'Find food shared by neighbours near you.',
+    companion: 'Milo', portrait: milo, mapTitle: 'Nearby food map', listingTitle: 'Available food nearby',
+  },
+  volunteer: {
+    greeting: 'Ready to help, Kamal?',
+    subtitle: 'Pick up meals and deliver them to neighbours.',
+    companion: 'Bunny', portrait: require('./assets/bunny.png'), mapTitle: 'Nearby missions', listingTitle: 'Available pickup missions',
+  },
+  donor: {
+    greeting: 'Hi, Ranil!',
+    subtitle: 'Your surplus can make someone’s day.',
+    companion: 'Pengu', portrait: require('./assets/pengu.png'), mapTitle: 'Around your community', listingTitle: 'Recent donations',
+  },
 };
+
+const listings = [
+  {
+    name: 'Rice & Curry Packs', image: require('./assets/rice-curry.png'), quantity: '15 packs',
+    donor: 'Colombo 7 Café', neighbourhood: ' · Colombo 07', distance: '1.4 km',
+    destination: 'Dehiwala Elders’ Home', hours: 3, date: '21 Nov 2026', status: 'Delivered',
+  },
+  {
+    name: 'Home-Cooked Vegetable Meal', image: require('./assets/vegetable-meal.png'), quantity: '2 servings',
+    donor: 'Greenwood Kitchen', neighbourhood: '', distance: '1.2 km',
+    destination: 'Cinnamon Gardens', hours: 4, date: '18 Nov 2026', status: 'Collected',
+  },
+] as const;
 
 export function HomeScreen() {
   const router = useRouter();
+  const openRole = (role: Role, withoutPet = false) => {
+    enterRolePreview(role);
+    router.push({ pathname: '/home/[role]', params: { role, ...(withoutPet ? { pet: 'none' } : {}) } });
+  };
+
   return (
     <ScreenHeading title="Preview a role">
       <Card tone="warm">
-        {roles.map((role) => (
-          <Button key={role} variant="outlined" onPress={() => { enterRolePreview(role); router.push({
-            pathname: '/home/[role]', params: { role },
-          }); }}>
-            {roleLabels[role]}
-          </Button>
-        ))}
+        {roles.map(role => <Button key={role} variant="outlined" onPress={() => openRole(role)}>{roleLabels[role]}</Button>)}
+        <Button variant="outlined" onPress={() => openRole('recipient', true)}>Home without pet</Button>
       </Card>
       <Button variant="ghost" onPress={() => router.push('/account')}>Onboarding preview</Button>
     </ScreenHeading>
@@ -29,17 +60,268 @@ export function HomeScreen() {
 }
 
 export function RoleHomeScreen() {
-  const { role } = useLocalSearchParams<{ role: string }>();
-  const router = useRouter();
+  const { role, pet } = useLocalSearchParams<{ role: string; pet?: string }>();
   if (!isRole(role)) return <Redirect href="/home" />;
+  return <RoleHome key={role + (pet ?? '')} role={role} withoutPet={role === 'recipient' && pet === 'none'} />;
+}
+
+function RoleHome({ role, withoutPet }: { role: Role; withoutPet: boolean }) {
+  const router = useRouter();
+  const { colors } = useTheme();
+  const [mapOpen, setMapOpen] = useState(false);
+  const content = homeContent[role];
+  const mapVariant: HomeMapVariant = withoutPet ? 'noPet' : role;
+  const openMap = () => setMapOpen(true);
+
+  function openRoute(href: Href) {
+    enterRolePreview(role);
+    router.push(href);
+  }
 
   return (
-    <ScreenHeading title={roleLabels[role] + ' home'}>
-      {actions[role].map(({ href, label }) => (
-        <Button key={label} onPress={() => { enterRolePreview(role); router.push(href); }}>{label}</Button>
-      ))}
-      <Button variant="outlined" onPress={() => router.push('/food-map')}>Food map</Button>
-      <Button variant="ghost" onPress={() => router.replace('/home')}>Switch role preview</Button>
-    </ScreenHeading>
+    <View style={styles.dashboard}>
+      <ScrollView contentContainerStyle={styles.content} style={{ backgroundColor: colors.surface }}>
+        <View style={styles.welcome}>
+          <HomeText size={28} lineHeight={34} weight={700} accessibilityRole="header">{content.greeting}</HomeText>
+          <HomeText size={14} lineHeight={20} tone="muted">{withoutPet ? 'A little kindness goes a long way.' : content.subtitle}</HomeText>
+        </View>
+        {withoutPet ? <AdoptionCard onCreate={() => openRoute('/account')} /> : <CompanionCard role={role} />}
+        {role === 'donor' && <DonationImpact />}
+        <View style={[styles.mapSection, role === 'volunteer' && styles.volunteerMapSection]}>
+          <View style={styles.between}>
+            <Heading lineHeight={role === 'volunteer' ? 30 : 34}>{content.mapTitle}</Heading>
+            <HomeText weight={600} tone="muted">Colombo 07</HomeText>
+          </View>
+          <HomeMapPreview variant={mapVariant} onOpen={openMap} />
+          {role === 'donor' && <HomeAction onPress={() => openRoute('/surplus')}>Add Surplus Food</HomeAction>}
+          {role === 'volunteer' && <HomeAction onPress={() => openRoute('/volunteer')}>Explore Missions</HomeAction>}
+          {role === 'recipient' && <HomeAction outlined={withoutPet} onPress={openMap}>Explore Food</HomeAction>}
+        </View>
+        <View style={styles.listings}>
+          <Heading lineHeight={32}>{content.listingTitle}</Heading>
+          {listings.map((listing, index) => (
+            <ListingCard
+              key={listing.name}
+              listing={listing}
+              role={role}
+              withoutPet={withoutPet}
+              onPress={role === 'recipient' ? (index === 0 ? openMap : () => openRoute('/recipient'))
+                : role === 'volunteer' && index === 0 ? () => openRoute('/volunteer') : undefined}
+            />
+          ))}
+        </View>
+      </ScrollView>
+      {mapOpen && <ExpandedHomeMap variant={mapVariant} onClose={() => setMapOpen(false)} />}
+    </View>
   );
 }
+
+function CompanionCard({ role }: { role: Role }) {
+  const { colors, isDark } = useTheme();
+  const { companion, portrait } = homeContent[role];
+
+  return (
+    <View style={[styles.companion, { backgroundColor: colors.cream, borderColor: isDark ? colors.warmBorder : '#e2e5d9' }]}>
+      <Portrait image={portrait} name={companion} />
+      <View style={styles.companionProgress}>
+        <View style={styles.between}>
+          <HomeText size={20} lineHeight={24} weight={700}>{companion}</HomeText>
+          <Badge>Level 5</Badge>
+        </View>
+        <View style={styles.between}>
+          <HomeText style={styles.flex}>{role === 'recipient' ? 'Little kindness, big love' : '1,189 Kindness Coins'}</HomeText>
+          <HomeText tone="green" weight={600}>360 / 500 XP</HomeText>
+        </View>
+        <View style={styles.xpTrack} accessibilityRole="progressbar" accessibilityLabel="Pet XP" accessibilityValue={{ min: 0, max: 500, now: 360 }}>
+          <View style={styles.xpProgress} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function Portrait({ image, name, large = false }: { image: ImageSourcePropType; name: string; large?: boolean }) {
+  const artwork = name === 'Milo' ? styles.milo : name === 'Bunny' ? styles.bunny : styles.pengu;
+  return (
+    <View style={[styles.portrait, large && styles.largePortrait]}>
+      <View style={styles.portraitClip}>
+        <Image source={image} resizeMode="stretch" style={artwork} accessible accessibilityLabel={name} />
+      </View>
+    </View>
+  );
+}
+
+function AdoptionCard({ onCreate }: { onCreate: () => void }) {
+  const { colors, isDark } = useTheme();
+  return (
+    <View style={[styles.adoption, { backgroundColor: colors.mint, borderColor: isDark ? colors.mintBorder : '#d9ede1' }]}>
+      <View style={styles.adoptionRow}>
+        <Portrait image={milo} name="Milo" large />
+        <View style={styles.adoptionCopy}>
+          <HomeText size={23} lineHeight={28} weight={700}>Your companion is waiting!</HomeText>
+          <HomeText size={13} lineHeight={18} tone="muted">Adopt a virtual pet and grow together through your acts of kindness.</HomeText>
+        </View>
+      </View>
+      <View style={styles.adoptionNote}>
+        <Image source={require('./assets/coin.png')} style={styles.coin} resizeMode="contain" />
+        <HomeText style={styles.flex}>Volunteering, donating or rescuing food earns Kindness Coins and helps your pet grow.</HomeText>
+      </View>
+      <HomeAction onPress={onCreate}>Create Your Pet</HomeAction>
+    </View>
+  );
+}
+
+function DonationImpact() {
+  const { colors, isDark } = useTheme();
+  return (
+    <View style={styles.impact}>
+      <Heading lineHeight={28}>Your donation impact</Heading>
+      <View style={styles.impactRow}>
+        {[
+          { count: 42, label: 'Meals shared', icon: require('./assets/meals.png'), fill: colors.mint },
+          { count: 24, label: 'People helped', icon: require('./assets/people.png'), fill: isDark ? colors.petLeaf : '#e9f5e0' },
+        ].map(({ count, label, icon, fill }) => (
+          <View key={label} style={[styles.impactTile, { borderColor: isDark ? colors.softBorder : '#dce8df' }]}>
+            <View style={[styles.impactIcon, { backgroundColor: fill }]}><Image source={icon} style={styles.glyph} /></View>
+            <View style={styles.flex}>
+              <HomeText size={28} lineHeight={34} weight={700} tone="title">{count}</HomeText>
+              <HomeText tone="secondary">{label}</HomeText>
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function ListingCard({ listing, role, withoutPet, onPress }: {
+  listing: (typeof listings)[number]; role: Role; withoutPet: boolean; onPress?: () => void;
+}) {
+  const { colors, isDark } = useTheme();
+  const donor = role === 'donor';
+  const volunteer = role === 'volunteer';
+  const compact = donor || withoutPet;
+  const imageSize = donor ? 56 : withoutPet ? 52 : 84;
+  const details = volunteer ? `To: ${listing.destination}`
+    : donor ? `${listing.quantity} · ${listing.date}` : `${listing.quantity}  ·  Good for ${listing.hours} hrs`;
+  const status = volunteer ? `Due in ${listing.hours} hrs` : donor ? listing.status : 'Available';
+  const content = (
+    <>
+      <Image source={listing.image} resizeMode="cover" style={[styles.foodPhoto, { width: imageSize, height: imageSize }]} />
+      <View style={[styles.foodCopy, { gap: donor ? 4 : withoutPet ? 1 : 2 }]}>
+        <View style={styles.between}>
+          <HomeText size={15} lineHeight={20} weight={700} tone="title" style={styles.flex}>{listing.name}</HomeText>
+          {compact && <HomeText size={11} lineHeight={14} weight={600} tone="secondary">Prepared meals</HomeText>}
+        </View>
+        {!compact && <HomeText size={11} lineHeight={14} weight={600} tone="secondary">{volunteer ? `Prepared meals · ${listing.quantity}` : 'Prepared meals'}</HomeText>}
+        {!donor && (
+          <View style={styles.between}>
+            <HomeText tone="muted" style={styles.flex}>{volunteer ? `Pickup: ${listing.donor}` : listing.donor + listing.neighbourhood}</HomeText>
+            <HomeText tone="green" weight={700}>{listing.distance}</HomeText>
+          </View>
+        )}
+        <View style={styles.between}>
+          <HomeText style={styles.flex}>{details}</HomeText>
+          <Badge bordered>{status}</Badge>
+        </View>
+      </View>
+    </>
+  );
+  const style = [
+    styles.listing,
+    compact && styles.compactListing,
+    { minHeight: donor ? 76 : withoutPet ? 68 : 104, borderColor: isDark ? colors.cardBorder : '#dce8df', backgroundColor: colors.surface },
+  ];
+  return onPress
+    ? <Pressable accessibilityRole="button" accessibilityLabel={listing.name} onPress={onPress} style={style}>{content}</Pressable>
+    : <View style={style}>{content}</View>;
+}
+
+function HomeAction({ children, onPress, outlined = false }: {
+  children: string; onPress: () => void; outlined?: boolean;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.homeAction,
+        outlined && { minHeight: 48, borderWidth: 1.5, borderColor: colors.primaryText, backgroundColor: colors.surface },
+        pressed && { opacity: 0.75 },
+      ]}
+    >
+      <Text style={[
+        styles.homeActionLabel,
+        outlined && { color: colors.primaryText, fontFamily: fontKey('Playpen Sans', 500), fontSize: 15 },
+      ]}>{children}</Text>
+    </Pressable>
+  );
+}
+
+function Heading({ children, lineHeight }: { children: ReactNode; lineHeight: number }) {
+  return <HomeText size={22} lineHeight={lineHeight} weight={700} accessibilityRole="header" style={styles.flex}>{children}</HomeText>;
+}
+
+function Badge({ children, bordered = false }: { children: string; bordered?: boolean }) {
+  const { colors, isDark } = useTheme();
+  return (
+    <View style={[styles.badge, { backgroundColor: colors.mint, borderColor: bordered ? (isDark ? colors.mintBorder : '#d9ede1') : 'transparent' }]}>
+      <HomeText tone="green" weight={700}>{children}</HomeText>
+    </View>
+  );
+}
+
+function HomeText({
+  size = 12, lineHeight = 16, weight = 500, tone = 'ink', style, ...props
+}: TextProps & {
+  size?: number; lineHeight?: number; weight?: number; tone?: 'ink' | 'muted' | 'green' | 'title' | 'secondary';
+}) {
+  const { colors, isDark } = useTheme();
+  const color = {
+    ink: colors.tealInk, muted: colors.mutedOlive, green: colors.primaryText,
+    title: isDark ? colors.tealInk : palette.charcoal, secondary: isDark ? colors.mutedOlive : '#526257',
+  }[tone];
+  return <Text {...props} style={[{ fontFamily: fontKey('Playpen Sans', weight), fontSize: size, lineHeight, color }, style]} />;
+}
+
+const styles = StyleSheet.create({
+  dashboard: { flex: 1 },
+  content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 6, gap: 16 },
+  welcome: { minHeight: 58, gap: 4 },
+  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  flex: { flexShrink: 1 },
+  companion: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 96, paddingVertical: 10, paddingLeft: 12, paddingRight: 16, borderWidth: 1, borderRadius: 18 },
+  companionProgress: { flex: 1, gap: 6 },
+  portrait: { width: 72, height: 72, alignItems: 'center', justifyContent: 'center', borderRadius: 56, backgroundColor: '#d9d9d9bf' },
+  portraitClip: { position: 'relative', width: '100%', height: '100%', borderRadius: 56, overflow: 'hidden', backgroundColor: '#d9d9d9bf' },
+  milo: { position: 'absolute', width: '148%', height: '110%', left: '-26.6%', top: '4.1%' },
+  bunny: { position: 'absolute', width: '171.9%', height: '95.7%', left: '-33.5%', top: '-1.6%' },
+  pengu: { position: 'absolute', width: '168.5%', height: '93.8%', left: '-35.3%', top: '0.2%' },
+  largePortrait: { width: 112, height: 112, padding: 5, backgroundColor: '#d6f1e1' },
+  badge: { minHeight: 26, paddingHorizontal: 10, justifyContent: 'center', borderRadius: 100, borderWidth: 1 },
+  xpTrack: { height: 6, borderRadius: 10, backgroundColor: '#d3decb', overflow: 'hidden' },
+  xpProgress: { height: '100%', width: '70%', borderRadius: 10, backgroundColor: palette.forest },
+  adoption: { gap: 8, padding: 16, minHeight: 252, borderWidth: 1, borderRadius: 20 },
+  adoptionRow: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  adoptionCopy: { flex: 1, gap: 5 },
+  adoptionNote: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  coin: { width: 22, height: 22 },
+  impact: { gap: 8 },
+  impactRow: { flexDirection: 'row', gap: 10 },
+  impactTile: { flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 68, gap: 10, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderRadius: 16 },
+  impactIcon: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  glyph: { width: 22, height: 22, resizeMode: 'contain' },
+  homeAction: {
+    minHeight: 52, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12,
+    justifyContent: 'center', alignItems: 'center', backgroundColor: palette.forest,
+  },
+  homeActionLabel: { fontFamily: fontKey('Playpen Sans', 700), fontSize: 16, color: palette.white, textAlign: 'center' },
+  mapSection: { gap: 6 },
+  volunteerMapSection: { gap: 8 },
+  listings: { gap: 10 },
+  listing: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 10, paddingVertical: 3, borderWidth: 1, borderRadius: 16 },
+  compactListing: { gap: 12 },
+  foodPhoto: { borderRadius: 12 },
+  foodCopy: { flex: 1, minWidth: 0 },
+});
