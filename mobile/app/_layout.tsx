@@ -6,7 +6,7 @@ import { PlaypenSans_700Bold } from '@expo-google-fonts/playpen-sans/700Bold';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { StatusBar } from 'expo-status-bar';
+import { ThemeProvider } from '@/ui/ThemeProvider';
 import { useEffect } from 'react';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -28,9 +28,8 @@ export default function RootLayout() {
   if (!loaded) return null;
 
   return (
-    <>
-      <StatusBar style="dark" />
+    <ThemeProvider>
       <Stack screenOptions={{ headerShown: false }} />
-    </>
+    </ThemeProvider>
   );
 }
