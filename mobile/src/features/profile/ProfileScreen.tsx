@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { creditProfileReward, useWallet } from '@/shared/wallet';
 import * as Picker from 'expo-image-picker';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -141,6 +142,7 @@ const initial = {
 let claimedThisRun = false;
 const key = 'kindbite.profile.v1';
 export function ProfileScreen() {
+  const balance = useWallet();
   const [profile, setProfile] = useState(initial),
     current = useRef(initial);
   const [ready, setReady] = useState(false),
@@ -213,11 +215,11 @@ export function ProfileScreen() {
       setError('Could not open your photos. Please try again.');
     }
   }
-  function collect() {
-    if (!ready || claimedThisRun) return;
+  async function collect() {
+    if (!ready || !balance.ready || claimedThisRun) return;
     claimedThisRun = true;
     setFadingReward(true);
-    save({ coins: current.current.coins + 50 });
+    try { await creditProfileReward(); } catch { claimedThisRun = false; setFadingReward(false); setError("Could not save your reward."); return; }
     Animated.timing(rewardOpacity, {
       toValue: 0,
       delay: 650,
@@ -327,7 +329,7 @@ export function ProfileScreen() {
               <View style={s.inline}>
                 <Icon source={art.coin} size={24} />
                 <Label size={18} weight={700}>
-                  {profile.coins.toLocaleString('en-US')}
+                  {balance.coins.toLocaleString('en-US')}
                 </Label>
               </View>
               <Label size={12}>Kindness Coins</Label>
@@ -384,7 +386,7 @@ export function ProfileScreen() {
           </View>
           <View ref={claim} collapsable={false}>
             <Pressable
-              disabled={!ready || claimedThisRun}
+              disabled={!ready || !balance.ready || claimedThisRun}
               onPress={collect}
               accessibilityRole="button"
               style={s.button}

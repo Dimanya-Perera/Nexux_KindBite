@@ -8,17 +8,17 @@ const tabs = [
   { label: 'Leaderboard', href: '/community/leaderboard', icon: require('./assets/profile/LeaderboardTab.png'), size: 15 },
 ] as const;
 
-export function ProfileFooter() {
+export function ProfileFooter({activeTab = '/home'}: {activeTab?: '/home' | '/pet'}) {
   const router = useRouter();
   return (
     <View accessibilityRole="tablist" style={styles.bar}>
       {tabs.map(({ label, href, icon, size }) => {
-        const active = href === '/home';
+        const active = href === activeTab;
         return (
           <Pressable key={href} accessibilityRole="tab" accessibilityLabel={label}
             accessibilityState={{ selected: active }} onPress={() => router.navigate(href)}
             style={[styles.tab, active && styles.activeTab]}>
-            <Image source={icon} style={{ width: size, height: size }} resizeMode="contain" />
+            <Image source={icon} style={{ width: size, height: size, tintColor: active ? palette.white : palette.neutralGray }} resizeMode="contain" />
             <Text style={[styles.label, active && styles.activeLabel]}>{label}</Text>
           </Pressable>
         );

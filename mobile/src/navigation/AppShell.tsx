@@ -20,6 +20,7 @@ export function AppShell() {
   const pathname = usePathname();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  const isPet = pathname === '/pet' || pathname === '/pet/shop';
   const inHome = pathname === '/home' || pathname.startsWith('/home/');
   const showTabs = inHome || tabs.some(({ href }) => href === pathname);
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/home'));
@@ -28,7 +29,7 @@ export function AppShell() {
     <View style={styles.frame}>
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.header}>
         <View style={styles.headerRow}>
-          {showTabs
+          {(showTabs || isPet)
             ? (
               <Pressable accessibilityRole="button" accessibilityLabel="Open menu"
                 onPress={() => setMenuOpen(true)} style={styles.action}>
@@ -36,7 +37,9 @@ export function AppShell() {
               </Pressable>
             )
             : <HeaderAction label="Back" onPress={goBack} />}
-          <AppText role="subheading" tone="brand">KindBite</AppText>
+          <View style={isPet ? styles.content : undefined}>
+            <AppText role="subheading" tone="brand">{isPet ? 'Pet' : 'KindBite'}</AppText>
+          </View>
           <View style={styles.headerActions}>
             <Pressable accessibilityRole="switch" accessibilityLabel="Dark mode" aria-checked={isDark} accessibilityState={{ checked: isDark }}
               onPress={toggle} style={styles.action}>
@@ -54,7 +57,8 @@ export function AppShell() {
       </View>
       <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.footer}>
         {pathname === '/profile' && <ProfileFooter />}
-        {showTabs && (
+        {pathname === '/pet' && <ProfileFooter activeTab="/pet" />}
+        {showTabs && !isPet && (
           <View style={styles.tabRow} accessibilityRole="tablist">
             {tabs.map(({ href, label }) => {
               const selected = href === '/home' ? inHome : pathname === href;
