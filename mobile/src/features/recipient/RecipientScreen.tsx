@@ -122,7 +122,7 @@ export function RecipientScreen() {
     s = useStyles(),
     { colors } = useTheme(),
     { verified, claim, cancelledAt } = useRecipientSession();
-  const imageWidth = Math.min(useWindowDimensions().width, 440);
+  const photoWidth = Math.min(400, Math.max(0, useWindowDimensions().width - 40));
   const [choice, setChoice] = useState<Collection>('pickup'),
     [popup, setPopup] = useState(false);
   const selected = claim?.method ?? choice;
@@ -156,10 +156,8 @@ export function RecipientScreen() {
       <Image
         source={photo}
         accessibilityLabel="Home-cooked vegetable rice and curry"
-        style={[
-          s.photo,
-          { width: imageWidth, height: (imageWidth * 914) / 440 },
-        ]}
+        resizeMode="cover"
+        style={[s.photo, { width: photoWidth, height: photoWidth * 225 / 400 }]}
       />
       <View style={s.card}>
         <AppText role="subheading">Food details</AppText>
@@ -450,7 +448,10 @@ const useStyles = themedStyles((c) =>
       borderWidth: 1,
       borderColor: c.mintBorder,
     },
-    photo: { alignSelf: 'center', borderRadius: 16 },
+    photo: {
+      alignSelf: 'center',
+      borderRadius: 16,
+    },
     banner: {
       position: 'absolute',
       top: 8,
