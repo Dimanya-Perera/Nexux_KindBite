@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { MissionContext, missions, useMission } from './missions';
+import { MissionContext, missions, missionRunKey, useMission } from './missions';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { BackHandler, Image, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -29,7 +29,8 @@ export function VolunteerScreen() {
 
 function MissionRun() {
   const mission = useMission();
-  const storageKey = 'kindbite.volunteer.run.v1.' + mission.id;
+  const storageKey = missionRunKey(mission.id);
+  const [damaged, setDamaged] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [storageError, setStorageError] = useState(false);
   const router = useRouter();
@@ -45,20 +46,25 @@ function MissionRun() {
     let active = true;
     AsyncStorage.getItem(storageKey).then(raw => {
       if (!active) return;
-      if (raw) {
-        const run = JSON.parse(raw);
-        if (!['mission', 'map', 'scanner', 'success', 'failed'].includes(run.screen) ||
-          !['pickup', 'delivery'].includes(run.handover) ||
-          ![null, 'pickup', 'delivery'].includes(run.verified) ||
-          !Array.isArray(run.inspection) || !run.inspection.every((value: unknown) => typeof value === 'boolean')) {
-          throw new Error('Invalid saved run');
+      if (raw !== null) {
+        try {
+          const run = JSON.parse(raw);
+          if (!['mission', 'map', 'scanner', 'success', 'failed'].includes(run.screen) ||
+            !['pickup', 'delivery'].includes(run.handover) ||
+            ![null, 'pickup', 'delivery'].includes(run.verified) ||
+            !Array.isArray(run.inspection) || !run.inspection.every((value: unknown) => typeof value === 'boolean')) {
+            throw new Error('Invalid saved run');
+          }
+          setScreen(run.screen);
+          setHandover(run.handover);
+          setVerified(run.verified);
+          setInspection(run.inspection);
+          setShowInspection(run.showInspection === true);
+          setScannedAt(run.scannedAt ? new Date(run.scannedAt) : null);
+        } catch {
+          setDamaged(true);
+          return;
         }
-        setScreen(run.screen);
-        setHandover(run.handover);
-        setVerified(run.verified);
-        setInspection(run.inspection);
-        setShowInspection(run.showInspection === true);
-        setScannedAt(run.scannedAt ? new Date(run.scannedAt) : null);
       }
       setLoaded(true);
     }).catch(() => { if (active) setStorageError(true); });
@@ -103,7 +109,7 @@ function MissionRun() {
       setHandover('delivery');
       setScreen('map');
     } else if (confirmed) {
-      router.push({ pathname: '/completion', params: { role: 'volunteer', order: 'KB-2047' } });
+      router.push({ pathname: '/completion', params: { role: 'volunteer', order: mission.id } });
     }
   }
 
@@ -117,6 +123,24 @@ function MissionRun() {
     return () => listener.remove();
   }, [menuOpen, screen]);
 
+  async function restartMission() {
+    try {
+      await AsyncStorage.removeItem(storageKey);
+      setStorageError(false);
+      setDamaged(false);
+      setLoaded(true);
+    } catch {
+      setStorageError(true);
+    }
+  }
+
+  if (damaged) return (
+    <SafeAreaView>
+      <Label>{storageError ? 'Could not restart this mission. Please try again.' : 'Could not access saved mission progress.'}</Label>
+      <Action label="Restart mission" onPress={restartMission} />
+      <Action label="Back to Volunteer Home" onPress={volunteerHome} />
+    </SafeAreaView>
+  );
   if (storageError) return <SafeAreaView><Label>Could not access saved mission progress.</Label><Action label="Back to Volunteer Home" onPress={volunteerHome} /></SafeAreaView>;
   if (!loaded) return null;
   return (

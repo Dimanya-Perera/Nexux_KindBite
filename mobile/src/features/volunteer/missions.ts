@@ -18,3 +18,5 @@ export const missions = [
 export type Mission = (typeof missions)[number];
 export const MissionContext = createContext<Mission>(missions[0]);
 export const useMission = () => useContext(MissionContext);
+
+export const missionRunKey = (id: string) => 'kindbite.volunteer.run.v1.' + id;
