@@ -22,14 +22,14 @@ The Round 1 concept also proposes a late-night option for requested surplus to g
 
 ## Create a task branch
 
-Start each screen or fix on its own branch. From the repository root, run `git status --short` and commit or stash any existing changes before switching branches. Stop if a command fails.
+Start each screen or fix on its own branch using `kindBiteUI/<task-name>`. From the repository root, run `git status --short` and commit or stash any existing changes before switching branches. Stop if a command fails.
 
 ```sh
 git fetch origin
-git switch --no-track -c feature/dev1-login origin/main
+git switch --no-track -c kindBiteUI/dev1-login origin/main
 ```
 
-Replace `feature/dev1-login` with a short name for your task. The examples for the other owners are `feature/dev2-volunteer-home`, `feature/dev3-food-map`, and `feature/dev4-pet-shop`. The new branch starts at the commit you fetched from GitHub's `main`.
+Replace `kindBiteUI/dev1-login` with a short name for your task. The examples for the other owners are `kindBiteUI/dev2-volunteer-home`, `kindBiteUI/dev3-food-map`, and `kindBiteUI/dev4-pet-shop`. The new branch starts at the commit you fetched from GitHub's `main`.
 
 After committing your changes, confirm you are on the task branch with `git branch --show-current`, then publish it.
 
