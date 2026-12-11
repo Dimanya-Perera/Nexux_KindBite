@@ -59,7 +59,7 @@ export function AppShell() {
           <RoleHomeHeader onHome={openHome} onMenu={() => setMenuOpen(true)} onProfile={() => router.navigate('/profile')} />
         ) : (
           <View style={styles.headerRow}>
-            {(showTabs || isPet || isRecipient)
+            {(showTabs || isPet || isRecipient || isCompletion)
               ? (
                 <Pressable accessibilityRole="button" accessibilityLabel="Open menu"
                   onPress={() => setMenuOpen(true)} style={styles.action}>
@@ -93,7 +93,7 @@ export function AppShell() {
         <Stack screenOptions={{ headerShown: false, contentStyle: styles.frame }} />
       </View>
       <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.footer}>
-        {(pathname === '/profile' || isRecipient) && <ProfileFooter onHomePress={openHome} />}
+        {(pathname === '/profile' || isRecipient || isCompletion) && <ProfileFooter onHomePress={openHome} />}
         {pathname === '/pet' && <ProfileFooter activeTab="/pet" onHomePress={openHome} />}
         {isRoleHome && <RoleHomeFooter withoutPet={withoutPet} />}
         {showTabs && !isPet && !isRoleHome && (

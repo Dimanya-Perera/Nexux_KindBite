@@ -1,7 +1,7 @@
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, type ImageSourcePropType, type TextProps } from 'react-native';
-import { enterRolePreview } from '@/shared/recipientSession';
+import { enterRolePreview, useRecipientSession } from '@/shared/recipientSession';
 import { isRole, roleLabels, roles, type Role } from '@/shared/roles';
 import { Button, Card } from '@/ui';
 import { ScreenHeading } from '@/ui/ScreenHeading';
@@ -70,6 +70,7 @@ function RoleHome({ role, withoutPet }: { role: Role; withoutPet: boolean }) {
   const { colors } = useTheme();
   const [mapOpen, setMapOpen] = useState(false);
   const content = homeContent[role];
+  const { claim } = useRecipientSession();
   const mapVariant: HomeMapVariant = withoutPet ? 'noPet' : role;
   const openMap = () => setMapOpen(true);
 
@@ -87,6 +88,15 @@ function RoleHome({ role, withoutPet }: { role: Role; withoutPet: boolean }) {
         </View>
         {withoutPet ? <AdoptionCard onCreate={() => openRoute('/account')} /> : <CompanionCard role={role} onOpen={() => openRoute('/pet')} />}
         {role === 'donor' && <DonationImpact />}
+        {claim?.status === 'delivered' && (role !== 'volunteer' || claim.method === 'delivery') && (
+          <HomeAction onPress={() => openRoute({ pathname: '/completion', params: { role, order: claim.id } })}>View completed order</HomeAction>
+        )}
+        {claim && claim.status !== 'delivered' && role === 'recipient' && (
+          <HomeAction onPress={() => openRoute('/recipient/accepted')}>View current order</HomeAction>
+        )}
+        {claim?.status === 'claimed' && role === 'donor' && (
+          <HomeAction onPress={() => openRoute('/surplus/handover')}>Order handover</HomeAction>
+        )}
         <View style={[styles.mapSection, role === 'volunteer' && styles.volunteerMapSection]}>
           <View style={styles.between}>
             <Heading lineHeight={role === 'volunteer' ? 30 : 34}>{content.mapTitle}</Heading>

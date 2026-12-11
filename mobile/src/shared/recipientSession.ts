@@ -1,45 +1,143 @@
-import { useSyncExternalStore } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { creditHandoverReward } from './wallet';
+import { randomUUID } from 'expo-crypto';
+import { useEffect, useSyncExternalStore } from 'react';
 
 export type Collection = 'pickup' | 'delivery';
-type Claim = { method: Collection; id: string; cancelUntil: number };
-type RecipientSession = {
+export type Stage = 'pickup' | 'delivery';
+export type Claim = {
+  id: string;
+  method: Collection;
+  cancelUntil: number;
+  status: 'claimed' | 'picked-up' | 'delivered';
+  pickupCode: string;
+  deliveryCode: string;
+};
+type Session = {
   verified: boolean;
   claim: Claim | null;
   cancelledAt: number | null;
+  ready: boolean;
+  error: string;
 };
-let session: RecipientSession = {
+const key = 'kindbite.meal-order.v1';
+let session: Session = {
   verified: false,
   claim: null,
   cancelledAt: null,
+  ready: false,
+  error: '',
 };
 const listeners = new Set<() => void>();
-function publish(next: RecipientSession) {
-  session = next;
+let loading: Promise<void> | undefined;
+let queue = Promise.resolve();
+
+function publish(change: Partial<Session>) {
+  session = { ...session, ...change };
   listeners.forEach((listener) => listener());
 }
-// The role preview supplies a fictional verified recipient until account verification is connected.
-export function enterRolePreview(role: string) {
-  const verified = role === 'recipient';
-  if (verified !== session.verified)
-    publish({ verified, claim: null, cancelledAt: null });
+function load() {
+  return (loading ??= AsyncStorage.getItem(key)
+    .then((value) => {
+      publish({
+        claim: value ? JSON.parse(value) : null,
+        ready: true,
+        error: '',
+      });
+    })
+    .catch(() => {
+      loading = undefined;
+      publish({ error: 'Could not load the order.' });
+    }));
 }
-export function confirmClaim(method: Collection) {
-  if (!session.verified || session.claim) return;
-  publish({
-    ...session,
-    claim: { method, id: 'KB-2048', cancelUntil: Date.now() + 180_000 },
-    cancelledAt: null,
+function update(change: (claim: Claim | null) => Claim | null) {
+  const task = queue.then(async () => {
+    await load();
+    if (!session.ready) throw Error(session.error);
+    const claim = change(session.claim);
+    await AsyncStorage.setItem(key, JSON.stringify(claim));
+    publish({ claim });
+    return claim;
   });
+  queue = task.then(
+    () => {},
+    () => {},
+  );
+  return task;
 }
-export function cancelClaim() {
-  const now = Date.now();
-  if (!session.claim || now >= session.claim.cancelUntil) return false;
-  publish({ ...session, claim: null, cancelledAt: now });
-  return true;
+// Preview roles share one local order while live account and dispatch services are pending.
+export function enterRolePreview(role: string) {
+  publish({ verified: role === 'recipient' });
+}
+
+export async function confirmClaim(method: Collection) {
+  await update((claim) => {
+    if (!session.verified || claim) throw Error('This meal cannot be claimed.');
+    const id = randomUUID();
+    return {
+      id: 'KB-' + id.slice(0, 8).toUpperCase(),
+      method,
+      status: 'claimed',
+      cancelUntil: Date.now() + 180_000,
+      pickupCode: randomUUID(),
+      deliveryCode: randomUUID(),
+    };
+  });
+  publish({ cancelledAt: null });
+}
+export async function cancelClaim() {
+  await update((claim) => {
+    if (claim?.status !== 'claimed' || Date.now() >= claim.cancelUntil) {
+      throw Error('This order can no longer be cancelled.');
+    }
+    return null;
+  });
+  publish({ cancelledAt: Date.now() });
 }
 export function dismissCancellation(cancelledAt: number) {
-  if (session.cancelledAt === cancelledAt)
-    publish({ ...session, cancelledAt: null });
+  if (session.cancelledAt === cancelledAt) publish({ cancelledAt: null });
+}
+export function handoverCode(claim: Claim, stage: Stage) {
+  return (
+    'kindbite:' +
+    claim.id +
+    ':' +
+    stage +
+    ':' +
+    (stage === 'pickup' ? claim.pickupCode : claim.deliveryCode)
+  );
+}
+export async function verifyHandover(
+  orderId: string,
+  stage: Stage,
+  code: string,
+  checklistComplete: boolean,
+) {
+  const verified = await update((claim) => {
+    if (!claim || claim.id !== orderId)
+      throw Error('This order is no longer available.');
+    if (code.trim() !== handoverCode(claim, stage))
+      throw Error('That code does not match this order and step.');
+    if (stage === 'pickup') {
+      if (claim.status !== 'claimed')
+        throw Error('Pickup is already confirmed.');
+      if (claim.method === 'delivery' && !checklistComplete)
+        throw Error('Complete the pickup checklist first.');
+      return {
+        ...claim,
+        status: claim.method === 'pickup' ? 'delivered' : 'picked-up',
+      };
+    }
+    if (claim.method !== 'delivery' || claim.status !== 'picked-up')
+      throw Error(
+        'Confirm pickup before delivery. A completed delivery cannot be scanned again.',
+      );
+    return { ...claim, status: 'delivered' };
+  });
+  if (verified?.status === 'delivered') {
+    // Receipts retry safely if local wallet storage briefly fails.
+    await creditHandoverReward(verified.id).catch(() => {});
+  }
 }
 function subscribe(listener: () => void) {
   listeners.add(listener);
@@ -48,6 +146,9 @@ function subscribe(listener: () => void) {
   };
 }
 export function useRecipientSession() {
+  useEffect(() => {
+    void load();
+  }, []);
   return useSyncExternalStore(
     subscribe,
     () => session,
