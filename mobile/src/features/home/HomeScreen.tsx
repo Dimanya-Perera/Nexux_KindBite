@@ -1,4 +1,5 @@
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { enterRolePreview } from '@/shared/recipientSession';
 import { Button, Card } from '@/ui';
 import { ScreenHeading } from '@/ui/ScreenHeading';
 import { isRole, roleLabels, roles, type Role } from '@/shared/roles';
@@ -15,9 +16,9 @@ export function HomeScreen() {
     <ScreenHeading title="Preview a role">
       <Card tone="warm">
         {roles.map((role) => (
-          <Button key={role} variant="outlined" onPress={() => router.push({
+          <Button key={role} variant="outlined" onPress={() => { enterRolePreview(role); router.push({
             pathname: '/home/[role]', params: { role },
-          })}>
+          }); }}>
             {roleLabels[role]}
           </Button>
         ))}
@@ -35,7 +36,7 @@ export function RoleHomeScreen() {
   return (
     <ScreenHeading title={roleLabels[role] + ' home'}>
       {actions[role].map(({ href, label }) => (
-        <Button key={label} onPress={() => router.push(href)}>{label}</Button>
+        <Button key={label} onPress={() => { enterRolePreview(role); router.push(href); }}>{label}</Button>
       ))}
       <Button variant="outlined" onPress={() => router.push('/food-map')}>Food map</Button>
       <Button variant="ghost" onPress={() => router.replace('/home')}>Switch role preview</Button>
