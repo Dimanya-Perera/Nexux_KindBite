@@ -24,6 +24,7 @@ export function AppShell() {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const isPet = pathname === '/pet' || pathname === '/pet/shop';
+  const isCompletion = pathname === '/completion';
   const isRecipient = pathname === '/recipient' || pathname.startsWith('/recipient/');
   const inHome = pathname === '/home' || pathname.startsWith('/home/');
   const role = pathname.startsWith('/home/') ? pathname.slice('/home/'.length) : null;
