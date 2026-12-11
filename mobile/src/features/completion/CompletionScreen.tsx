@@ -12,6 +12,7 @@ import {
 import { AppText, Button } from '@/ui';
 import { themedStyles, useTheme } from '@/ui/ThemeProvider';
 import { fontKey } from '@/ui/theme';
+import { missions, missionRunKey } from '../volunteer/missions';
 import { isRole, type Role } from '@/shared/roles';
 
 // A separate, already handed-over demo order. Active claims and pickup scans cannot unlock this receipt.
@@ -40,8 +41,8 @@ type Feedback = {
   note?: string;
   review?: string;
 };
-const feedbackKey = (role: Role) =>
-  'kindbite.completion.' + receipt.id + '.' + role;
+const feedbackKey = (order: string, role: Role) =>
+  'kindbite.completion.' + order + '.' + role;
 
 function Panel({
   children,
@@ -113,15 +114,27 @@ export function CompletionScreen() {
     role?: string;
     order?: string;
   }>();
-  if (
-    !isRole(role) ||
-    order !== receipt.id ||
-    receipt.handover !== 'delivery-confirmed'
-  )
+  if (!isRole(role) || !order) return <Redirect href="/home" />;
+  if (order === receipt.id) return <Receipt key={role} role={role} order={order} />;
+  if (role !== 'volunteer' || !missions.some(mission => mission.id === order))
     return <Redirect href="/home" />;
-  return <Receipt key={role} role={role} />;
+  return <MissionReceipt key={order} order={order} />;
 }
-function Receipt({ role }: { role: Role }) {
+function MissionReceipt({ order }: { order: string }) {
+  const [confirmed, setConfirmed] = useState<boolean | null>(null);
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(missionRunKey(order)).then(raw => {
+      const run = JSON.parse(raw ?? 'null');
+      if (active) setConfirmed(run?.handover === 'delivery' && run.verified === 'delivery');
+    }).catch(() => { if (active) setConfirmed(false); });
+    return () => { active = false; };
+  }, [order]);
+  if (confirmed === null) return null;
+  if (!confirmed) return <Redirect href="/home/volunteer" />;
+  return <Receipt role="volunteer" order={order} />;
+}
+function Receipt({ role, order }: { role: Role; order: string }) {
   const router = useRouter(),
     s = useStyles(),
     { colors } = useTheme(),
@@ -142,9 +155,9 @@ function Receipt({ role }: { role: Role }) {
   useEffect(() => {
     let active = true;
     AsyncStorage.multiGet([
-      feedbackKey(role),
+      feedbackKey(order, role),
       'kindbite.profile.v1',
-      ...(recipient ? [] : [feedbackKey('recipient')]),
+      ...(recipient ? [] : [feedbackKey(order, 'recipient')]),
     ])
       .then((rows) => {
         if (!active) return;
@@ -164,7 +177,7 @@ function Receipt({ role }: { role: Role }) {
     return () => {
       active = false;
     };
-  }, [role, recipient]);
+  }, [role, recipient, order]);
   const home = () =>
     router.dismissTo({ pathname: '/home/[role]', params: { role } });
   async function save(change: Feedback) {
@@ -173,7 +186,7 @@ function Receipt({ role }: { role: Role }) {
     setError('');
     try {
       const next = { ...saved, ...change };
-      await AsyncStorage.setItem(feedbackKey(role), JSON.stringify(next));
+      await AsyncStorage.setItem(feedbackKey(order, role), JSON.stringify(next));
       setSaved(next);
       if (change.review) setReviewOpen(false);
     } catch {
