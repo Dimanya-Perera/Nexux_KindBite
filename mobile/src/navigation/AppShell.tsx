@@ -1,6 +1,8 @@
 import { Stack, usePathname, useRouter } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { SideNavigation } from '@/features/profile/MenuScreen';
 import { AppText } from '@/ui';
 import { layout, palette } from '@/ui/theme';
 
@@ -13,6 +15,7 @@ const tabs = [
 export function AppShell() {
   const pathname = usePathname();
   const router = useRouter();
+  const [menuOpen, setMenuOpen] = useState(false);
   const inHome = pathname === '/home' || pathname.startsWith('/home/');
   const showTabs = inHome || tabs.some(({ href }) => href === pathname);
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/home'));
@@ -22,7 +25,12 @@ export function AppShell() {
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.header}>
         <View style={styles.headerRow}>
           {showTabs
-            ? <HeaderAction label="Menu" onPress={() => router.push('/menu')} />
+            ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Open menu"
+                onPress={() => setMenuOpen(true)} style={styles.action}>
+                <Image source={require('@/features/profile/assets/menu.png')} style={styles.menuIcon} />
+              </Pressable>
+            )
             : <HeaderAction label="Back" onPress={goBack} />}
           <AppText role="subheading" tone="brand">KindBite</AppText>
           <HeaderAction label="Profile" onPress={() => router.navigate('/profile')} />
@@ -51,6 +59,15 @@ export function AppShell() {
           </View>
         )}
       </SafeAreaView>
+      {menuOpen && (
+        <SideNavigation
+          onClose={() => setMenuOpen(false)}
+          onNavigate={(destination) => {
+            setMenuOpen(false);
+            router.push(destination);
+          }}
+        />
+      )}
     </View>
   );
 }
@@ -75,6 +92,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     minWidth: layout.minimumTouchTarget, minHeight: layout.minimumTouchTarget,
   },
+  menuIcon: { width: 20, height: 20 },
   footer: { backgroundColor: palette.white },
   tabRow: {
     flexDirection: 'row', backgroundColor: palette.navSurface, borderRadius: layout.cardRadius,
