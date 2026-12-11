@@ -12,6 +12,7 @@ import {
 import { AppText, Button } from '@/ui';
 import { themedStyles, useTheme } from '@/ui/ThemeProvider';
 import { fontKey } from '@/ui/theme';
+import { missions, missionRunKey } from '../volunteer/missions';
 import { isRole, type Role } from '@/shared/roles';
 
 import { useRecipientSession } from '@/shared/recipientSession';
@@ -110,6 +111,8 @@ export function CompletionScreen() {
     order?: string;
   }>();
   const { claim, ready, error } = useRecipientSession();
+  if (role === 'volunteer' && order && missions.some(mission => mission.id === order))
+    return <MissionReceipt key={order} order={order} />;
   if (!ready) return <AppText>{error || 'Loading order…'}</AppText>;
   if (
     !isRole(role) ||
@@ -119,9 +122,23 @@ export function CompletionScreen() {
     (role === 'volunteer' && claim.method !== 'delivery')
   )
     return <Redirect href="/home" />;
-  return <Receipt key={claim.id + role} role={role} order={claim.id} />;
+  return <Receipt key={claim.id + role} role={role} order={claim.id} rewardEligible />;
 }
-function Receipt({ role, order }: { role: Role; order: string }) {
+function MissionReceipt({ order }: { order: string }) {
+  const [confirmed, setConfirmed] = useState<boolean | null>(null);
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(missionRunKey(order)).then(raw => {
+      const run = JSON.parse(raw ?? 'null');
+      if (active) setConfirmed(run?.handover === 'delivery' && run.verified === 'delivery');
+    }).catch(() => { if (active) setConfirmed(false); });
+    return () => { active = false; };
+  }, [order]);
+  if (confirmed === null) return null;
+  if (!confirmed) return <Redirect href="/home/volunteer" />;
+  return <Receipt role="volunteer" order={order} />;
+}
+function Receipt({ role, order, rewardEligible = false }: { role: Role; order: string; rewardEligible?: boolean }) {
   const router = useRouter(),
     s = useStyles(),
     { colors } = useTheme(),
@@ -131,6 +148,7 @@ function Receipt({ role, order }: { role: Role; order: string }) {
   const [rewardAttempt, setRewardAttempt] = useState(0);
   useEffect(() => {
     let active = true;
+    if (!rewardEligible) return;
     creditHandoverReward(order)
       .then(() => {
         if (active) setCredited(true);
@@ -141,7 +159,7 @@ function Receipt({ role, order }: { role: Role; order: string }) {
     return () => {
       active = false;
     };
-  }, [order, rewardAttempt]);
+  }, [order, rewardAttempt, rewardEligible]);
   const [ready, setReady] = useState(false),
     [privateRecipient, setPrivateRecipient] = useState(true),
     [saved, setSaved] = useState<Feedback>({}),
@@ -267,7 +285,7 @@ function Receipt({ role, order }: { role: Role; order: string }) {
         <AppText role="subheading" tone="brand">
           Your kindness rewards
         </AppText>
-        <Coins credited={credited} />
+        {rewardEligible ? <Coins credited={credited} /> : <AppText>This practice mission is complete.</AppText>}
         {rewardError && (
           <Button
             variant="outlined"

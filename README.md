@@ -15,7 +15,7 @@ The Round 1 concept also proposes a late-night option for requested surplus to g
 
 1. Choose **Recipient**, open **Home-Cooked Vegetable Meal**, and confirm a claim. **View current order** shows the recipient's code.
 2. Switch to **Donor** and open **Order handover**. For a pickup claim, scan or enter the recipient's pickup code. For a delivery claim, use this screen to get the donor's pickup code.
-3. For delivery, switch to **Volunteer → Explore Missions**. Complete the checklist, verify the donor's pickup code, then verify the recipient's separate delivery code. The recipient can show it full screen under **View delivery → Go to QR Code**.
+3. For delivery, switch to **Volunteer → Verify order handover**. Complete the checklist, verify the donor's pickup code, then verify the recipient's separate delivery code. The recipient can show it full screen under **View delivery → Go to QR Code**.
 4. Open **View completed order** on the relevant role home. The confirmed order adds 20 coins once to the shared preview wallet, and **Skip** returns to that role's home.
 
 Use the same app installation or browser profile when switching preview roles. One sample order, its feedback, and the wallet persist locally. To scan with the camera, display the QR on another screen. The text beside the QR can also be entered on the verification screen.
