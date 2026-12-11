@@ -21,6 +21,7 @@ export function AppShell() {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const isPet = pathname === '/pet' || pathname === '/pet/shop';
+  const isRecipient = pathname === '/recipient' || pathname.startsWith('/recipient/');
   const inHome = pathname === '/home' || pathname.startsWith('/home/');
   const showTabs = inHome || tabs.some(({ href }) => href === pathname);
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/home'));
@@ -29,7 +30,7 @@ export function AppShell() {
     <View style={styles.frame}>
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.header}>
         <View style={styles.headerRow}>
-          {(showTabs || isPet)
+          {(showTabs || isPet || isRecipient)
             ? (
               <Pressable accessibilityRole="button" accessibilityLabel="Open menu"
                 onPress={() => setMenuOpen(true)} style={styles.action}>
@@ -56,7 +57,7 @@ export function AppShell() {
         <Stack screenOptions={{ headerShown: false, contentStyle: styles.frame }} />
       </View>
       <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.footer}>
-        {pathname === '/profile' && <ProfileFooter />}
+        {(pathname === '/profile' || isRecipient) && <ProfileFooter />}
         {pathname === '/pet' && <ProfileFooter activeTab="/pet" />}
         {showTabs && !isPet && (
           <View style={styles.tabRow} accessibilityRole="tablist">
