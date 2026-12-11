@@ -157,6 +157,8 @@ export function ProfileScreen() {
     dy: number;
   } | null>(null);
   const animation = useRef(new Animated.Value(0)).current;
+  const rewardOpacity = useRef(new Animated.Value(1)).current;
+  const [fadingReward, setFadingReward] = useState(false);
   const root = useRef<React.ComponentRef<typeof View>>(null),
     claim = useRef<React.ComponentRef<typeof View>>(null),
     wallet = useRef<React.ComponentRef<typeof View>>(null);
@@ -177,8 +179,9 @@ export function ProfileScreen() {
     return () => {
       active = false;
       animation.stopAnimation();
+      rewardOpacity.stopAnimation();
     };
-  }, [animation]);
+  }, [animation, rewardOpacity]);
   function save(change: Partial<typeof initial>) {
     const next = { ...current.current, ...change };
     current.current = next;
@@ -210,7 +213,16 @@ export function ProfileScreen() {
   }
   function collect() {
     if (!ready || current.current.claimed) return;
+    setFadingReward(true);
     save({ claimed: true });
+    Animated.timing(rewardOpacity, {
+      toValue: 0,
+      delay: 650,
+      duration: 400,
+      useNativeDriver: Platform.OS !== 'web',
+    }).start(({ finished }) => {
+      if (finished) setFadingReward(false);
+    });
     root.current?.measureInWindow((rx, ry) =>
       claim.current?.measureInWindow((cx, cy, cw, ch) =>
         wallet.current?.measureInWindow((wx, wy, ww, wh) => {
@@ -360,7 +372,8 @@ export function ProfileScreen() {
             ))}
           </View>
         </View>
-        <View style={s.reward}>
+        {ready && (!profile.claimed || fadingReward) && (
+        <Animated.View style={[s.reward, { opacity: rewardOpacity }]}>
           <Icon source={art.gift} size={24} />
           <View style={{ flex: 1 }}>
             <Label weight={600}>A little thank-you: +50 coins</Label>
@@ -378,7 +391,8 @@ export function ProfileScreen() {
               </Label>
             </Pressable>
           </View>
-        </View>
+        </Animated.View>
+        )}
         <View>
           <View style={s.between}>
             <Label size={22} weight={700}>
@@ -443,7 +457,7 @@ export function ProfileScreen() {
           </Label>
         </View>
         <View style={{ height: 145 }} />
-        {error && <Label color={p.danger}>{error}</Label>}
+        {error ? <Label color={p.danger}>{error}</Label> : null}
       </ScrollView>
       {flight && (
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
