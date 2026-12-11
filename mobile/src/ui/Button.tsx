@@ -1,3 +1,4 @@
+import { useTheme } from './ThemeProvider';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { resolveButton, type ButtonVariant } from './styles';
 import { fontKey, layout, tokens } from './theme';
@@ -14,6 +15,17 @@ export function Button({
   children, onPress, variant = 'vibrant', disabled = false, accessibilityLabel,
 }: Props) {
   const style = resolveButton(tokens, variant);
+  const { isDark, colors } = useTheme();
+  const darkColors = {
+    outlined: { fill: colors.surface, text: colors.primaryText, border: colors.primaryText },
+    mintToggle: { fill: colors.mint, text: colors.primaryText, border: colors.mintBorder },
+    softNeutral: { fill: colors.softNeutral, text: colors.tealInk, border: colors.softBorder },
+    petTile: { fill: colors.cream, text: colors.primaryText, border: colors.warmBorder },
+    dangerRow: { fill: colors.dangerTint, text: colors.danger, border: colors.dangerBorder },
+    ghost: { fill: null, text: colors.mutedOlive, border: null },
+    vibrant: style, forest: style, wallet: style,
+  };
+  const appearance = isDark ? darkColors[variant] : style;
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel}
@@ -30,8 +42,8 @@ export function Button({
       <View style={[
         styles.surface,
         {
-          backgroundColor: style.fill ?? 'transparent',
-          borderColor: style.border ?? 'transparent',
+          backgroundColor: appearance.fill ?? 'transparent',
+          borderColor: appearance.border ?? 'transparent',
           borderWidth: style.borderWidth,
           borderRadius: style.radius,
           minHeight: style.height,
@@ -40,7 +52,7 @@ export function Button({
         <Text style={[
           styles.label,
           {
-            color: style.text ?? undefined,
+            color: appearance.text ?? undefined,
             fontFamily: fontKey(style.label.family, style.label.weight),
             fontSize: style.label.size,
           },

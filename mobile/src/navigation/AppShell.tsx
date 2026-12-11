@@ -1,11 +1,12 @@
+import { themedStyles, useTheme } from '@/ui/ThemeProvider';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SideNavigation } from '@/features/profile/MenuScreen';
 import { ProfileFooter } from '@/features/profile/ProfileFooter';
 import { AppText } from '@/ui';
-import { layout, palette } from '@/ui/theme';
+import { layout } from '@/ui/theme';
 
 const tabs = [
   { href: '/home', label: 'Home' },
@@ -14,6 +15,8 @@ const tabs = [
 ] as const;
 
 export function AppShell() {
+  const styles = useStyles();
+  const { isDark, toggle, colors } = useTheme();
   const pathname = usePathname();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -29,12 +32,21 @@ export function AppShell() {
             ? (
               <Pressable accessibilityRole="button" accessibilityLabel="Open menu"
                 onPress={() => setMenuOpen(true)} style={styles.action}>
-                <Image source={require('@/features/profile/assets/menu.png')} style={styles.menuIcon} />
+                <Image source={require('@/features/profile/assets/menu.png')} style={[styles.menuIcon, isDark && { tintColor: colors.tealInk }]} />
               </Pressable>
             )
             : <HeaderAction label="Back" onPress={goBack} />}
           <AppText role="subheading" tone="brand">KindBite</AppText>
-          <HeaderAction label="Profile" onPress={() => router.navigate('/profile')} />
+          <View style={styles.headerActions}>
+            <Pressable accessibilityRole="switch" accessibilityLabel="Dark mode" aria-checked={isDark} accessibilityState={{ checked: isDark }}
+              onPress={toggle} style={styles.action}>
+              <Text style={styles.themeIcon}>{isDark ? '☀' : '☾'}</Text>
+            </Pressable>
+            <View accessible accessibilityRole="image" accessibilityLabel="Notifications" style={styles.bellSlot}>
+              <Image source={require('./bell.png')} style={[styles.bell, isDark && { tintColor: colors.tealInk }]} />
+            </View>
+            <HeaderAction label="Profile" onPress={() => router.navigate('/profile')} />
+          </View>
         </View>
       </SafeAreaView>
       <View style={styles.content}>
@@ -75,6 +87,7 @@ export function AppShell() {
 }
 
 function HeaderAction({ label, onPress }: { label: string; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.action}>
       <AppText role="secondaryBody" tone="brand">{label}</AppText>
@@ -82,10 +95,10 @@ function HeaderAction({ label, onPress }: { label: string; onPress: () => void }
   );
 }
 
-const styles = StyleSheet.create({
-  frame: { flex: 1, backgroundColor: palette.white },
+const useStyles = themedStyles(palette => StyleSheet.create({
+  frame: { flex: 1, backgroundColor: palette.surface },
   content: { flex: 1 },
-  header: { backgroundColor: palette.white, borderBottomWidth: 1, borderColor: palette.chromeBorder },
+  header: { backgroundColor: palette.surface, borderBottomWidth: 1, borderColor: palette.chromeBorder },
   headerRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: layout.screenSideMargin, gap: layout.spacing[1],
@@ -94,8 +107,12 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     minWidth: layout.minimumTouchTarget, minHeight: layout.minimumTouchTarget,
   },
+  headerActions: { flexDirection: 'row', alignItems: 'center' },
+  themeIcon: { fontSize: 25, color: palette.tealInk },
+  bellSlot: { width: 32, alignItems: 'center' },
+  bell: { width: 22, height: 22, resizeMode: 'contain' },
   menuIcon: { width: 20, height: 20 },
-  footer: { backgroundColor: palette.white },
+  footer: { backgroundColor: palette.surface },
   tabRow: {
     flexDirection: 'row', backgroundColor: palette.navSurface, borderRadius: layout.cardRadius,
     marginHorizontal: layout.screenSideMargin, marginBottom: layout.spacing[1],
@@ -107,4 +124,4 @@ const styles = StyleSheet.create({
     paddingVertical: layout.spacing[0],
   },
   selectedTab: { backgroundColor: palette.forest },
-});
+}));

@@ -1,8 +1,9 @@
+import { themedStyles } from '@/ui/ThemeProvider';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Animated, Easing, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { fontKey, layout, palette } from '@/ui/theme';
+import { fontKey, layout } from '@/ui/theme';
 
 type Destination = '/profile' | '/community/settings' | '/community/support';
 
@@ -33,6 +34,7 @@ export function MenuScreen() {
 
 export function SideNavigation({ onClose, onNavigate }: SideNavigationProps) {
   const router = useRouter();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const [confirmingLogout, setConfirmingLogout] = useState(false);
   const [drawerOffset] = useState(() => new Animated.Value(-300));
@@ -168,10 +170,11 @@ function MenuItem({ label, icon, danger = false, onPress }: {
   danger?: boolean;
   onPress: () => void;
 }) {
+  const styles = useStyles();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={[styles.item, danger && styles.dangerItem]}>
       <View style={[styles.itemBadge, danger && styles.dangerBadge]}>
-        <Image source={icon} style={styles.itemIcon} />
+        <Image source={icon} style={[styles.itemIcon, danger && styles.dangerIcon]} />
       </View>
       <Text style={[styles.itemLabel, danger && styles.dangerLabel]}>{label}</Text>
       {!danger && <Image source={icons.chevron} style={styles.smallIcon} />}
@@ -184,11 +187,11 @@ const semibold = fontKey('Playpen Sans', 600);
 const medium = fontKey('Playpen Sans', 500);
 const regular = fontKey('Playpen Sans', 400);
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(palette => StyleSheet.create({
   overlay: { flex: 1 },
   scrim: { backgroundColor: '#11182761' },
   drawer: {
-    flex: 1, width: 300, maxWidth: '100%', backgroundColor: palette.white,
+    flex: 1, width: 300, maxWidth: '100%', backgroundColor: palette.surface,
     borderTopRightRadius: 24, borderBottomRightRadius: 24, overflow: 'hidden',
     boxShadow: '8px 0px 28px #1118272e',
   },
@@ -198,21 +201,21 @@ const styles = StyleSheet.create({
   topStack: { gap: 18 },
   drawerHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  brandName: { fontFamily: bold, fontSize: 20, lineHeight: 28, color: palette.forest },
+  brandName: { fontFamily: bold, fontSize: 20, lineHeight: 28, color: palette.primaryText },
   logoCrop: { width: 28, height: 28, overflow: 'hidden' },
   logoImage: { position: 'absolute', left: -15.16, top: -15.75, width: 57.8, height: 59.98 },
   close: {
     width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center',
     backgroundColor: palette.softNeutral, borderWidth: 1, borderColor: palette.cardBorder,
   },
-  smallIcon: { width: 16, height: 16 },
+  smallIcon: { width: 16, height: 16, tintColor: palette.tealInk },
   profile: {
     flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12,
     borderRadius: layout.cardRadius, backgroundColor: palette.cream,
   },
   avatar: { width: 44, height: 44 },
   profileDetails: { flex: 1, gap: 2 },
-  profileName: { fontFamily: bold, fontSize: 15, lineHeight: 22, color: palette.forest },
+  profileName: { fontFamily: bold, fontSize: 15, lineHeight: 22, color: palette.primaryText },
   profileLevel: { fontFamily: medium, fontSize: 11, lineHeight: 16, color: palette.mutedOlive },
   divider: { backgroundColor: palette.divider, height: 1 },
   menuItems: { gap: 8 },
@@ -225,26 +228,27 @@ const styles = StyleSheet.create({
     width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
     backgroundColor: palette.mint,
   },
-  itemIcon: { width: 20, height: 20 },
+  itemIcon: { width: 20, height: 20, tintColor: palette.primaryText },
+  dangerIcon: { tintColor: palette.danger },
   itemLabel: { flex: 1, fontFamily: semibold, fontSize: 16, lineHeight: 24, color: palette.tealInk },
   dangerItem: { borderColor: palette.dangerBorder, backgroundColor: palette.dangerTint },
-  dangerBadge: { backgroundColor: palette.white },
+  dangerBadge: { backgroundColor: palette.surface },
   dangerLabel: { color: palette.danger },
   footer: { fontFamily: medium, fontSize: 12, lineHeight: 17, color: palette.captionSlate },
   confirmOverlay: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   dialog: {
     width: '100%', maxWidth: 360, gap: 16, alignItems: 'center',
     paddingHorizontal: 20, paddingTop: 24, paddingBottom: 20, borderRadius: 20,
-    backgroundColor: palette.white, borderWidth: 1.5, borderColor: palette.softBorder,
+    backgroundColor: palette.surface, borderWidth: 1.5, borderColor: palette.softBorder,
     boxShadow: '0px 10px 12px #15673024',
   },
   dialogBadge: {
     width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center',
     borderWidth: 1.5, borderColor: palette.mintBorder, backgroundColor: palette.mint,
   },
-  dialogIcon: { width: 24, height: 24 },
+  dialogIcon: { width: 24, height: 24, tintColor: palette.primaryText },
   dialogCopy: { gap: 6, alignSelf: 'stretch' },
-  dialogTitle: { fontFamily: bold, fontSize: 19, lineHeight: 30, color: palette.forest, textAlign: 'center' },
+  dialogTitle: { fontFamily: bold, fontSize: 19, lineHeight: 30, color: palette.primaryText, textAlign: 'center' },
   dialogMessage: { fontFamily: regular, fontSize: 13, lineHeight: 20, color: palette.mutedOlive, textAlign: 'center' },
   dialogActions: { alignSelf: 'stretch', flexDirection: 'row', gap: 12 },
   dialogAction: {
@@ -255,4 +259,4 @@ const styles = StyleSheet.create({
   confirm: { backgroundColor: palette.vibrant },
   dialogActionLabel: { fontFamily: semibold, fontSize: 15, lineHeight: 24, textAlign: 'center', color: palette.tealInk },
   confirmLabel: { color: palette.white },
-});
+}));
