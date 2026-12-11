@@ -4,7 +4,7 @@ Screen ownership follows the Round 2 design specification, PDF pages 1–3. Resp
 
 See the [mobile folder and route map](README.md#run-the-mobile-app) for the implementation directories assigned to each owner.
 
-## Dasun Jayasanka
+## dev1 — Dasun Jayasanka
 
 | Screen | Responsibility |
 | --- | --- |
@@ -21,7 +21,7 @@ See the [mobile folder and route map](README.md#run-the-mobile-app) for the impl
 | Settings | Settings destination |
 | Help and support | Help and support destination |
 
-## Neleesha Peiris
+## dev2 — Neleesha Peiris
 
 | Screen | Responsibility |
 | --- | --- |
@@ -33,7 +33,7 @@ See the [mobile folder and route map](README.md#run-the-mobile-app) for the impl
 | Volunteer delivery | Delivery map and Scan action |
 | QR scanner | Scan, verification success, and failure with retry |
 
-## Methoo Gunathilake
+## dev3 — Methoo Gunathilake
 
 | Screen | Responsibility |
 | --- | --- |
@@ -43,7 +43,7 @@ See the [mobile folder and route map](README.md#run-the-mobile-app) for the impl
 | Packaged surplus | Photo upload, voice entry and preview, manual details, expiry date, AI result, and confirm/edit/discard actions |
 | Prepared surplus | Photo upload, voice entry and preview, manual details, usable time window, AI result, and confirm/edit/discard actions |
 
-## Dimanya Perera
+## dev4 — Dimanya Perera
 
 | Screen or component | Responsibility |
 | --- | --- |

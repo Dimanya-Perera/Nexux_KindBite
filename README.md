@@ -26,10 +26,10 @@ Start each screen or fix on its own branch. From the repository root, run `git s
 
 ```sh
 git fetch origin
-git switch --no-track -c feature/dasun-login origin/main
+git switch --no-track -c feature/dev1-login origin/main
 ```
 
-Replace `feature/dasun-login` with a short name for your task. For example, use `feature/neleesha-volunteer-home`, `feature/methoo-food-map`, or `feature/dimanya-pet-shop`. The new branch starts at the commit you fetched from GitHub's `main`.
+Replace `feature/dev1-login` with a short name for your task. The examples for the other owners are `feature/dev2-volunteer-home`, `feature/dev3-food-map`, and `feature/dev4-pet-shop`. The new branch starts at the commit you fetched from GitHub's `main`.
 
 After committing your changes, confirm you are on the task branch with `git branch --show-current`, then publish it.
 
@@ -65,10 +65,10 @@ Use an Expo Go build that supports SDK 58, or an Android emulator or iOS Simulat
 
 | Owner | Feature folders under `mobile/src/features/` | Route areas under `mobile/app/` |
 | --- | --- | --- |
-| Dasun | `account/`, `community/` | `account/`, `(app)/community/` |
-| Neleesha | `home/`, `volunteer/` | `(app)/home/`, `(app)/volunteer/` |
-| Methoo | `food-map/`, `surplus/` | `(app)/food-map/`, `(app)/surplus/` |
-| Dimanya | `pet/`, `profile/`, `recipient/`, `completion/` | `(app)/pet/`, `(app)/profile/`, `(app)/recipient/`, `(app)/completion/`, `(app)/menu.tsx` |
+| `dev1` (Dasun) | `account/`, `community/` | `account/`, `(app)/community/` |
+| `dev2` (Neleesha) | `home/`, `volunteer/` | `(app)/home/`, `(app)/volunteer/` |
+| `dev3` (Methoo) | `food-map/`, `surplus/` | `(app)/food-map/`, `(app)/surplus/` |
+| `dev4` (Dimanya) | `pet/`, `profile/`, `recipient/`, `completion/` | `(app)/pet/`, `(app)/profile/`, `(app)/recipient/`, `(app)/completion/`, `(app)/menu.tsx` |
 
 Keep screen code in the owner’s feature folder and route files as thin entry points. Put feature-specific components next to the screens that use them. Import shared `AppText`, `Button`, `Card`, `Field`, `Screen`, and `StatusBadge` from `@/ui`. The shared header and tabs live in `mobile/src/navigation/`. See [AGENTS.md](AGENTS.md) for the review process before changing navigation or shared code.
 

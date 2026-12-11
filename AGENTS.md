@@ -8,12 +8,12 @@ KindBite is a phone-first surplus-food redistribution app for donors, volunteers
 
 Use [WORK_DISTRIBUTION.md](WORK_DISTRIBUTION.md) as the screen ownership register. Each developer owns their feature screens, feature-local components, and related tests.
 
-| Developer | Main area |
-| --- | --- |
-| Dasun Jayasanka | App entry, authentication and registration, leaderboard, settings, and support |
-| Neleesha Peiris | Role home screens, volunteer missions and delivery, and QR scanner |
-| Methoo Gunathilake | Food map, search and filters, and donor surplus listing |
-| Dimanya Perera | Pet and shop, profile, recipient food and delivery screens, completion screens, and the shared app shell |
+| ID | Developer | Main area |
+| --- | --- | --- |
+| `dev1` | Dasun Jayasanka | App entry, authentication and registration, leaderboard, settings, and support |
+| `dev2` | Neleesha Peiris | Role home screens, volunteer missions and delivery, and QR scanner |
+| `dev3` | Methoo Gunathilake | Food map, search and filters, and donor surplus listing |
+| `dev4` | Dimanya Perera | Pet and shop, profile, recipient food and delivery screens, completion screens, and the shared app shell |
 
 Before touching another owner's screen or a shared file, use an issue or draft PR to name the affected areas, the person making the shared edit, and the expected handoff. Coordinate so one person edits that shared area at a time. For unassigned work, such as the Donation History destination, agree on an owner and record it in the work distribution.
 
@@ -33,8 +33,9 @@ Before touching another owner's screen or a shared file, use an issue or draft P
 
 ## Working in this repo
 
+- Implement each approved Figma screen exactly as designed. Match its layout, spacing, colours, typography, copy, assets, navigation placement, and component states. Use the approved frame as the source of truth for screen-specific details. Preserve the design when reusing shared components, and raise discrepancies or proposed visual changes with the screen owner before implementing them.
 - Use one shared app shell with role-specific screens and actions. Reuse design tokens and components for typography, colour, spacing, inputs, cards, navigation, and status feedback.
-- Use the 390 × 844 px and 440 × 956 px references for design review. Adapt layouts to smaller displays, safe areas, the keyboard, and larger text. Verify both themes and check labels in English, Sinhala, and Tamil.
+- Compare the rendered screen and its states side by side with the matching 390 × 844 px or 440 × 956 px Figma frame before submitting the PR. Preserve the approved composition when adapting to smaller displays, safe areas, the keyboard, and larger text. Verify both themes where designed and check labels in English, Sinhala, and Tamil.
 - Use [design tokens](design/tokens.json) for component styles. Use the documented button variant and text role for each action. Derive style observations from resolved component styles when wiring app tests to the checker.
 - Keep the manual listing form available alongside voice input. Let donors review and correct captured fields before submission. Treat the AI result as an advisory listing check.
 - Keep the volunteer checklist before pickup verification. Preserve separate QR events for pickup and delivery. Gate ratings and completion rewards on confirmed handover. Award speed bonuses only after checklist completion.

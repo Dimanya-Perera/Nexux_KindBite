@@ -4,7 +4,7 @@ The Round 2 design PDF supplies the screen inventory. The Figma colour and desig
 
 ## Mobile layout
 
-Use the **390 × 844 px** and **440 × 956 px** reference frames. Adapt the layout to the actual screen, safe areas, and text size. Use Figma Auto Layout and reusable components for design work.
+Match the approved Figma frame exactly at its reference size of **390 × 844 px** or **440 × 956 px**. Preserve the approved composition when handling device safe areas, smaller screens, and larger text. Use Figma Auto Layout and reusable components for design work.
 
 | Layout element | Reference size |
 | --- | --- |
