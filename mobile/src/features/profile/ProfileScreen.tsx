@@ -135,9 +135,10 @@ function Medal({ index, size }: { index: number; size: number }) {
 const initial = {
   name: 'Supun Perera',
   photo: '',
-  claimed: false,
+  coins: 1189,
   private: false,
 };
+let claimedThisRun = false;
 const key = 'kindbite.profile.v1';
 export function ProfileScreen() {
   const [profile, setProfile] = useState(initial),
@@ -168,7 +169,8 @@ export function ProfileScreen() {
     AsyncStorage.getItem(key)
       .then((value) => {
         if (active && value) {
-          current.current = { ...initial, ...JSON.parse(value) };
+          const { claimed, ...stored } = JSON.parse(value);
+          current.current = { ...initial, ...stored, coins: stored.coins ?? (claimed ? 1239 : 1189) };
           setProfile(current.current);
         }
       })
@@ -212,9 +214,10 @@ export function ProfileScreen() {
     }
   }
   function collect() {
-    if (!ready || current.current.claimed) return;
+    if (!ready || claimedThisRun) return;
+    claimedThisRun = true;
     setFadingReward(true);
-    save({ claimed: true });
+    save({ coins: current.current.coins + 50 });
     Animated.timing(rewardOpacity, {
       toValue: 0,
       delay: 650,
@@ -324,7 +327,7 @@ export function ProfileScreen() {
               <View style={s.inline}>
                 <Icon source={art.coin} size={24} />
                 <Label size={18} weight={700}>
-                  {profile.claimed ? '1,239' : '1,189'}
+                  {profile.coins.toLocaleString('en-US')}
                 </Label>
               </View>
               <Label size={12}>Kindness Coins</Label>
@@ -372,7 +375,7 @@ export function ProfileScreen() {
             ))}
           </View>
         </View>
-        {ready && (!profile.claimed || fadingReward) && (
+        {ready && (!claimedThisRun || fadingReward) && (
         <Animated.View style={[s.reward, { opacity: rewardOpacity }]}>
           <Icon source={art.gift} size={24} />
           <View style={{ flex: 1 }}>
@@ -381,13 +384,13 @@ export function ProfileScreen() {
           </View>
           <View ref={claim} collapsable={false}>
             <Pressable
-              disabled={!ready || profile.claimed}
+              disabled={!ready || claimedThisRun}
               onPress={collect}
               accessibilityRole="button"
               style={s.button}
             >
               <Label color="white" weight={600}>
-                {profile.claimed ? 'Claimed' : 'Claim'}
+                {claimedThisRun ? 'Claimed' : 'Claim'}
               </Label>
             </Pressable>
           </View>
