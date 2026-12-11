@@ -21,3 +21,16 @@ jobs:
         run: python3 scripts/check_ui.py
       - name: Test the style checker
         run: python3 -B -m unittest discover -s scripts -p test_ui.py
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Install mobile dependencies
+        run: npm --prefix mobile ci
+      - name: Type-check the mobile app
+        run: npm --prefix mobile run typecheck
+      - name: Check resolved mobile styles
+        run: |
+          npm --prefix mobile run ui:observe
+          python3 scripts/check_ui.py mobile/ui-observations.json

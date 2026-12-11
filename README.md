@@ -31,6 +31,34 @@ python -B -m unittest discover -s scripts -p test_ui.py
 
 The default command checks the [reference style data](design/reference/light.json), transcribed from the design rules and labelled using the screen exports. It validates button colours, strokes, dimensions, touch targets, and label text styles, plus the reported text roles. To audit your own style data, use the same JSON structure and run `python scripts/check_ui.py path/to/styles.json`. Report resolved values from the screen or component, using six-digit hex colours, `null` for transparent fills or absent borders, and design units for sizes. Use the `system` text role to check the Inter family where the design supplies no system type scale.
 
-The app framework and data services are pending selection. Once the app exists, have component tests export resolved styles to this checker and add screenshot comparisons for the rendered screens. The current workflow checks reference data on pull requests and pushes to `main`.
+The workflow checks the reference data and the style values resolved by the mobile components on pull requests and pushes to `main`. Device screenshots and visual regression checks are still pending.
+
+## Run the mobile app
+
+KindBite uses Expo SDK 58, React Native, TypeScript, and Expo Router. With Node.js 24 and npm installed, run this from the repository root.
+
+```sh
+npm --prefix mobile ci
+npm --prefix mobile start
+```
+
+Use an Expo Go build that supports SDK 58, or an Android emulator or iOS Simulator with a compatible development client. Run `npm --prefix mobile run web` for a browser smoke test. Home opens the donor, volunteer, and recipient previews. Those previews provide entry points for screen development. Account creation, food claims, and delivery services are pending implementation.
+
+| Owner | Feature folders under `mobile/src/features/` | Route areas under `mobile/app/` |
+| --- | --- | --- |
+| Dasun | `account/`, `community/` | `account/`, `(app)/community/` |
+| Neleesha | `home/`, `volunteer/` | `(app)/home/`, `(app)/volunteer/` |
+| Methoo | `food-map/`, `surplus/` | `(app)/food-map/`, `(app)/surplus/` |
+| Dimanya | `pet/`, `profile/`, `recipient/`, `completion/` | `(app)/pet/`, `(app)/profile/`, `(app)/recipient/`, `(app)/completion/`, `(app)/menu.tsx` |
+
+Keep screen code in the owner’s feature folder and route files as thin entry points. Put feature-specific components next to the screens that use them. Import shared `AppText`, `Button`, `Card`, `Field`, `Screen`, and `StatusBadge` from `@/ui`. The shared header and tabs live in `mobile/src/navigation/`. See [AGENTS.md](AGENTS.md) for the review process before changing navigation or shared code.
+
+```sh
+npm --prefix mobile run typecheck
+npm --prefix mobile run ui:observe
+python scripts/check_ui.py mobile/ui-observations.json
+```
+
+The starter applies the approved light-theme tokens with bundled Playpen Sans weights and Inter available for system UI. Dark and disabled-state colours are open design decisions. The button’s preview disabled state uses reduced opacity and prevents presses.
 
 **Team NMDD** · Dimanya Perera, Neleesha Peiris, Methoo Gunathilake, and Dasun Jayasanka
