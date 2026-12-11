@@ -43,7 +43,7 @@ export function AppShell() {
           </View>
           <View style={styles.headerActions}>
             <Pressable accessibilityRole="switch" accessibilityLabel="Dark mode" aria-checked={isDark} accessibilityState={{ checked: isDark }}
-              onPress={toggle} style={styles.action}>
+              onPress={toggle} style={styles.themeAction}>
               <Text style={styles.themeIcon}>{isDark ? '☀' : '☾'}</Text>
             </Pressable>
             <View accessible accessibilityRole="image" accessibilityLabel="Notifications" style={styles.bellSlot}>
@@ -94,8 +94,8 @@ export function AppShell() {
 function HeaderAction({ label, onPress }: { label: string; onPress: () => void }) {
   const styles = useStyles();
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={styles.action}>
-      <AppText role="secondaryBody" tone="brand">{label}</AppText>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.action}>
+      <AppText role={label === 'Back' ? 'sectionHeading' : 'secondaryBody'} tone="brand">{label === 'Back' ? '←' : label}</AppText>
     </Pressable>
   );
 }
@@ -113,6 +113,7 @@ const useStyles = themedStyles(palette => StyleSheet.create({
     minWidth: layout.minimumTouchTarget, minHeight: layout.minimumTouchTarget,
   },
   headerActions: { flexDirection: 'row', alignItems: 'center' },
+  themeAction: { alignItems: 'center', justifyContent: 'center' },
   themeIcon: { fontSize: 25, color: palette.tealInk },
   bellSlot: { width: 32, alignItems: 'center' },
   bell: { width: 22, height: 22, resizeMode: 'contain' },

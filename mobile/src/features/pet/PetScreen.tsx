@@ -133,6 +133,7 @@ export function PetScreen() {
     [playing, setPlaying] = useState(false),
     [error, setError] = useState('');
   const ball = useRef(new Animated.Value(0)).current;
+  const [roomHeight, setRoomHeight] = useState(0);
   const width = Math.min(useWindowDimensions().width - 48, 480);
   const threshold = wallet.level === 5 ? 500 : 1000;
   useEffect(() => () => ball.stopAnimation(), [ball]);
@@ -169,7 +170,7 @@ export function PetScreen() {
   }
   return (
     <ScrollView contentContainerStyle={s.content}>
-      <View style={{ width, gap: 18 }}>
+      <View style={{ width, gap: wallet.celebrating ? 18 : 8, flexGrow: 1 }}>
         <View style={s.heading}>
           <View>
             <Caption size={11} color={p.captionSlate}>
@@ -186,10 +187,22 @@ export function PetScreen() {
             </Caption>
           </View>
         </View>
-        <View style={[s.room, { height: width * 1.11 }]}>
+        <View
+          onLayout={(event) => setRoomHeight(event.nativeEvent.layout.height)}
+          style={[
+            s.room,
+            wallet.celebrating
+              ? { height: width * 1.11 }
+              : {
+                  flexGrow: 1,
+                  flexBasis: 120,
+                  maxHeight: width * 1.11,
+                },
+          ]}
+        >
           <Image
             source={art.dashboardPastelGreenPetHouse}
-            style={s.full}
+            style={[StyleSheet.absoluteFill, s.full]}
             resizeMode="cover"
           />
           {wallet.celebrating ? (
@@ -231,7 +244,7 @@ export function PetScreen() {
                       {
                         translateY: ball.interpolate({
                           inputRange: [0, 0.4, 0.72, 0.86, 1],
-                          outputRange: [0, -width * 0.65, -12, -52, -12],
+                          outputRange: [0, -roomHeight * 0.58, -12, -52, -12],
                         }),
                       },
                       {
@@ -382,7 +395,7 @@ export function PetScreen() {
 const s = StyleSheet.create({
   content: {
     alignItems: 'center',
-    paddingVertical: 20,
+    paddingVertical: 8,
     backgroundColor: 'white',
     flexGrow: 1,
   },
@@ -411,8 +424,8 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
   },
   action: {
-    padding: 9,
-    minHeight: 64,
+    padding: 5,
+    minHeight: 48,
     minWidth: 60,
     borderRadius: 18,
     alignItems: 'center',
@@ -420,7 +433,7 @@ const s = StyleSheet.create({
     gap: 4,
   },
   wide: { width: '100%' },
-  stats: { paddingVertical: 10, gap: 5 },
+  stats: { paddingVertical: 4, gap: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   track: { height: 6, backgroundColor: p.mintBorder, borderRadius: 3 },
   chip: {
