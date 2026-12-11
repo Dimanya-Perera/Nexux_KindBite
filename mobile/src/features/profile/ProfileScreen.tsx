@@ -133,6 +133,63 @@ function Medal({ index, size }: { index: number; size: number }) {
     </View>
   );
 }
+function BadgeConfetti() {
+  const animation = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const burst = Animated.timing(animation, {
+      toValue: 1,
+      duration: 1250,
+      easing: Easing.linear,
+      useNativeDriver: Platform.OS !== 'web',
+    });
+    burst.start();
+    return () => burst.stop();
+  }, [animation]);
+
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {[0, 1].map((burst) =>
+        Array.from({ length: 18 }, (_, i) => {
+          const start = burst * 0.32;
+          const angle = (2 * Math.PI * i) / 18;
+          const motion = (end: number) =>
+            animation.interpolate({
+              inputRange: [start, start + 0.65],
+              outputRange: [0, end],
+              extrapolate: 'clamp',
+            });
+          return (
+            <Animated.View
+              key={`${burst}-${i}`}
+              style={{
+                position: 'absolute',
+                top: '36%',
+                left: burst ? '65%' : '35%',
+                width: 6,
+                height: 10,
+                borderRadius: 2,
+                backgroundColor: [p.vibrant, p.forest, '#F9AE26', '#86D79C'][
+                  i % 4
+                ],
+                opacity: animation.interpolate({
+                  inputRange: [start, start + 0.08, start + 0.39, start + 0.65],
+                  outputRange: [0, 1, 1, 0],
+                  extrapolate: 'clamp',
+                }),
+                transform: [
+                  { translateX: motion(Math.cos(angle) * 145) },
+                  { translateY: motion(Math.sin(angle) * 110 + 30) },
+                  { rotate: angle + 'rad' },
+                ],
+              }}
+            />
+          );
+        }),
+      )}
+    </View>
+  );
+}
+
 const initial = {
   name: 'Supun Perera',
   photo: '',
@@ -172,7 +229,11 @@ export function ProfileScreen() {
       .then((value) => {
         if (active && value) {
           const { claimed, ...stored } = JSON.parse(value);
-          current.current = { ...initial, ...stored, coins: stored.coins ?? (claimed ? 1239 : 1189) };
+          current.current = {
+            ...initial,
+            ...stored,
+            coins: stored.coins ?? (claimed ? 1239 : 1189),
+          };
           setProfile(current.current);
         }
       })
@@ -219,7 +280,14 @@ export function ProfileScreen() {
     if (!ready || !balance.ready || claimedThisRun) return;
     claimedThisRun = true;
     setFadingReward(true);
-    try { await creditProfileReward(); } catch { claimedThisRun = false; setFadingReward(false); setError("Could not save your reward."); return; }
+    try {
+      await creditProfileReward();
+    } catch {
+      claimedThisRun = false;
+      setFadingReward(false);
+      setError('Could not save your reward.');
+      return;
+    }
     Animated.timing(rewardOpacity, {
       toValue: 0,
       delay: 650,
@@ -378,25 +446,25 @@ export function ProfileScreen() {
           </View>
         </View>
         {ready && (!claimedThisRun || fadingReward) && (
-        <Animated.View style={[s.reward, { opacity: rewardOpacity }]}>
-          <Icon source={art.gift} size={24} />
-          <View style={{ flex: 1 }}>
-            <Label weight={600}>A little thank-you: +50 coins</Label>
-            <Label size={12}>Weekly kindness reward unlocked</Label>
-          </View>
-          <View ref={claim} collapsable={false}>
-            <Pressable
-              disabled={!ready || !balance.ready || claimedThisRun}
-              onPress={collect}
-              accessibilityRole="button"
-              style={s.button}
-            >
-              <Label color="white" weight={600}>
-                {claimedThisRun ? 'Claimed' : 'Claim'}
-              </Label>
-            </Pressable>
-          </View>
-        </Animated.View>
+          <Animated.View style={[s.reward, { opacity: rewardOpacity }]}>
+            <Icon source={art.gift} size={24} />
+            <View style={{ flex: 1 }}>
+              <Label weight={600}>A little thank-you: +50 coins</Label>
+              <Label size={12}>Weekly kindness reward unlocked</Label>
+            </View>
+            <View ref={claim} collapsable={false}>
+              <Pressable
+                disabled={!ready || !balance.ready || claimedThisRun}
+                onPress={collect}
+                accessibilityRole="button"
+                style={s.button}
+              >
+                <Label color="white" weight={600}>
+                  {claimedThisRun ? 'Claimed' : 'Claim'}
+                </Label>
+              </Pressable>
+            </View>
+          </Animated.View>
         )}
         <View>
           <View style={s.between}>
@@ -568,6 +636,7 @@ export function ProfileScreen() {
             >
               <Label color="white">{edit ? 'Save' : 'Close'}</Label>
             </Pressable>
+            {badge !== null && <BadgeConfetti />}
           </View>
         </View>
       </Modal>

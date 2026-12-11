@@ -1,5 +1,5 @@
 import { Redirect, useRouter } from 'expo-router';
-import { useState, type PropsWithChildren } from 'react';
+import { useEffect, useState, type PropsWithChildren } from 'react';
 import {
   Image,
   Modal,
@@ -7,12 +7,14 @@ import {
   ScrollView,
   StyleSheet,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { AppText, Button } from '@/ui';
 import { themedStyles, useTheme } from '@/ui/ThemeProvider';
 import {
   cancelClaim,
   confirmClaim,
+  dismissCancellation,
   useRecipientSession,
   type Collection,
 } from '@/shared/recipientSession';
@@ -51,12 +53,38 @@ const meal = [
   ['Collection location', 'Katubedda Junction, Moratuwa'],
   ['Collection time', 'Today, 6:30 PM – 7:00 PM'],
 ];
-function Page({ children }: PropsWithChildren) {
+function Page({
+  children,
+  cancellation,
+}: PropsWithChildren<{ cancellation?: number | null }>) {
   const s = useStyles();
+  useEffect(() => {
+    if (cancellation == null) return;
+    const timer = setTimeout(
+      () => dismissCancellation(cancellation),
+      Math.max(0, cancellation + 5000 - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [cancellation]);
   return (
-    <ScrollView style={s.page} contentContainerStyle={s.content}>
-      {children}
-    </ScrollView>
+    <View style={s.page}>
+      <ScrollView style={s.page} contentContainerStyle={s.content}>
+        {children}
+      </ScrollView>
+      {cancellation != null && (
+        <View style={s.banner} accessibilityLiveRegion="polite">
+          <AppText tone="brand">Order cancelled</AppText>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss cancellation message"
+            onPress={() => dismissCancellation(cancellation)}
+            style={s.back}
+          >
+            <AppText>×</AppText>
+          </Pressable>
+        </View>
+      )}
+    </View>
   );
 }
 function Detail({
@@ -93,12 +121,13 @@ export function RecipientScreen() {
   const router = useRouter(),
     s = useStyles(),
     { colors } = useTheme(),
-    { verified, claim } = useRecipientSession();
+    { verified, claim, cancelledAt } = useRecipientSession();
+  const imageWidth = Math.min(useWindowDimensions().width, 440);
   const [choice, setChoice] = useState<Collection>('pickup'),
     [popup, setPopup] = useState(false);
   const selected = claim?.method ?? choice;
   return (
-    <Page>
+    <Page cancellation={cancelledAt}>
       <View style={s.between}>
         <Pressable
           accessibilityRole="button"
@@ -108,7 +137,7 @@ export function RecipientScreen() {
           }
           style={s.back}
         >
-          <AppText>‹</AppText>
+          <AppText>←</AppText>
         </Pressable>
         <View style={s.badge}>
           <AppText role="caption" tone="brand">
@@ -127,7 +156,10 @@ export function RecipientScreen() {
       <Image
         source={photo}
         accessibilityLabel="Home-cooked vegetable rice and curry"
-        style={s.photo}
+        style={[
+          s.photo,
+          { width: imageWidth, height: (imageWidth * 914) / 440 },
+        ]}
       />
       <View style={s.card}>
         <AppText role="subheading">Food details</AppText>
@@ -222,8 +254,20 @@ export function AcceptedScreen() {
   const s = useStyles(),
     router = useRouter(),
     { claim } = useRecipientSession();
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [now, setNow] = useState(Date.now);
+  const deadline = claim?.cancelUntil;
+  useEffect(() => {
+    if (deadline == null) return;
+    const tick = () => setNow(Date.now());
+    tick();
+    const interval = setInterval(tick, 250);
+    return () => clearInterval(interval);
+  }, [deadline]);
   if (!claim) return <Redirect href="/recipient" />;
   const delivery = claim.method === 'delivery';
+  const remaining = Math.max(0, Math.ceil((claim.cancelUntil - now) / 1000));
+  const countdown = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
   return (
     <Page>
       <View style={s.center}>
@@ -263,13 +307,44 @@ export function AcceptedScreen() {
       </Button>
       <Button
         variant="ghost"
-        onPress={() => {
-          cancelClaim();
-          router.dismissTo('/recipient');
-        }}
+        disabled={remaining === 0}
+        onPress={() => setConfirmingCancel(true)}
       >
-        Cancel Request
+        {remaining > 0
+          ? `Cancel Request (${countdown})`
+          : 'Cancellation window closed'}
       </Button>
+      <Modal
+        transparent
+        visible={confirmingCancel}
+        onRequestClose={() => setConfirmingCancel(false)}
+      >
+        <View style={s.scrim}>
+          <View style={s.dialog} accessibilityViewIsModal>
+            <AppText role="sectionHeading">Cancel this order?</AppText>
+            <AppText>
+              {remaining
+                ? 'Confirm to cancel your food claim.'
+                : 'The 3-minute cancellation window has closed.'}
+            </AppText>
+            <Button
+              disabled={remaining === 0}
+              onPress={() => {
+                setConfirmingCancel(false);
+                if (cancelClaim()) router.dismissTo('/recipient');
+              }}
+            >
+              Confirm cancellation
+            </Button>
+            <Button
+              variant="softNeutral"
+              onPress={() => setConfirmingCancel(false)}
+            >
+              Keep order
+            </Button>
+          </View>
+        </View>
+      </Modal>
     </Page>
   );
 }
@@ -375,7 +450,22 @@ const useStyles = themedStyles((c) =>
       borderWidth: 1,
       borderColor: c.mintBorder,
     },
-    photo: { width: '100%', aspectRatio: 16 / 9, borderRadius: 16 },
+    photo: { alignSelf: 'center', borderRadius: 16 },
+    banner: {
+      position: 'absolute',
+      top: 8,
+      left: 20,
+      right: 20,
+      paddingLeft: 16,
+      paddingRight: 4,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      backgroundColor: c.mint,
+      borderColor: c.mintBorder,
+      borderWidth: 1,
+      borderRadius: 14,
+    },
     card: {
       borderColor: c.cardBorder,
       borderWidth: 1,
