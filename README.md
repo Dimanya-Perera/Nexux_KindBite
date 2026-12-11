@@ -20,6 +20,25 @@ The Round 1 concept also proposes a late-night option for requested surplus to g
 | [Work distribution](WORK_DISTRIBUTION.md) | Screen inventory, team ownership, and cross-owner handoffs |
 | [Design tokens](design/tokens.json) | Shared light-theme styles, palette, typography, and layout values |
 
+## Create a task branch
+
+Start each screen or fix on its own branch. From the repository root, run `git status --short` and commit or stash any existing changes before switching branches. Stop if a command fails.
+
+```sh
+git fetch origin
+git switch --no-track -c feature/dasun-login origin/main
+```
+
+Replace `feature/dasun-login` with a short name for your task. For example, use `feature/neleesha-volunteer-home`, `feature/methoo-food-map`, or `feature/dimanya-pet-shop`. The new branch starts at the commit you fetched from GitHub's `main`.
+
+After committing your changes, confirm you are on the task branch with `git branch --show-current`, then publish it.
+
+```sh
+git push -u origin HEAD
+```
+
+Open a pull request into `main`. Follow the [review and merge agreements](AGENTS.md#branch-review-and-merge) when the task touches shared files or another owner's screens.
+
 ## UI consistency checks
 
 Run the same checks as GitHub Actions with Python 3. No third-party packages are required.

@@ -26,7 +26,7 @@ Before touching another owner's screen or a shared file, use an issue or draft P
 
 ### Branch, review, and merge
 
-1. Start app and shared-code work on a task branch from current `main`. Keep the PR focused. Leave unrelated formatting, renames, and dependency updates for their own PRs.
+1. Start app and shared-code work on a task branch from current `main`. Follow the [branch creation commands](README.md#create-a-task-branch). Keep the PR focused. Leave unrelated formatting, renames, and dependency updates for their own PRs.
 2. In the PR, list the affected screens, shared files or interfaces, dependencies on other PRs, and verification performed. Request review from the affected owner for any cross-feature or shared change.
 3. Sync with current `main` before merging. If the conflict affects another owner's change, resolve it with that owner and verify both flows. Preserve concurrent edits in the working tree and avoid force-pushing a branch other developers use.
 4. Require passing applicable checks before merging, including the GitHub **UI consistency** check. Exercise the changed screen and both sides of any handoff when the app can run. Merge any prerequisite PR first, then sync and verify dependent branches again.
