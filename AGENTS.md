@@ -2,6 +2,34 @@
 
 KindBite is a phone-first surplus-food redistribution app for donors, volunteers, and verified recipients in Colombo. Read [README.md](README.md) for the product flow, [DESIGN_SPEC.md](DESIGN_SPEC.md) for mobile design rules, and [WORK_DISTRIBUTION.md](WORK_DISTRIBUTION.md) before changing screens or shared navigation.
 
+## Working agreements for the four developers
+
+### Keep ownership clear
+
+Use [WORK_DISTRIBUTION.md](WORK_DISTRIBUTION.md) as the screen ownership register. Each developer owns their feature screens, feature-local components, and related tests.
+
+| Developer | Main area |
+| --- | --- |
+| Dasun Jayasanka | App entry, authentication and registration, leaderboard, settings, and support |
+| Neleesha Peiris | Role home screens, volunteer missions and delivery, and QR scanner |
+| Methoo Gunathilake | Food map, search and filters, and donor surplus listing |
+| Dimanya Perera | Pet and shop, profile, recipient food and delivery screens, completion screens, and the shared app shell |
+
+Before touching another owner's screen or a shared file, use an issue or draft PR to name the affected areas, the person making the shared edit, and the expected handoff. Coordinate so one person edits that shared area at a time. For unassigned work, such as the Donation History destination, agree on an owner and record it in the work distribution.
+
+### Agree on shared interfaces early
+
+- Keep screen code within its feature area. Put a component in shared UI when multiple features need the same behaviour. Coordinate shared navigation with Dimanya and request review from the destination screen owner.
+- Agree on route names, required inputs, status values, and loading or error states before changing a cross-feature interface. Keep common roles, listing data, and QR or delivery statuses in shared definitions. Use shared fixtures when screens are built in parallel.
+- Give each app-wide change a named lead. Examples include framework setup, root navigation, design tokens, dependencies and lockfiles, and CI. Land shared setup or interface changes in a small PR first when multiple branches depend on them. If a change affects existing consumers, update them together or provide a compatible transition.
+
+### Branch, review, and merge
+
+1. Start app and shared-code work on a task branch from current `main`. Keep the PR focused. Leave unrelated formatting, renames, and dependency updates for their own PRs.
+2. In the PR, list the affected screens, shared files or interfaces, dependencies on other PRs, and verification performed. Request review from the affected owner for any cross-feature or shared change.
+3. Sync with current `main` before merging. If the conflict affects another owner's change, resolve it with that owner and verify both flows. Preserve concurrent edits in the working tree and avoid force-pushing a branch other developers use.
+4. Require passing applicable checks before merging, including the GitHub **UI consistency** check. Exercise the changed screen and both sides of any handoff when the app can run. Merge any prerequisite PR first, then sync and verify dependent branches again.
+
 ## Working in this repo
 
 - Use one shared app shell with role-specific screens and actions. Reuse design tokens and components for typography, colour, spacing, inputs, cards, navigation, and status feedback.
