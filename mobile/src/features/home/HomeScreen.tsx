@@ -1,3 +1,4 @@
+import { usePreviewName } from '@/shared/previewIdentity';
 import { missions as listings, type Mission } from '../volunteer/missions';
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
@@ -13,17 +14,17 @@ import { ExpandedHomeMap, HomeMapPreview, type HomeMapVariant } from './HomeMap'
 const milo = require('./assets/milo.png');
 const homeContent = {
   recipient: {
-    greeting: 'Welcome back, Supun!',
+    greeting: (name: string) => 'Welcome back, ' + name + '!',
     subtitle: 'Find food shared by neighbours near you.',
     companion: 'Milo', portrait: milo, mapTitle: 'Nearby food map', listingTitle: 'Available food nearby',
   },
   volunteer: {
-    greeting: 'Ready to help, Kamal?',
+    greeting: (name: string) => 'Ready to help, ' + name + '?',
     subtitle: 'Pick up meals and deliver them to neighbours.',
     companion: 'Bunny', portrait: require('./assets/bunny.png'), mapTitle: 'Nearby missions', listingTitle: 'Available pickup missions',
   },
   donor: {
-    greeting: 'Hi, Ranil!',
+    greeting: (name: string) => 'Hi, ' + name + '!',
     subtitle: 'Your surplus can make someone’s day.',
     companion: 'Pengu', portrait: require('./assets/pengu.png'), mapTitle: 'Around your community', listingTitle: 'Recent donations',
   },
@@ -58,6 +59,7 @@ function RoleHome({ role, withoutPet }: { role: Role; withoutPet: boolean }) {
   const { colors } = useTheme();
   const [mapOpen, setMapOpen] = useState(false);
   const content = homeContent[role];
+  const name = usePreviewName(role).split(/\s+/)[0];
   const { claim } = useRecipientSession();
   const mapVariant: HomeMapVariant = withoutPet ? 'noPet' : role;
   const openMap = () => setMapOpen(true);
@@ -76,7 +78,7 @@ function RoleHome({ role, withoutPet }: { role: Role; withoutPet: boolean }) {
     <View style={styles.dashboard}>
       <ScrollView contentContainerStyle={styles.content} style={{ backgroundColor: colors.surface }}>
         <View style={styles.welcome}>
-          <HomeText size={28} lineHeight={34} weight={700} accessibilityRole="header">{content.greeting}</HomeText>
+          <HomeText size={28} lineHeight={34} weight={700} accessibilityRole="header">{content.greeting(name)}</HomeText>
           <HomeText size={14} lineHeight={20} tone="muted">{withoutPet ? 'A little kindness goes a long way.' : content.subtitle}</HomeText>
         </View>
         {withoutPet ? <AdoptionCard onCreate={() => openRoute('/account')} /> : <CompanionCard role={role} onOpen={() => openRoute('/pet')} />}

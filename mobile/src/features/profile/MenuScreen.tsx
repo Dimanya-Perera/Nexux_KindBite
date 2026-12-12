@@ -1,3 +1,6 @@
+import { usePreviewName } from '@/shared/previewIdentity';
+import { useRecipientSession } from '@/shared/recipientSession';
+import { roleLabels } from '@/shared/roles';
 import { themedStyles } from '@/ui/ThemeProvider';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -33,6 +36,8 @@ export function MenuScreen() {
 }
 
 export function SideNavigation({ onClose, onNavigate }: SideNavigationProps) {
+  const { role } = useRecipientSession();
+  const name = usePreviewName(role);
   const router = useRouter();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
@@ -104,8 +109,8 @@ export function SideNavigation({ onClose, onNavigate }: SideNavigationProps) {
               >
                 <Image source={require('./assets/avatar.png')} style={styles.avatar} />
                 <View style={styles.profileDetails}>
-                  <Text style={styles.profileName}>Supun Perera</Text>
-                  <Text style={styles.profileLevel}>Level 5 • Surplus Champion</Text>
+                  <Text style={styles.profileName}>{name}</Text>
+                  <Text style={styles.profileLevel}>{roleLabels[role]} • Level 5</Text>
                 </View>
               </Pressable>
 

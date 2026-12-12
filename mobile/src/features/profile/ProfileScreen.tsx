@@ -1,3 +1,6 @@
+import { previewNames, profileStorageKey } from '@/shared/previewIdentity';
+import { useRecipientSession } from '@/shared/recipientSession';
+import { roleLabels, type Role } from '@/shared/roles';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { creditProfileReward, useWallet } from '@/shared/wallet';
 import * as Picker from 'expo-image-picker';
@@ -305,7 +308,9 @@ function PrivacyControl({
           onPress={onMakePublic}
           style={s.makePublic}
         >
-          <Label color={p.forest} weight={600}>Make profile public</Label>
+          <Label color={p.forest} weight={600}>
+            Make profile public
+          </Label>
         </Pressable>
       )}
     </View>
@@ -313,17 +318,22 @@ function PrivacyControl({
 }
 
 const initial = {
-  name: 'Supun Perera',
+  name: '',
   photo: '',
   coins: 1189,
   private: false,
 };
 let claimedThisRun = false;
-const key = 'kindbite.profile.v1';
 export function ProfileScreen() {
+  const { role } = useRecipientSession();
+  return <RoleProfile key={role} role={role} />;
+}
+function RoleProfile({ role }: { role: Role }) {
+  const key = profileStorageKey(role);
+  const defaultName = previewNames[role];
   const balance = useWallet();
-  const [profile, setProfile] = useState(initial),
-    current = useRef(initial);
+  const [profile, setProfile] = useState({ ...initial, name: defaultName }),
+    current = useRef({ ...initial, name: defaultName });
   const [ready, setReady] = useState(false),
     [error, setError] = useState(''),
     [badge, setBadge] = useState<number | null>(null);
@@ -339,6 +349,7 @@ export function ProfileScreen() {
   const animation = useRef(new Animated.Value(0)).current;
   const rewardOpacity = useRef(new Animated.Value(1)).current;
   const [fadingReward, setFadingReward] = useState(false);
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const root = useRef<React.ComponentRef<typeof View>>(null),
     claim = useRef<React.ComponentRef<typeof View>>(null),
     wallet = useRef<React.ComponentRef<typeof View>>(null);
@@ -352,6 +363,7 @@ export function ProfileScreen() {
           current.current = {
             ...initial,
             ...stored,
+            name: stored.name || defaultName,
             coins: stored.coins ?? (claimed ? 1239 : 1189),
           };
           setProfile(current.current);
@@ -366,7 +378,7 @@ export function ProfileScreen() {
       animation.stopAnimation();
       rewardOpacity.stopAnimation();
     };
-  }, [animation, rewardOpacity]);
+  }, [animation, rewardOpacity, key, defaultName]);
   function save(change: Partial<typeof initial>) {
     const next = { ...current.current, ...change };
     current.current = next;
@@ -400,43 +412,57 @@ export function ProfileScreen() {
     if (!ready || !balance.ready || claimedThisRun) return;
     claimedThisRun = true;
     setFadingReward(true);
-    try {
-      await creditProfileReward();
-    } catch {
-      claimedThisRun = false;
-      setFadingReward(false);
-      setError('Could not save your reward.');
+    const restoreReward = async () => {
+      try {
+        await creditProfileReward();
+        Animated.timing(rewardOpacity, {
+          toValue: 0,
+          duration: 300,
+          useNativeDriver: Platform.OS !== 'web',
+        }).start(({ finished }) => {
+          if (finished) setFadingReward(false);
+        });
+      } catch {
+        claimedThisRun = false;
+        setFadingReward(false);
+        setError('Could not save your reward.');
+      }
+    };
+
+    const source = claim.current;
+    const frame = root.current;
+    const target = wallet.current;
+    if (!source || !frame || !target) {
+      await restoreReward();
       return;
     }
-    Animated.timing(rewardOpacity, {
-      toValue: 0,
-      delay: 650,
-      duration: 400,
-      useNativeDriver: Platform.OS !== 'web',
-    }).start(({ finished }) => {
-      if (finished) setFadingReward(false);
-    });
-    root.current?.measureInWindow((rx, ry) =>
-      claim.current?.measureInWindow((cx, cy, cw, ch) =>
-        wallet.current?.measureInWindow((wx, wy, ww, wh) => {
-          const x = cx + cw / 2,
-            y = cy + ch / 2;
-          setFlight({
-            x: x - rx,
-            y: y - ry,
-            dx: wx + ww / 2 - x,
-            dy: wy + wh / 2 - y,
+    source.measureInWindow((cx, cy, cw, ch) => {
+      scroll.current?.scrollTo({ y: 0, animated: false });
+      requestAnimationFrame(() => {
+        frame.measureInWindow((rx, ry) => {
+          target.measureInWindow((wx, wy, ww, wh) => {
+            const x = cx + cw / 2;
+            const y = cy + ch / 2;
+            setFlight({
+              x: x - rx,
+              y: y - ry,
+              dx: wx + ww / 2 - x,
+              dy: wy + wh / 2 - y,
+            });
+            animation.setValue(0);
+            Animated.timing(animation, {
+              toValue: 1,
+              duration: 1050,
+              easing: Easing.linear,
+              useNativeDriver: Platform.OS !== 'web',
+            }).start(() => {
+              setFlight(null);
+              void restoreReward();
+            });
           });
-          animation.setValue(0);
-          Animated.timing(animation, {
-            toValue: 1,
-            duration: 1050,
-            easing: Easing.linear,
-            useNativeDriver: Platform.OS !== 'web',
-          }).start(() => setFlight(null));
-        }),
-      ),
-    );
+        });
+      });
+    });
   }
   return (
     <View
@@ -444,7 +470,11 @@ export function ProfileScreen() {
       collapsable={false}
       style={{ flex: 1, backgroundColor: 'white' }}
     >
-      <ScrollView contentContainerStyle={s.content}>
+      <ScrollView
+        ref={scroll}
+        scrollEnabled={!flight}
+        contentContainerStyle={s.content}
+      >
         <View style={s.card}>
           <View style={s.row}>
             <View>
@@ -468,13 +498,15 @@ export function ProfileScreen() {
                 {profile.name}
               </Label>
               {ready && (
-                <View style={[s.visibility, profile.private && s.privateVisibility]}>
+                <View
+                  style={[s.visibility, profile.private && s.privateVisibility]}
+                >
                   <Label size={12} weight={600} color={p.forest}>
                     {profile.private ? 'Private' : 'Public'}
                   </Label>
                 </View>
               )}
-              <Label>Surplus Champion</Label>
+              <Label>{roleLabels[role]} • Surplus Champion</Label>
               <View style={s.inline}>
                 <Icon source={art.pin} size={14} />
                 <Label size={12}>Moratuwa, Sri Lanka</Label>
@@ -502,12 +534,14 @@ export function ProfileScreen() {
           </View>
           <View style={s.between}>
             <Label size={12}>140 XP to your next level</Label>
-            <View ref={wallet} collapsable={false} style={s.wallet}>
+            <View style={s.wallet}>
               <View style={s.inline}>
                 <Icon source={art.coin} size={24} />
-                <Label size={18} weight={700}>
-                  {balance.coins.toLocaleString('en-US')}
-                </Label>
+                <View ref={wallet} collapsable={false}>
+                  <Label size={18} weight={700}>
+                    {balance.coins.toLocaleString('en-US')}
+                  </Label>
+                </View>
               </View>
               <Label size={12}>Kindness Coins</Label>
             </View>
@@ -637,7 +671,7 @@ export function ProfileScreen() {
                   left: flight.x - 8,
                   top: flight.y - 8,
                   opacity: animation.interpolate({
-                    inputRange: [0, 0.85, 1],
+                    inputRange: coin ? [0, 0.99, 1] : [0, 0.85, 1],
                     outputRange: [1, 1, 0],
                   }),
                   transform: [

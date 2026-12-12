@@ -1,3 +1,4 @@
+import { BackButton } from '@/ui/BackButton';
 import { missions, type Mission } from '../volunteer/missions';
 import { useState } from 'react';
 import { Image, Modal, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
@@ -133,7 +134,7 @@ export function ExpandedHomeMap({ variant, onClose, onMission }: { variant: Home
     <Modal visible animationType="none" presentationStyle="fullScreen" onRequestClose={onClose}>
       <SafeAreaView style={styles.fullScreen} accessibilityViewIsModal>
         <View style={styles.toolbar}>
-          <Button variant="outlined" onPress={onClose}>Back</Button>
+          <BackButton onPress={onClose} />
         </View>
         <MapArtwork variant={variant} expanded onMission={onMission} />
       </SafeAreaView>
