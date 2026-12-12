@@ -9,6 +9,7 @@ See the [mobile folder and route map](README.md#run-the-mobile-app) for the impl
 | Screen | Responsibility |
 | --- | --- |
 | Loading | Logo, app name, and loading animation |
+| Language select | Language choice for English, Sinhala, and Tamil |
 | Onboarding | App introduction, steps, and Continue action |
 | Login | Sign-in form and incorrect-credentials state |
 | Forgot password | Password reset |

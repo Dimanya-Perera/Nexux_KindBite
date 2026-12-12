@@ -94,7 +94,7 @@ export function LoadingScreen() {
     [progress, trackWidth],
   );
 
-  const goHome = useCallback(() => router.replace('/home'), [router]);
+  const goLanguage = useCallback(() => router.replace('/language'), [router]);
   const jumpToEnd = useCallback(() => {
     logoOpacity.setValue(1);
     logoScale.setValue(1);
@@ -124,7 +124,7 @@ export function LoadingScreen() {
 
     if (reduceMotion) {
       jumpToEnd();
-      const timer = setTimeout(goHome, REDUCED_MOTION_MS);
+      const timer = setTimeout(goLanguage, REDUCED_MOTION_MS);
       return () => clearTimeout(timer);
     }
 
@@ -184,13 +184,13 @@ export function LoadingScreen() {
     ], { stopTogether: false });
 
     animation.start();
-    const timer = setTimeout(goHome, TOTAL_MS);
+    const timer = setTimeout(goLanguage, TOTAL_MS);
     return () => {
       clearTimeout(timer);
       animation.stop();
     };
   }, [
-    dotScale, goHome, jumpToEnd, loaderOpacity, logoOpacity, logoScale, progress,
+    dotScale, goLanguage, jumpToEnd, loaderOpacity, logoOpacity, logoScale, progress,
     reduceMotion, taglineOpacity, taglineRise, wordmarkOpacity, wordmarkRise,
   ]);
 
