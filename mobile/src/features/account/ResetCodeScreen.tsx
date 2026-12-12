@@ -115,6 +115,7 @@ export function ResetCodeScreen() {
       const spread = cleaned.slice(0, CODE_LENGTH - index).split('');
       setDigits(current => {
         const next = [...current];
+        next.fill('', index);
         spread.forEach((digit, offset) => {
           next[index + offset] = digit;
         });
@@ -136,12 +137,12 @@ export function ResetCodeScreen() {
 
   const verify = () => {
     if (!canVerify) return;
-    router.push('/set-password');
+    router.push({ pathname: '/set-password', params: { identifier } });
   };
 
   const changeIdentifier = () => {
     if (router.canGoBack()) router.back();
-    else router.replace('/forgot-password');
+    else router.replace({ pathname: '/forgot-password', params: { identifier } });
   };
 
   const resend = () => {
@@ -223,6 +224,8 @@ export function ResetCodeScreen() {
                 }}
                 accessibilityLabel={`Digit ${index + 1} of ${CODE_LENGTH}`}
                 accessibilityValue={digit ? { text: digit } : undefined}
+                autoFocus={index === 0 && Platform.OS !== 'web'}
+                selectTextOnFocus
                 maxFontSizeMultiplier={1.3}
                 value={digit}
                 onChangeText={value => changeDigit(index, value)}

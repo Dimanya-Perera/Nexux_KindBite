@@ -1,7 +1,9 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
+  Animated,
+  Easing,
   Image,
   Platform,
   Pressable,
@@ -15,6 +17,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fontKey, palette } from '@/ui/theme';
+import { useReduceMotion } from './AuthFlow';
 
 // Design units from the 440 x 956 login frames (04A email, 04B phone).
 const DESIGN = {
@@ -101,11 +104,18 @@ const colors = {
 
 type Mode = 'email' | 'phone';
 
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
+
 export function LoginScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ identifier?: string }>();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const scale = Math.min(Math.max(width / DESIGN.width, 0.8), 1.15);
+  const scaleRef = useRef(scale);
+  scaleRef.current = scale;
+
+  const reduceMotion = useReduceMotion();
 
   const [mode, setMode] = useState<Mode>('email');
   const [email, setEmail] = useState('');
@@ -115,15 +125,89 @@ export function LoginScreen() {
   const [password, setPassword] = useState('password');
   const [showPassword, setShowPassword] = useState(false);
   const [focused, setFocused] = useState<string | null>(null);
+  const [trackWidth, setTrackWidth] = useState(0);
 
   const emailLabelId = useId();
   const phoneLabelId = useId();
   const countryLabelId = useId();
   const passwordLabelId = useId();
 
+  const resetIdentifier =
+    typeof params.identifier === 'string' ? params.identifier.trim() : '';
+
+  useEffect(() => {
+    if (!resetIdentifier) return;
+    if (resetIdentifier.includes('@')) {
+      setEmail(resetIdentifier);
+      setMode('email');
+    } else {
+      setPhone(resetIdentifier);
+      setMode('phone');
+    }
+  }, [resetIdentifier]);
+
+  // 0 = email, 1 = phone. The thumb slides between the two segment halves and
+  // the labels fade between their active and idle colours in step with it.
+  const thumb = useRef(new Animated.Value(0)).current;
+  const fieldFade = useRef(new Animated.Value(1)).current;
+  const fieldRise = useRef(new Animated.Value(0)).current;
+  const firstMode = useRef(true);
+
+  useEffect(() => {
+    const target = mode === 'phone' ? 1 : 0;
+    if (reduceMotion) {
+      thumb.setValue(target);
+      return;
+    }
+    const animation = Animated.timing(thumb, {
+      toValue: target,
+      duration: 260,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [mode, reduceMotion, thumb]);
+
+  useEffect(() => {
+    if (firstMode.current) {
+      firstMode.current = false;
+      return;
+    }
+    const currentScale = scaleRef.current;
+    if (reduceMotion) {
+      fieldFade.setValue(1);
+      fieldRise.setValue(0);
+      return;
+    }
+    fieldFade.setValue(0);
+    fieldRise.setValue(8 * currentScale);
+    const animation = Animated.parallel([
+      Animated.timing(fieldFade, {
+        toValue: 1,
+        duration: 220,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: USE_NATIVE_DRIVER,
+      }),
+      Animated.timing(fieldRise, {
+        toValue: 0,
+        duration: 260,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: USE_NATIVE_DRIVER,
+      }),
+    ]);
+    animation.start();
+    return () => animation.stop();
+  }, [mode, reduceMotion, fieldFade, fieldRise]);
+
   const topInset = insets.top > 0 ? insets.top : DESIGN.statusBarHeight * scale;
   const labelTop = (mode === 'phone' ? DESIGN.phoneLabelTop : DESIGN.labelTop) * scale;
   const passwordTop = (mode === 'phone' ? DESIGN.phonePasswordTop : DESIGN.passwordTop) * scale;
+
+  const segmentPad = DESIGN.segmentPadding * scale;
+  const segmentInnerHeight = Math.max(DESIGN.segmentHeight * scale - segmentPad * 2, 44);
+  const segmentThumbWidth = Math.max((trackWidth - segmentPad * 2) / 2, 0);
+  const segmentThumbRadius = (DESIGN.segmentRadius - DESIGN.segmentPadding - 1) * scale;
 
   const logIn = () => router.replace('/home');
   const openProvider = (provider: 'google' | 'apple') =>
@@ -222,19 +306,51 @@ export function LoginScreen() {
         <View
           accessibilityRole="tablist"
           accessibilityLabel="Sign in with"
+          onLayout={event => setTrackWidth(event.nativeEvent.layout.width)}
           style={[
             styles.segment,
             {
               marginTop: DESIGN.segmentTop * scale,
               height: DESIGN.segmentHeight * scale,
               borderRadius: DESIGN.segmentRadius * scale,
-              padding: DESIGN.segmentPadding * scale,
+              padding: segmentPad,
             },
           ]}
         >
+          {trackWidth > 0 ? (
+            <Animated.View
+              accessible={false}
+              pointerEvents="none"
+              style={[
+                styles.segmentThumb,
+                {
+                  left: segmentPad,
+                  top: segmentPad,
+                  width: segmentThumbWidth,
+                  height: segmentInnerHeight,
+                  borderRadius: segmentThumbRadius,
+                  transform: [
+                    {
+                      translateX: thumb.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [0, segmentThumbWidth],
+                      }),
+                    },
+                  ],
+                },
+              ]}
+            />
+          ) : null}
           {(['email', 'phone'] as const).map(option => {
             const active = mode === option;
             const label = option === 'email' ? 'Email' : 'Phone';
+            const labelColor = thumb.interpolate({
+              inputRange: [0, 1],
+              outputRange:
+                option === 'email'
+                  ? [colors.segmentActiveLabel, colors.segmentLabel]
+                  : [colors.segmentLabel, colors.segmentActiveLabel],
+            });
             return (
               <Pressable
                 key={option}
@@ -246,33 +362,32 @@ export function LoginScreen() {
                 {...focusProps(`segment-${option}`)}
                 style={({ pressed }) => [
                   styles.segmentButton,
-                  active && styles.segmentButtonActive,
-                  active && { borderRadius: (DESIGN.segmentRadius - DESIGN.segmentPadding - 1) * scale },
                   Platform.OS === 'web' && styles.webTarget,
                   focusRing(`segment-${option}`),
                   pressed && styles.pressed,
                 ]}
               >
-                <Text
+                <Animated.Text
                   maxFontSizeMultiplier={1.3}
                   style={[
                     styles.segmentLabel,
                     {
                       fontSize: DESIGN.segmentLabelSize * scale,
                       lineHeight: DESIGN.segmentLabelSize * scale * 1.3,
-                      color: active ? colors.segmentActiveLabel : colors.segmentLabel,
+                      color: labelColor,
                     },
                   ]}
                 >
                   {label}
-                </Text>
+                </Animated.Text>
               </Pressable>
             );
           })}
         </View>
 
-        {mode === 'email' ? (
-          <View style={{ marginTop: labelTop, gap: DESIGN.labelToInput * scale }}>
+        <Animated.View style={{ opacity: fieldFade, transform: [{ translateY: fieldRise }] }}>
+          {mode === 'email' ? (
+            <View style={{ marginTop: labelTop, gap: DESIGN.labelToInput * scale }}>
             <Text
               nativeID={emailLabelId}
               maxFontSizeMultiplier={1.3}
@@ -378,7 +493,8 @@ export function LoginScreen() {
               </View>
             </View>
           </View>
-        )}
+          )}
+        </Animated.View>
 
         <View style={{ marginTop: passwordTop, gap: DESIGN.labelToInput * scale }}>
           <Text
@@ -439,7 +555,10 @@ export function LoginScreen() {
             accessibilityRole="link"
             accessibilityLabel="Forgot password"
             hitSlop={{ top: 13, bottom: 13, left: 8, right: 8 }}
-            onPress={() => router.push('/forgot-password')}
+            onPress={() => router.push({
+              pathname: '/forgot-password',
+              params: { identifier: (mode === 'email' ? email : phone).trim() },
+            })}
             {...focusProps('forgot')}
             style={({ pressed }) => [
               Platform.OS === 'web' && styles.webTarget,
@@ -635,15 +754,18 @@ const styles = StyleSheet.create({
   },
   segment: {
     flexDirection: 'row',
+    position: 'relative',
     backgroundColor: colors.segmentTrack,
+  },
+  segmentThumb: {
+    position: 'absolute',
+    backgroundColor: colors.segmentActive,
   },
   segmentButton: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  segmentButtonActive: {
-    backgroundColor: colors.segmentActive,
+    zIndex: 2,
   },
   segmentLabel: {
     fontFamily: fontKey('Playpen Sans', 600),

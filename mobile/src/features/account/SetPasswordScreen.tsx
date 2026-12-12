@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useId, useState } from 'react';
 import {
@@ -71,12 +71,16 @@ const colors = {
   label: '#192E24',
   meterTrack: '#DDE3DC',
   meterFill: authColors.brand,
+  meterWeak: '#D9584F',
+  meterFair: '#E08B3D',
+  meterGood: '#93A82F',
   helper: authColors.body,
   action: authColors.brand,
 } as const;
 
 export function SetPasswordScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ identifier?: string }>();
   const insets = useSafeAreaInsets();
   const scale = useAuthScale();
   const passwordLabelId = useId();
@@ -97,6 +101,30 @@ export function SetPasswordScreen() {
   const metCount = REQUIREMENTS.filter(requirement => requirement.test(password)).length;
   const canSave = metCount === REQUIREMENTS.length && password.length > 0 && password === confirm;
 
+  // Filled segments step through the strength scale: light red while the
+  // password is weak, orange once the third requirement lands, then lime and
+  // forest as it reaches strong.
+  const strengthTone =
+    metCount >= REQUIREMENTS.length
+      ? colors.meterFill
+      : metCount === 4
+        ? colors.meterGood
+        : metCount === 3
+          ? colors.meterFair
+          : metCount > 0
+            ? colors.meterWeak
+            : colors.meterTrack;
+  const strengthLabel =
+    metCount === 0
+      ? 'No requirements met'
+      : metCount <= 2
+        ? 'Weak'
+        : metCount === 3
+          ? 'Fair'
+          : metCount === 4
+            ? 'Good'
+            : 'Strong';
+
   const goBack = () => {
     if (router.canGoBack()) router.back();
     else router.replace('/forgot-password');
@@ -104,7 +132,11 @@ export function SetPasswordScreen() {
 
   const save = () => {
     if (!canSave) return;
-    router.replace('/login');
+    const identifier =
+      typeof params.identifier === 'string' ? params.identifier.trim() : '';
+    router.replace(
+      identifier ? { pathname: '/login', params: { identifier } } : '/login',
+    );
   };
 
   const focusProps = (key: string) => ({
@@ -239,7 +271,11 @@ export function SetPasswordScreen() {
           accessible
           accessibilityRole="progressbar"
           accessibilityLabel="Password strength"
-          accessibilityValue={{ min: 0, max: REQUIREMENTS.length, now: metCount }}
+          accessibilityValue={{ min: 0, max: REQUIREMENTS.length, now: metCount, text: strengthLabel }}
+          aria-valuemin={0}
+          aria-valuemax={REQUIREMENTS.length}
+          aria-valuenow={metCount}
+          aria-valuetext={`${strengthLabel}: ${metCount} of ${REQUIREMENTS.length} requirements met`}
           style={[styles.meter, { marginTop: DESIGN.meterTop * scale, gap: DESIGN.meterGap * scale }]}
         >
           {REQUIREMENTS.map((requirement, index) => (
@@ -250,8 +286,7 @@ export function SetPasswordScreen() {
                 {
                   height: DESIGN.meterHeight * scale,
                   borderRadius: DESIGN.meterRadius * scale,
-                  backgroundColor:
-                    index < metCount ? colors.meterFill : colors.meterTrack,
+                  backgroundColor: index < metCount ? strengthTone : colors.meterTrack,
                 },
               ]}
             />

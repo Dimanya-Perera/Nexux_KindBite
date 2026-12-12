@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useId, useState } from 'react';
 import {
@@ -49,13 +49,25 @@ const DESIGN = {
   footerSafeInset: 8,
 } as const;
 
+function isValidResetIdentifier(value: string) {
+  const identifier = value.trim();
+  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
+  const phone = identifier.replace(/[\s()-]/g, '');
+  const isSriLankanMobile = /^(?:0?7\d{8}|\+947\d{8})$/.test(phone);
+
+  return isEmail || isSriLankanMobile;
+}
+
 export function ForgotPasswordScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const scale = useAuthScale();
   const labelId = useId();
+  const params = useLocalSearchParams<{ identifier?: string }>();
 
-  const [identifier, setIdentifier] = useState('');
+  const [identifier, setIdentifier] = useState(
+    typeof params.identifier === 'string' ? params.identifier : '',
+  );
   const [focused, setFocused] = useState<string | null>(null);
 
   const topInset = insets.top > 0 ? insets.top : AUTH.statusBarHeight * scale;
@@ -63,7 +75,7 @@ export function ForgotPasswordScreen() {
     DESIGN.footerBottom * scale,
     insets.bottom + DESIGN.footerSafeInset * scale,
   );
-  const canSend = identifier.trim().length > 0;
+  const canSend = isValidResetIdentifier(identifier);
 
   const goBack = () => {
     if (router.canGoBack()) router.back();
