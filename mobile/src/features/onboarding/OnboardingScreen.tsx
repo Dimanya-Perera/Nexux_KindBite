@@ -362,7 +362,7 @@ export function OnboardingScreen() {
 
   const finish = useCallback(() => {
     stopAutoAdvance();
-    router.replace('/home');
+    router.replace('/login');
   }, [router, stopAutoAdvance]);
 
   const topInset = insets.top > 0 ? insets.top : DESIGN.statusBarHeight * scale;
