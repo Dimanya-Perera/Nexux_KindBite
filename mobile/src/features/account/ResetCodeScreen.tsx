@@ -234,6 +234,7 @@ export function ResetCodeScreen() {
                 onBlur={() => setFocused(current => (current === `digit-${index}` ? null : current))}
                 keyboardType="number-pad"
                 autoComplete="one-time-code"
+                underlineColorAndroid="transparent"
                 textContentType={index === 0 ? 'oneTimeCode' : 'none'}
                 returnKeyType="done"
                 onSubmitEditing={verify}

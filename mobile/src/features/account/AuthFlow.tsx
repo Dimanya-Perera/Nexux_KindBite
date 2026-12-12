@@ -105,9 +105,9 @@ export function AuthBackButton({ onPress, scale, style }: BackButtonProps) {
           width: AUTH.backSize * scale,
           height: AUTH.backSize * scale,
           borderRadius: AUTH.backRadius * scale,
+          borderColor: focused ? authColors.brand : '#D1D5DB',
         },
         Platform.OS === 'web' && authWeb.target,
-        Platform.OS === 'web' && focused && authWeb.focusRing,
         pressed && styles.pressed,
         style,
       ]}

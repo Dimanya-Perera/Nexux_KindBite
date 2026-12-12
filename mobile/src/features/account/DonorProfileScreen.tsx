@@ -292,7 +292,7 @@ export function DonorProfileScreen() {
 
   const goBack = () => {
     if (router.canGoBack()) router.back();
-    else router.replace('/account/details?role=donor');
+    else router.replace('/email-auth');
   };
 
   const continueRegistration = () => {
@@ -450,12 +450,14 @@ export function DonorProfileScreen() {
                     {
                       minHeight: DESIGN.categoryHeight * scale,
                       borderRadius: DESIGN.categoryRadius * scale,
-                      borderColor: selected ? colors.brand : colors.border,
+                      borderColor:
+                        selected || focused === `category-${index}`
+                          ? colors.brand
+                          : colors.border,
                       backgroundColor: selected ? colors.selected : colors.card,
                       paddingHorizontal: 10 * scale,
                       paddingVertical: 8 * scale,
                     },
-                    focusRing(`category-${index}`),
                     pressed && styles.pressed,
                   ]}
                 >
@@ -615,7 +617,6 @@ export function DonorProfileScreen() {
                 borderColor:
                   focused === 'address' ? colors.brand : colors.border,
               },
-              focusRing('address'),
             ]}
             value={pickupAddress}
           />

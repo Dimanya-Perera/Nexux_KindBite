@@ -8,12 +8,17 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fontKey, palette } from '@/ui/theme';
-import { clearRegistrationDraft } from './registrationDraft';
+import {
+  clearRegistrationDraft,
+  getRegistrationDraft,
+  saveRegistrationDraft,
+} from './registrationDraft';
 
 // Design units from the 440 x 956 account chooser frames (05A Google, 05B Apple).
 const DESIGN = {
@@ -123,12 +128,27 @@ export function SocialSignInScreen() {
   const { width } = useWindowDimensions();
   const scale = Math.min(Math.max(width / DESIGN.width, 0.8), 1.15);
 
-  const params = useLocalSearchParams<{ provider?: string }>();
+  const params = useLocalSearchParams<{ provider?: string; intent?: string }>();
   const provider: Provider = params.provider === 'apple' ? 'apple' : 'google';
+  const isRegistration = params.intent === 'registration';
   const config = PROVIDERS[provider];
 
   const [selected, setSelected] = useState<number | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
+  const [addingAnother, setAddingAnother] = useState(false);
+  const [customEmail, setCustomEmail] = useState('');
+  const customEmailIsValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customEmail.trim());
+  const accounts = customEmailIsValid
+    ? [
+        ...config.accounts,
+        {
+          name: 'Other account',
+          initials: '',
+          email: customEmail.trim(),
+          avatar: colors.avatarOlive,
+        },
+      ]
+    : config.accounts;
 
   const topInset = insets.top > 0 ? insets.top : DESIGN.statusBarHeight * scale;
   const bottomInset = Math.max(
@@ -143,6 +163,22 @@ export function SocialSignInScreen() {
 
   const continueToApp = () => {
     if (selected === null) return;
+    if (isRegistration) {
+      const registration = getRegistrationDraft();
+      if (!registration) {
+        router.replace('/account');
+        return;
+      }
+      const account = accounts[selected];
+      if (!account) return;
+      saveRegistrationDraft({
+        ...registration,
+        email: account.email,
+        password: '',
+      });
+      router.push('/email-auth');
+      return;
+    }
     clearRegistrationDraft();
     router.replace('/home');
   };
@@ -155,7 +191,7 @@ export function SocialSignInScreen() {
     Platform.OS === 'web' && focused === key ? styles.webFocused : undefined
   );
 
-  const ready = selected !== null;
+  const ready = selected !== null && accounts[selected] !== undefined;
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -182,9 +218,9 @@ export function SocialSignInScreen() {
               width: DESIGN.backSize * scale,
               height: DESIGN.backSize * scale,
               borderRadius: DESIGN.backRadius * scale,
+              borderColor: focused === 'back' ? colors.button : colors.outline,
             },
             Platform.OS === 'web' && styles.webTarget,
-            focusRing('back'),
             pressed && styles.pressed,
           ]}
         >
@@ -249,7 +285,7 @@ export function SocialSignInScreen() {
           accessibilityLabel="Accounts"
           style={{ marginTop: DESIGN.cardTop * scale, gap: DESIGN.cardGap * scale }}
         >
-          {config.accounts.map((account, index) => {
+          {accounts.map((account, index) => {
             const active = selected === index;
             return (
               <Pressable
@@ -268,31 +304,33 @@ export function SocialSignInScreen() {
                     paddingLeft: DESIGN.cardPaddingLeft * scale,
                     paddingRight: DESIGN.cardPadding * scale,
                     gap: DESIGN.avatarGap * scale,
+                    borderColor: focused === `account-${index}` ? colors.button : colors.outline,
                   },
                   Platform.OS === 'web' && styles.webTarget,
-                  focusRing(`account-${index}`),
                   pressed && styles.cardPressed,
                 ]}
               >
-                <View
-                  aria-hidden
-                  style={[
-                    styles.avatar,
-                    {
-                      width: DESIGN.avatarSize * scale,
-                      height: DESIGN.avatarSize * scale,
-                      borderRadius: (DESIGN.avatarSize / 2) * scale,
-                      backgroundColor: account.avatar,
-                    },
-                  ]}
-                >
-                  <Text
-                    maxFontSizeMultiplier={1.3}
-                    style={[styles.initials, { fontSize: DESIGN.initialsSize * scale }]}
+                {account.initials ? (
+                  <View
+                    aria-hidden
+                    style={[
+                      styles.avatar,
+                      {
+                        width: DESIGN.avatarSize * scale,
+                        height: DESIGN.avatarSize * scale,
+                        borderRadius: (DESIGN.avatarSize / 2) * scale,
+                        backgroundColor: account.avatar,
+                      },
+                    ]}
                   >
-                    {account.initials}
-                  </Text>
-                </View>
+                    <Text
+                      maxFontSizeMultiplier={1.3}
+                      style={[styles.initials, { fontSize: DESIGN.initialsSize * scale }]}
+                    >
+                      {account.initials}
+                    </Text>
+                  </View>
+                ) : null}
 
                 <View style={styles.cardText}>
                   <Text
@@ -352,7 +390,11 @@ export function SocialSignInScreen() {
           accessibilityRole="link"
           accessibilityLabel={config.another.replace('+ ', '')}
           hitSlop={{ top: 14, bottom: 14, left: 4, right: 4 }}
-          onPress={() => {}}
+          onPress={() => {
+            setAddingAnother(true);
+            setCustomEmail('');
+            setSelected(null);
+          }}
           {...focusProps('another')}
           style={({ pressed }) => [
             styles.another,
@@ -372,6 +414,38 @@ export function SocialSignInScreen() {
             {config.another}
           </Text>
         </Pressable>
+
+        {addingAnother ? (
+          <TextInput
+            accessibilityLabel={`Other ${config.name} account email`}
+            autoCapitalize="none"
+            autoComplete="email"
+            autoCorrect={false}
+            inputMode="email"
+            keyboardType="email-address"
+            onBlur={() => setFocused(null)}
+            onChangeText={value => {
+              setCustomEmail(value);
+              setSelected(null);
+            }}
+            onFocus={() => setFocused('custom-email')}
+            placeholder="Enter account email"
+            placeholderTextColor={colors.muted}
+            style={[
+              styles.customEmail,
+              {
+                marginTop: 12 * scale,
+                height: 48 * scale,
+                borderRadius: 12 * scale,
+                paddingHorizontal: 12 * scale,
+                fontSize: 14 * scale,
+                borderColor:
+                  focused === 'custom-email' ? colors.button : colors.outline,
+              },
+            ]}
+            value={customEmail}
+          />
+        ) : null}
 
         <View style={styles.spacer} />
 
@@ -479,6 +553,13 @@ const styles = StyleSheet.create({
   anotherLabel: {
     fontFamily: fontKey('Playpen Sans', 400),
     color: colors.link,
+    includeFontPadding: false,
+  },
+  customEmail: {
+    borderWidth: 1,
+    backgroundColor: colors.surface,
+    color: colors.ink,
+    fontFamily: fontKey('Playpen Sans', 400),
     includeFontPadding: false,
   },
   spacer: { flexGrow: 1, minHeight: 16 },

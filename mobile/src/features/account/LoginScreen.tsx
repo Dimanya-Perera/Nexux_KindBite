@@ -218,8 +218,7 @@ export function LoginScreen() {
     onBlur: () => setFocused(current => (current === key ? null : current)),
   });
 
-  // Native platforms show focus through the field border; the web build adds a
-  // visible ring so keyboard users can follow the same order as native.
+  // Focus is shown by the field border to avoid a second outline.
   const focusRing = (key: string) => (
     Platform.OS === 'web' && focused === key ? styles.webFocused : undefined
   );
@@ -247,7 +246,6 @@ export function LoginScreen() {
       borderColor: isFocused ? colors.focused : colors.inputBorder,
       paddingHorizontal: DESIGN.inputPadding * scale,
     },
-    isFocused && Platform.OS === 'web' ? styles.webShellFocused : undefined,
   ];
 
   return (
@@ -637,9 +635,9 @@ export function LoginScreen() {
                 height: DESIGN.socialHeight * scale,
                 borderRadius: DESIGN.socialRadius * scale,
                 gap: DESIGN.socialIconGap * scale,
+                borderColor: focused === 'google' ? colors.focused : colors.inputBorder,
               },
               Platform.OS === 'web' && styles.webTarget,
-              focusRing('google'),
               pressed && styles.pressed,
             ]}
           >
@@ -670,9 +668,9 @@ export function LoginScreen() {
                 height: DESIGN.socialHeight * scale,
                 borderRadius: DESIGN.socialRadius * scale,
                 gap: DESIGN.socialIconGap * scale,
+                borderColor: focused === 'apple' ? colors.focused : colors.inputBorder,
               },
               Platform.OS === 'web' && styles.webTarget,
-              focusRing('apple'),
               pressed && styles.pressed,
             ]}
           >
@@ -790,12 +788,6 @@ const styles = StyleSheet.create({
     padding: 0,
     ...(Platform.OS === 'android' ? { textAlignVertical: 'center' as const } : null),
     ...(Platform.OS === 'web' ? { outlineWidth: 0 } : null),
-  },
-  webShellFocused: {
-    outlineStyle: 'solid',
-    outlineWidth: 2,
-    outlineColor: colors.focused,
-    outlineOffset: 2,
   },
   webInputNoRing: {
     outlineStyle: 'solid',

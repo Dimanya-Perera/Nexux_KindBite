@@ -278,10 +278,15 @@ export function RecipientDetailsScreen() {
               onBlur={() => setFocused(current => (current === `type-${index}` ? null : current))}
               style={({ pressed }) => [
                 styles.typeOption,
-                { backgroundColor: selected ? colors.selected : colors.card },
+                {
+                  backgroundColor: selected ? colors.selected : colors.card,
+                  borderColor:
+                    selected || focused === `type-${index}`
+                      ? colors.brand
+                      : colors.border,
+                },
                 selected && styles.selectedOption,
                 Platform.OS === 'web' && authWeb.target,
-                focusRing(`type-${index}`),
                 pressed && styles.pressed,
               ]}
             >
@@ -317,9 +322,14 @@ export function RecipientDetailsScreen() {
               onBlur={() => setFocused(current => (current === `support-${support}` ? null : current))}
               style={[
                 styles.supportChip,
+                {
+                  borderColor:
+                    selected || focused === `support-${support}`
+                      ? colors.brand
+                      : colors.border,
+                },
                 selected && styles.selectedOption,
                 selected && { backgroundColor: colors.selected },
-                Platform.OS === 'web' && focusRing(`support-${support}`),
               ]}
             >
               <Text style={[styles.chipText, selected && { color: colors.brand }]}>
@@ -351,9 +361,14 @@ export function RecipientDetailsScreen() {
               onBlur={() => setFocused(current => (current === `diet-${preference}` ? null : current))}
               style={[
                 styles.dietChip,
+                {
+                  borderColor:
+                    selected || focused === `diet-${preference}`
+                      ? colors.brand
+                      : colors.border,
+                },
                 selected && styles.selectedOption,
                 selected && { backgroundColor: colors.selected },
-                Platform.OS === 'web' && focusRing(`diet-${preference}`),
               ]}
             >
               <Text style={[styles.chipText, selected && { color: colors.brand }]}>
@@ -383,9 +398,14 @@ export function RecipientDetailsScreen() {
               onBlur={() => setFocused(current => (current === `household-${size}` ? null : current))}
               style={[
                 styles.householdChip,
+                {
+                  borderColor:
+                    selected || focused === `household-${size}`
+                      ? colors.brand
+                      : colors.border,
+                },
                 selected && styles.selectedOption,
                 selected && { backgroundColor: colors.selected },
-                Platform.OS === 'web' && focusRing(`household-${size}`),
               ]}
             >
               <Text style={[styles.chipText, selected && { color: colors.brand }]}>
@@ -403,6 +423,7 @@ export function RecipientDetailsScreen() {
           onChangeText={value => updateDetails({ customHouseholdSize: value.replace(/\D/g, '') })}
           placeholder="Enter number of people"
           placeholderTextColor={colors.muted}
+          underlineColorAndroid="transparent"
           style={[styles.input, { marginTop: 8 * scale }]}
         />
       ) : null}
@@ -488,9 +509,8 @@ function AccessToggle({
         {
           minHeight: 44 * scale,
           backgroundColor: selected ? colors.selected : colors.card,
-          borderColor: selected ? colors.brand : colors.border,
+          borderColor: selected || focused ? colors.brand : colors.border,
         },
-        Platform.OS === 'web' && focused && authWeb.focusRing,
       ]}
     >
       <Text style={[styles.accessText, { color: selected ? colors.brand : colors.label }]}>
@@ -581,7 +601,7 @@ export function RecipientLocationScreen() {
     setCompleteError(false);
     saveRecipientLocationDraft(location);
     clearRegistrationDraft();
-    router.replace({ pathname: '/home/[role]', params: { role: 'recipient' } });
+    router.dismissTo({ pathname: '/home/[role]', params: { role: 'recipient' } });
   };
 
   if (!registration) return null;
@@ -605,13 +625,22 @@ export function RecipientLocationScreen() {
       <Text style={[styles.sectionLabel, { marginTop: 20 * scale }]}>
         Delivery / Pickup Address
       </Text>
-      <View style={[styles.addressRow, { marginTop: 7 * scale }]}>
+      <View
+        style={[
+          styles.addressRow,
+          {
+            marginTop: 7 * scale,
+            borderColor: focused === 'address' ? colors.brand : colors.border,
+          },
+        ]}
+      >
         <TextInput
           accessibilityLabel="Delivery or pickup address"
           value={location.address}
           onChangeText={value => updateLocation({ address: value })}
           placeholder="24/1 Temple Road, Colombo 03"
           placeholderTextColor={colors.muted}
+          underlineColorAndroid="transparent"
           style={styles.addressInput}
           onFocus={() => setFocused('address')}
           onBlur={() => setFocused(null)}
@@ -692,8 +721,10 @@ export function RecipientLocationScreen() {
         onBlur={() => setFocused(null)}
         style={[
           styles.uploadCard,
-          { marginTop: 7 * scale },
-          Platform.OS === 'web' && focused === 'upload' && authWeb.focusRing,
+        {
+          marginTop: 7 * scale,
+          borderColor: focused === 'upload' ? colors.brand : '#AEC8B5',
+        },
         ]}
       >
         <View style={styles.uploadIcon}>
@@ -729,8 +760,10 @@ export function RecipientLocationScreen() {
         onBlur={() => setFocused(null)}
         style={[
           styles.notesInput,
-          { marginTop: 7 * scale },
-          Platform.OS === 'web' && focused === 'notes' && authWeb.focusRing,
+          {
+            marginTop: 7 * scale,
+            borderColor: focused === 'notes' ? colors.brand : colors.border,
+          },
         ]}
       />
 
@@ -898,7 +931,7 @@ const styles = StyleSheet.create({
   },
   chipsWrap: { flexDirection: 'row', flexWrap: 'wrap' },
   supportChip: {
-    minHeight: 36,
+    minHeight: 44,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 11,
@@ -908,7 +941,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   dietChip: {
-    minHeight: 36,
+    minHeight: 44,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 18,
@@ -918,7 +951,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   householdChip: {
-    minHeight: 32,
+    minHeight: 44,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 18,

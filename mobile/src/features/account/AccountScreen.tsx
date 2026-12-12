@@ -298,11 +298,13 @@ export function AccountScreen() {
                     borderRadius: DESIGN.cardRadius * scale,
                     paddingHorizontal: DESIGN.cardPadding * scale,
                     gap: DESIGN.iconGap * scale,
-                    borderColor: selected ? colors.selectedBorder : colors.cardBorder,
+                    borderColor:
+                      selected || focused === role.id
+                        ? colors.selectedBorder
+                        : colors.cardBorder,
                     backgroundColor: selected ? colors.selectedSurface : colors.card,
                   },
                   Platform.OS === 'web' && styles.webTarget,
-                  Platform.OS === 'web' && focused === role.id && authWeb.focusRing,
                   pressed && styles.pressed,
                 ]}
               >

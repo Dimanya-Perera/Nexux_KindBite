@@ -164,8 +164,8 @@ export function ForgotPasswordScreen() {
               height: DESIGN.inputHeight * scale,
               borderRadius: DESIGN.inputRadius * scale,
               paddingHorizontal: DESIGN.inputPadding * scale,
+              borderColor: focused === 'identifier' ? authColors.brand : authColors.fieldBorder,
             },
-            focusRing('identifier'),
           ]}
         >
           <Image
@@ -186,6 +186,7 @@ export function ForgotPasswordScreen() {
             textContentType="username"
             returnKeyType="send"
             onSubmitEditing={sendResetCode}
+            underlineColorAndroid="transparent"
             {...focusProps('identifier')}
             style={[
               styles.input,
