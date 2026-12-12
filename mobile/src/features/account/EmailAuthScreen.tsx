@@ -24,6 +24,7 @@ import {
   authWeb,
   useAuthScale,
 } from './AuthFlow';
+import { getRegistrationDraft } from './registrationDraft';
 
 // Design units from 11 - Email Auth (440 x 956).
 const DESIGN = {
@@ -64,10 +65,11 @@ export function EmailAuthScreen() {
   const insets = useSafeAreaInsets();
   const scale = useAuthScale();
   const params = useLocalSearchParams<{ email?: string }>();
+  const registration = getRegistrationDraft();
   const email =
     typeof params.email === 'string' && params.email.trim().length > 0
       ? params.email.trim()
-      : FALLBACK_EMAIL;
+      : registration?.email ?? FALLBACK_EMAIL;
 
   const [digits, setDigits] = useState<string[]>(Array.from({ length: CODE_LENGTH }, () => ''));
   const [focused, setFocused] = useState<string | null>(null);
@@ -146,7 +148,11 @@ export function EmailAuthScreen() {
       return;
     }
 
-    router.replace('/home');
+    if (registration?.role === 'recipient') {
+      router.replace('/account/recipient-details');
+    } else {
+      router.replace('/home');
+    }
   };
 
   const changeEmail = () => {
