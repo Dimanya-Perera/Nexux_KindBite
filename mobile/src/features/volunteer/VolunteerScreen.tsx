@@ -1,3 +1,4 @@
+import { BackButton } from '@/ui/BackButton';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MissionContext, missions, missionRunKey, useMission } from './missions';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -138,10 +139,10 @@ function MissionRun() {
     <SafeAreaView>
       <Label>{storageError ? 'Could not restart this mission. Please try again.' : 'Could not access saved mission progress.'}</Label>
       <Action label="Restart mission" onPress={restartMission} />
-      <Action label="Back to Volunteer Home" onPress={volunteerHome} />
+      <BackButton label="Back to Volunteer Home" onPress={volunteerHome} />
     </SafeAreaView>
   );
-  if (storageError) return <SafeAreaView><Label>Could not access saved mission progress.</Label><Action label="Back to Volunteer Home" onPress={volunteerHome} /></SafeAreaView>;
+  if (storageError) return <SafeAreaView><Label>Could not access saved mission progress.</Label><BackButton label="Back to Volunteer Home" onPress={volunteerHome} /></SafeAreaView>;
   if (!loaded) return null;
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.surface }]}>
@@ -153,14 +154,10 @@ function MissionRun() {
         />
       ) : (
         <View style={[styles.header, { borderColor: colors.chromeBorder }]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={screen === 'mission' ? 'Back to Volunteer Home' : screen === 'map' ? 'Back to Volunteer Mission Details' : 'Back to Volunteer Delivery Map'}
+          <BackButton
+            label={screen === 'mission' ? 'Back to Volunteer Home' : screen === 'map' ? 'Back to Volunteer Mission Details' : 'Back to Volunteer Delivery Map'}
             onPress={screen === 'mission' ? volunteerHome : () => setScreen(screen === 'map' ? 'mission' : 'map')}
-            style={styles.back}
-          >
-            <Glyph source={require('./assets/1-BackToVolunteerHome.png')} size={44} />
-          </Pressable>
+          />
           <View style={styles.headerBrand}>
             <Pressable accessibilityRole="button" accessibilityLabel="KindBite Home" onPress={volunteerHome} style={styles.headerLogo}>
               <View style={styles.logoClip}>
@@ -370,7 +367,7 @@ function Verification({ success, pickup, scannedAt, onContinue, onRetry, onBack 
       </Panel>
       <View style={[styles.resultActions, success && styles.successActions]}>
         {success ? <Action label={pickup ? 'Continue to Delivery' : 'View completed order'} onPress={onContinue} /> : (
-          <><Action label="Try Again" onPress={onRetry} /><Action label="Go Back" outlined onPress={onBack} /></>
+          <><Action label="Try Again" onPress={onRetry} /><BackButton label="Go Back" onPress={onBack} /></>
         )}
       </View>
     </>

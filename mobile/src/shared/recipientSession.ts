@@ -1,3 +1,4 @@
+import { isRole, type Role } from './roles';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { creditHandoverReward } from './wallet';
 import { randomUUID } from 'expo-crypto';
@@ -14,6 +15,7 @@ export type Claim = {
   deliveryCode: string;
 };
 type Session = {
+  role: Role;
   verified: boolean;
   claim: Claim | null;
   cancelledAt: number | null;
@@ -21,7 +23,10 @@ type Session = {
   error: string;
 };
 const key = 'kindbite.meal-order.v1';
+const roleKey = 'kindbite.preview-role';
+let roleSelected = false;
 let session: Session = {
+  role: 'recipient',
   verified: false,
   claim: null,
   cancelledAt: null,
@@ -37,9 +42,10 @@ function publish(change: Partial<Session>) {
   listeners.forEach((listener) => listener());
 }
 function load() {
-  return (loading ??= AsyncStorage.getItem(key)
-    .then((value) => {
+  return (loading ??= AsyncStorage.multiGet([key, roleKey])
+    .then(([[, value], [, savedRole]]) => {
       publish({
+        ...(!roleSelected && isRole(savedRole) ? { role: savedRole } : {}),
         claim: value ? JSON.parse(value) : null,
         ready: true,
         error: '',
@@ -66,8 +72,11 @@ function update(change: (claim: Claim | null) => Claim | null) {
   return task;
 }
 // Preview roles share one local order while live account and dispatch services are pending.
-export function enterRolePreview(role: string) {
-  publish({ verified: role === 'recipient' });
+export function enterRolePreview(role: Role) {
+  if (roleSelected && session.role === role) return;
+  roleSelected = true;
+  publish({ role, verified: role === 'recipient' });
+  void AsyncStorage.setItem(roleKey, role).catch(() => {});
 }
 
 export async function confirmClaim(method: Collection) {

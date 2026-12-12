@@ -1,3 +1,4 @@
+import { BackButton } from '@/ui/BackButton';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Fragment, useState } from 'react';
 import {
@@ -138,14 +139,12 @@ export function ShopScreen() {
             resizeMode="cover"
           />
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back to Milo’s room"
-          style={s.back}
-          onPress={() => router.dismissTo('/pet')}
-        >
-          <Image source={require('./assets/BackButton.png')} style={s.full} />
-        </Pressable>
+        <View style={s.back}>
+          <BackButton
+            label="Back to Milo’s room"
+            onPress={() => router.dismissTo('/pet')}
+          />
+        </View>
         {!!(message || wallet.error) && (
           <View style={s.notice}>
             <Caption>{message || wallet.error}</Caption>

@@ -1,12 +1,16 @@
+import { previewNames, profileStorageKey } from '@/shared/previewIdentity';
+import { useRecipientSession } from '@/shared/recipientSession';
+import { roleLabels, type Role } from '@/shared/roles';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { creditProfileReward, useWallet } from '@/shared/wallet';
 import * as Picker from 'expo-image-picker';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
   Image,
   Modal,
+  PanResponder,
   Platform,
   Pressable,
   ScrollView,
@@ -16,6 +20,7 @@ import {
   View,
   type ImageSourcePropType,
   type TextStyle,
+  type ViewStyle,
 } from 'react-native';
 import { palette as p, fontKey } from '@/ui/theme';
 
@@ -190,26 +195,151 @@ function BadgeConfetti() {
   );
 }
 
+const privacyHoldDuration = 1200;
+const privacyTouchStyle =
+  Platform.OS === 'web'
+    ? ({ touchAction: 'none', userSelect: 'none' } as ViewStyle)
+    : undefined;
+
+function PrivacyControl({
+  enabled,
+  isPrivate,
+  onConfirm,
+  onMakePublic,
+}: {
+  enabled: boolean;
+  isPrivate: boolean;
+  onConfirm: () => void;
+  onMakePublic: () => void;
+}) {
+  const fill = useRef(new Animated.Value(0)).current;
+  const holding = useRef(false);
+  const action = useRef({ enabled, onConfirm });
+  action.current = { enabled, onConfirm };
+  const [inProgress, setInProgress] = useState(false);
+  useEffect(() => () => fill.stopAnimation(), [fill]);
+
+  const gesture = useMemo(() => {
+    function reset() {
+      if (!holding.current) return;
+      holding.current = false;
+      fill.stopAnimation();
+      fill.setValue(0);
+      setInProgress(false);
+    }
+
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => action.current.enabled,
+      onPanResponderMove: (_, { dx, dy }) => {
+        if (dy > -28 || Math.abs(dx) >= 45) {
+          reset();
+          return;
+        }
+        if (holding.current || !action.current.enabled) return;
+        holding.current = true;
+        setInProgress(true);
+        Animated.timing(fill, {
+          toValue: 1,
+          duration: privacyHoldDuration,
+          easing: Easing.linear,
+          useNativeDriver: false,
+        }).start(({ finished }) => {
+          if (!finished || !holding.current) return;
+          holding.current = false;
+          setInProgress(false);
+          if (action.current.enabled) action.current.onConfirm();
+        });
+      },
+      onPanResponderRelease: reset,
+      onPanResponderTerminate: reset,
+      onPanResponderTerminationRequest: () => false,
+    });
+  }, [fill]);
+
+  return (
+    <View style={s.privacy}>
+      <View
+        {...gesture.panHandlers}
+        accessible
+        accessibilityRole="button"
+        accessibilityLabel={
+          isPrivate ? 'Profile is private' : 'Make profile anonymous'
+        }
+        accessibilityHint="Swipe up on the circle and hold until it fills."
+        accessibilityState={{ disabled: !enabled }}
+        accessibilityActions={[
+          { name: 'activate', label: 'Make profile anonymous' },
+        ]}
+        onAccessibilityAction={({ nativeEvent }) => {
+          if (nativeEvent.actionName === 'activate' && enabled) onConfirm();
+        }}
+        style={[s.circle, enabled && privacyTouchStyle]}
+      >
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            bottom: 0,
+            width: '100%',
+            height: isPrivate
+              ? '100%'
+              : fill.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: ['0%', '100%'],
+                }),
+            backgroundColor: '#86d79c',
+          }}
+        />
+        <Icon source={art.private} size={24} />
+      </View>
+      <Label weight={600}>
+        {isPrivate ? 'Profile is private' : 'Make profile anonymous'}
+      </Label>
+      <Label size={12}>
+        {isPrivate
+          ? 'Your name and photo are hidden from public view.'
+          : inProgress
+            ? 'Keep holding to confirm'
+            : 'Swipe up on the circle and hold to confirm'}
+      </Label>
+      {isPrivate && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onMakePublic}
+          style={s.makePublic}
+        >
+          <Label color={p.forest} weight={600}>
+            Make profile public
+          </Label>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
 const initial = {
-  name: 'Supun Perera',
+  name: '',
   photo: '',
   coins: 1189,
   private: false,
 };
 let claimedThisRun = false;
-const key = 'kindbite.profile.v1';
 export function ProfileScreen() {
+  const { role } = useRecipientSession();
+  return <RoleProfile key={role} role={role} />;
+}
+function RoleProfile({ role }: { role: Role }) {
+  const key = profileStorageKey(role);
+  const defaultName = previewNames[role];
   const balance = useWallet();
-  const [profile, setProfile] = useState(initial),
-    current = useRef(initial);
+  const [profile, setProfile] = useState({ ...initial, name: defaultName }),
+    current = useRef({ ...initial, name: defaultName });
   const [ready, setReady] = useState(false),
     [error, setError] = useState(''),
     [badge, setBadge] = useState<number | null>(null);
   const [all, setAll] = useState(false),
     [edit, setEdit] = useState(false),
     [name, setName] = useState('');
-  const [progress, setProgress] = useState(0),
-    privacyEnd = useRef(0);
   const [flight, setFlight] = useState<{
     x: number;
     y: number;
@@ -219,6 +349,7 @@ export function ProfileScreen() {
   const animation = useRef(new Animated.Value(0)).current;
   const rewardOpacity = useRef(new Animated.Value(1)).current;
   const [fadingReward, setFadingReward] = useState(false);
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const root = useRef<React.ComponentRef<typeof View>>(null),
     claim = useRef<React.ComponentRef<typeof View>>(null),
     wallet = useRef<React.ComponentRef<typeof View>>(null);
@@ -232,6 +363,7 @@ export function ProfileScreen() {
           current.current = {
             ...initial,
             ...stored,
+            name: stored.name || defaultName,
             coins: stored.coins ?? (claimed ? 1239 : 1189),
           };
           setProfile(current.current);
@@ -246,7 +378,7 @@ export function ProfileScreen() {
       animation.stopAnimation();
       rewardOpacity.stopAnimation();
     };
-  }, [animation, rewardOpacity]);
+  }, [animation, rewardOpacity, key, defaultName]);
   function save(change: Partial<typeof initial>) {
     const next = { ...current.current, ...change };
     current.current = next;
@@ -280,43 +412,57 @@ export function ProfileScreen() {
     if (!ready || !balance.ready || claimedThisRun) return;
     claimedThisRun = true;
     setFadingReward(true);
-    try {
-      await creditProfileReward();
-    } catch {
-      claimedThisRun = false;
-      setFadingReward(false);
-      setError('Could not save your reward.');
+    const restoreReward = async () => {
+      try {
+        await creditProfileReward();
+        Animated.timing(rewardOpacity, {
+          toValue: 0,
+          duration: 300,
+          useNativeDriver: Platform.OS !== 'web',
+        }).start(({ finished }) => {
+          if (finished) setFadingReward(false);
+        });
+      } catch {
+        claimedThisRun = false;
+        setFadingReward(false);
+        setError('Could not save your reward.');
+      }
+    };
+
+    const source = claim.current;
+    const frame = root.current;
+    const target = wallet.current;
+    if (!source || !frame || !target) {
+      await restoreReward();
       return;
     }
-    Animated.timing(rewardOpacity, {
-      toValue: 0,
-      delay: 650,
-      duration: 400,
-      useNativeDriver: Platform.OS !== 'web',
-    }).start(({ finished }) => {
-      if (finished) setFadingReward(false);
-    });
-    root.current?.measureInWindow((rx, ry) =>
-      claim.current?.measureInWindow((cx, cy, cw, ch) =>
-        wallet.current?.measureInWindow((wx, wy, ww, wh) => {
-          const x = cx + cw / 2,
-            y = cy + ch / 2;
-          setFlight({
-            x: x - rx,
-            y: y - ry,
-            dx: wx + ww / 2 - x,
-            dy: wy + wh / 2 - y,
+    source.measureInWindow((cx, cy, cw, ch) => {
+      scroll.current?.scrollTo({ y: 0, animated: false });
+      requestAnimationFrame(() => {
+        frame.measureInWindow((rx, ry) => {
+          target.measureInWindow((wx, wy, ww, wh) => {
+            const x = cx + cw / 2;
+            const y = cy + ch / 2;
+            setFlight({
+              x: x - rx,
+              y: y - ry,
+              dx: wx + ww / 2 - x,
+              dy: wy + wh / 2 - y,
+            });
+            animation.setValue(0);
+            Animated.timing(animation, {
+              toValue: 1,
+              duration: 1050,
+              easing: Easing.linear,
+              useNativeDriver: Platform.OS !== 'web',
+            }).start(() => {
+              setFlight(null);
+              void restoreReward();
+            });
           });
-          animation.setValue(0);
-          Animated.timing(animation, {
-            toValue: 1,
-            duration: 1050,
-            easing: Easing.linear,
-            useNativeDriver: Platform.OS !== 'web',
-          }).start(() => setFlight(null));
-        }),
-      ),
-    );
+        });
+      });
+    });
   }
   return (
     <View
@@ -325,23 +471,9 @@ export function ProfileScreen() {
       style={{ flex: 1, backgroundColor: 'white' }}
     >
       <ScrollView
-        scrollEventThrottle={16}
+        ref={scroll}
+        scrollEnabled={!flight}
         contentContainerStyle={s.content}
-        onScroll={({ nativeEvent: e }) => {
-          if (!ready || current.current.private || !privacyEnd.current) return;
-          const amount = Math.max(
-            0,
-            Math.min(
-              1,
-              (e.contentOffset.y +
-                e.layoutMeasurement.height -
-                privacyEnd.current) /
-                140,
-            ),
-          );
-          setProgress(amount);
-          if (amount >= 1) save({ private: true });
-        }}
       >
         <View style={s.card}>
           <View style={s.row}>
@@ -365,7 +497,16 @@ export function ProfileScreen() {
               <Label size={22} weight={600} color={p.forest}>
                 {profile.name}
               </Label>
-              <Label>Surplus Champion</Label>
+              {ready && (
+                <View
+                  style={[s.visibility, profile.private && s.privateVisibility]}
+                >
+                  <Label size={12} weight={600} color={p.forest}>
+                    {profile.private ? 'Private' : 'Public'}
+                  </Label>
+                </View>
+              )}
+              <Label>{roleLabels[role]} • Surplus Champion</Label>
               <View style={s.inline}>
                 <Icon source={art.pin} size={14} />
                 <Label size={12}>Moratuwa, Sri Lanka</Label>
@@ -393,12 +534,14 @@ export function ProfileScreen() {
           </View>
           <View style={s.between}>
             <Label size={12}>140 XP to your next level</Label>
-            <View ref={wallet} collapsable={false} style={s.wallet}>
+            <View style={s.wallet}>
               <View style={s.inline}>
                 <Icon source={art.coin} size={24} />
-                <Label size={18} weight={700}>
-                  {balance.coins.toLocaleString('en-US')}
-                </Label>
+                <View ref={wallet} collapsable={false}>
+                  <Label size={18} weight={700}>
+                    {balance.coins.toLocaleString('en-US')}
+                  </Label>
+                </View>
               </View>
               <Label size={12}>Kindness Coins</Label>
             </View>
@@ -499,37 +642,13 @@ export function ProfileScreen() {
               ))}
           </View>
         </View>
-        <View
-          style={s.privacy}
-          onLayout={({ nativeEvent: { layout } }) => {
-            privacyEnd.current = layout.y + layout.height;
-          }}
-        >
-          <View style={s.circle}>
-            <View
-              style={{
-                position: 'absolute',
-                bottom: 0,
-                width: '100%',
-                height: ((profile.private ? 1 : progress) * 100 +
-                  '%') as `${number}%`,
-                backgroundColor: '#86d79c',
-              }}
-            />
-            <Icon source={art.private} size={24} />
-          </View>
-          <Label weight={600}>
-            {profile.private ? 'Profile is private' : 'Make profile anonymous'}
-          </Label>
-          <Label size={12}>
-            {profile.private
-              ? 'Your name and photo are hidden from public view.'
-              : progress > 0
-                ? 'Keep scrolling to confirm'
-                : 'Hide your name & photo from public view'}
-          </Label>
-        </View>
-        <View style={{ height: 145 }} />
+        <PrivacyControl
+          key={profile.private ? 'private' : 'public'}
+          enabled={ready && !profile.private}
+          isPrivate={profile.private}
+          onConfirm={() => save({ private: true })}
+          onMakePublic={() => save({ private: false })}
+        />
         {error ? <Label color={p.danger}>{error}</Label> : null}
       </ScrollView>
       {flight && (
@@ -552,7 +671,7 @@ export function ProfileScreen() {
                   left: flight.x - 8,
                   top: flight.y - 8,
                   opacity: animation.interpolate({
-                    inputRange: [0, 0.85, 1],
+                    inputRange: coin ? [0, 0.99, 1] : [0, 0.85, 1],
                     outputRange: [1, 1, 0],
                   }),
                   transform: [
@@ -738,6 +857,23 @@ const s = StyleSheet.create({
     borderColor: p.cardBorder,
   },
   privacy: { alignItems: 'center', gap: 8 },
+  visibility: {
+    alignSelf: 'flex-start',
+    borderRadius: 10,
+    backgroundColor: p.mint,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  privateVisibility: { backgroundColor: p.petLeaf },
+  makePublic: {
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: p.forest,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   circle: {
     width: 56,
     height: 56,

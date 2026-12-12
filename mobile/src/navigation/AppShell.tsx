@@ -1,7 +1,10 @@
+import { enterRolePreview } from '@/shared/recipientSession';
+import { ThemeSwitch } from '@/ui/ThemeSwitch';
+import { BackButton } from '@/ui/BackButton';
 import { themedStyles, useTheme } from '@/ui/ThemeProvider';
 import { Stack, useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SideNavigation } from '@/features/profile/MenuScreen';
 import { ProfileFooter } from '@/features/profile/ProfileFooter';
@@ -18,7 +21,7 @@ const tabs = [
 
 export function AppShell() {
   const styles = useStyles();
-  const { isDark, toggle, colors } = useTheme();
+  const { isDark, colors } = useTheme();
   const pathname = usePathname();
   const { pet } = useGlobalSearchParams<{ pet?: string }>();
   const router = useRouter();
@@ -32,7 +35,10 @@ export function AppShell() {
   const withoutPet = role === 'recipient' && pet === 'none';
   const [lastRoleHome, setLastRoleHome] = useState<{ role: Role; withoutPet: boolean } | null>(null);
   useEffect(() => {
-    if (isRole(role)) setLastRoleHome({ role, withoutPet });
+    if (isRole(role)) {
+      enterRolePreview(role);
+      setLastRoleHome({ role, withoutPet });
+    }
   }, [role, withoutPet]);
 
   function openHome() {
@@ -66,7 +72,7 @@ export function AppShell() {
                   <Image source={require('@/features/profile/assets/menu.png')} style={[styles.menuIcon, isDark && { tintColor: colors.tealInk }]} />
                 </Pressable>
               )
-              : <HeaderAction label="Back" onPress={goBack} />}
+              : <BackButton onPress={goBack} />}
             {isPet ? (
               <View style={styles.content}>
                 <AppText role="subheading" tone="brand">Pet</AppText>
@@ -77,10 +83,7 @@ export function AppShell() {
               </Pressable>
             )}
             <View style={styles.headerActions}>
-              <Pressable accessibilityRole="switch" accessibilityLabel="Dark mode" aria-checked={isDark} accessibilityState={{ checked: isDark }}
-                onPress={toggle} style={styles.themeAction}>
-                <Text style={styles.themeIcon}>{isDark ? '☀' : '☾'}</Text>
-              </Pressable>
+              <ThemeSwitch />
               <View accessible accessibilityRole="image" accessibilityLabel="Notifications" style={styles.bellSlot}>
                 <Image source={require('./bell.png')} style={[styles.bell, isDark && { tintColor: colors.tealInk }]} />
               </View>
@@ -135,7 +138,7 @@ function HeaderAction({ label, onPress }: { label: string; onPress: () => void }
   const styles = useStyles();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.action}>
-      <AppText role={label === 'Back' ? 'sectionHeading' : 'secondaryBody'} tone="brand">{label === 'Back' ? '←' : label}</AppText>
+      <AppText role="secondaryBody" tone="brand">{label}</AppText>
     </Pressable>
   );
 }
@@ -153,8 +156,6 @@ const useStyles = themedStyles(palette => StyleSheet.create({
     minWidth: layout.minimumTouchTarget, minHeight: layout.minimumTouchTarget,
   },
   headerActions: { flexDirection: 'row', alignItems: 'center' },
-  themeAction: { alignItems: 'center', justifyContent: 'center' },
-  themeIcon: { fontSize: 25, color: palette.tealInk },
   bellSlot: { width: 32, alignItems: 'center' },
   bell: { width: 22, height: 22, resizeMode: 'contain' },
   menuIcon: { width: 20, height: 20 },

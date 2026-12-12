@@ -1,3 +1,4 @@
+import { ThemeSwitch } from '@/ui/ThemeSwitch';
 import { useRouter } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@/ui/ThemeProvider';
@@ -21,6 +22,7 @@ export function RoleHomeHeader({ onHome, onMenu, onProfile }: {
         </Pressable>
       </View>
       <View style={styles.headerActions}>
+        <ThemeSwitch />
         <Image source={require('./assets/bell.png')} style={[styles.bell, isDark && { tintColor: colors.tealInk }]} accessible accessibilityLabel="Notifications" />
         <Pressable accessibilityRole="button" accessibilityLabel="Profile" onPress={onProfile} style={styles.profile}>
           <Image source={require('./assets/profile-avatar.png')} style={styles.avatar} />

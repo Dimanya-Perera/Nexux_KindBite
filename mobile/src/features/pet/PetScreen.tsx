@@ -55,14 +55,22 @@ function Action({
       ]}
     >
       {icon === 'dashboardPlant' ? (
-        <View style={{ width: iconSize, height: iconSize, alignItems: 'center' }}>
+        <View
+          style={{ width: iconSize, height: iconSize, alignItems: 'center' }}
+        >
           <Picture name={icon} size={14 * scale} />
-          <Image source={art.dashboardPot} style={{ width: 11 * scale, height: 8 * scale }} />
+          <Image
+            source={art.dashboardPot}
+            style={{ width: 11 * scale, height: 8 * scale }}
+          />
         </View>
       ) : (
         <Picture name={icon} size={iconSize} />
       )}
-      <Caption size={Math.round((wide ? 16 : 15) * scale)} color={wide ? p.white : p.forest}>
+      <Caption
+        size={Math.round((wide ? 16 : 15) * scale)}
+        color={wide ? p.white : p.forest}
+      >
         {label}
       </Caption>
     </Pressable>
@@ -146,9 +154,22 @@ export function PetScreen() {
     [error, setError] = useState('');
   const ball = useRef(new Animated.Value(0)).current;
   const [roomHeight, setRoomHeight] = useState(0);
-  const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
-  const width = Math.min(viewportWidth - 48, 720);
-  const actionScale = Math.max(1, Math.min(width / 342, viewportHeight / 760, 1.5));
+  const { width: viewportWidth, height: viewportHeight } =
+    useWindowDimensions();
+  const inset = viewportWidth < 360 ? 12 : 24;
+  const width = Math.min(Math.max(0, viewportWidth - inset * 2), 960);
+  const wideLayout = viewportWidth >= 650 && !wallet.celebrating;
+  const roomWidth = wideLayout ? width * 0.57 : width;
+  const compact = viewportHeight < 650;
+  const roomLimit = Math.min(
+    roomWidth * 1.11,
+    viewportHeight * (wideLayout ? 0.65 : 0.6),
+  );
+  const titleSize = Math.round(Math.min(34, Math.max(22, width / 14)));
+  const actionScale = Math.max(
+    1,
+    Math.min(width / 342, viewportHeight / 710, 1.65),
+  );
   const threshold = wallet.level === 5 ? 500 : 1000;
   useEffect(() => () => ball.stopAnimation(), [ball]);
   function shop(tab: ShopTab) {
@@ -190,7 +211,7 @@ export function PetScreen() {
             <Caption size={11} color={p.captionSlate}>
               YOUR LITTLE GOOD
             </Caption>
-            <Caption size={26} weight={700}>
+            <Caption size={titleSize} weight={700}>
               Milo’s room
             </Caption>
           </View>
@@ -201,208 +222,253 @@ export function PetScreen() {
             </Caption>
           </View>
         </View>
-        <View
-          onLayout={(event) => setRoomHeight(event.nativeEvent.layout.height)}
-          style={[
-            s.room,
-            wallet.celebrating
-              ? { height: width * 1.11 }
-              : {
-                  flexGrow: 1,
-                  flexBasis: 120,
-                  maxHeight: width * 1.11,
-                },
-          ]}
-        >
-          <Image
-            source={art.dashboardPastelGreenPetHouse}
-            style={[StyleSheet.absoluteFill, s.full]}
-            resizeMode="cover"
-          />
-          {wallet.celebrating ? (
-            <>
-              <Confetti />
-              <View style={s.banner}>
-                <Picture name="levelFrame" size={16} />
-                <Caption color={p.celebration}>
-                  LEVEL UP! • LVL {wallet.level}
-                </Caption>
-              </View>
-            </>
-          ) : (
-            <>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Pet Milo"
-                disabled={!petting}
-                onPress={care}
-                style={[
-                  StyleSheet.absoluteFill,
-                  { cursor: petting ? 'pointer' : 'auto' },
-                ]}
-              />
-              {playing && (
-                <Animated.View
-                  pointerEvents="none"
-                  style={{
-                    position: 'absolute',
-                    left: 12,
-                    bottom: 45,
-                    transform: [
-                      {
-                        translateX: ball.interpolate({
-                          inputRange: [0, 1],
-                          outputRange: [0, width * 0.72],
-                        }),
-                      },
-                      {
-                        translateY: ball.interpolate({
-                          inputRange: [0, 0.4, 0.72, 0.86, 1],
-                          outputRange: [0, -roomHeight * 0.58, -12, -52, -12],
-                        }),
-                      },
-                      {
-                        rotate: ball.interpolate({
-                          inputRange: [0, 1],
-                          outputRange: ['0deg', '340deg'],
-                        }),
-                      },
-                    ],
-                  }}
-                >
-                  <Picture name="dashboardTennisBallIcon" size={32} />
-                </Animated.View>
-              )}
-              <View style={s.roomActions}>
-                <Action
-                  scale={actionScale}
-                  label="Pet"
-                  icon="dashboardOpenHand"
-                  onPress={() => setPetting(!petting)}
-                  background={petting ? p.petLeaf : p.petSand}
-                />
-                <Action
-                  scale={actionScale}
-                  label="Play"
-                  icon="dashboardTennisBallIcon"
-                  onPress={play}
-                  background={p.petSand}
-                />
-              </View>
-            </>
-          )}
-        </View>
-        {wallet.celebrating ? (
-          <View style={s.celebration}>
-            <View style={s.levelMedal}>
-              <Caption color="white" size={12}>
-                LVL
-              </Caption>
-              <Caption color="white" size={28} weight={700}>
-                {wallet.level}
-              </Caption>
-            </View>
-            <Caption size={24} weight={700} color={p.forest}>
-              Milo reached Level {wallet.level}! 🎉
-            </Caption>
-            <Caption>
-              Your kindness helped Milo grow stronger &amp; happier!
-            </Caption>
-            <View style={s.levelProgress}>
-              <Caption>
-                Level {wallet.level - 1} → Level {wallet.level}　 {wallet.xp} /
-                1,000 XP
-              </Caption>
-              <View style={s.levelLine} />
-            </View>
-            <View style={s.row}>
-              <View style={s.gift}>
-                <Picture name="dashboardGoldCoinImage" size={28} />
-                <Caption>+50 Bonus Coins</Caption>
-                <Caption size={12}>Added to wallet</Caption>
-              </View>
-              <View style={s.gift}>
-                <Picture name="levelFrame1" size={26} />
-                <Caption>Level {wallet.level} Items</Caption>
-                <Caption size={12}>Ready in Pet Shop</Caption>
-              </View>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => complete(false)}
-              style={s.continue}
-            >
-              <Picture name="levelFrame2" size={18} />
-              <Caption color="white">Awesome, Continue!</Caption>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => complete(true)}
-            >
-              <Caption color={p.forest}>
-                Browse newly unlocked items in Pet Shop →
-              </Caption>
-            </Pressable>
-          </View>
-        ) : (
-          <>
-            <View style={s.stats}>
-              <View style={s.row}>
-                <Caption color={p.forest}>LV. {wallet.level}</Caption>
-                <Caption style={{ flex: 1 }}>Little kindness, big love</Caption>
-                <Caption size={13}>
-                  {wallet.xp} / {threshold} XP
-                </Caption>
-              </View>
-              <View style={s.track}>
-                <View
-                  style={{
-                    height: 6,
-                    width: ((wallet.xp / threshold) * 100 +
-                      '%') as `${number}%`,
-                    backgroundColor: p.vibrant,
-                    borderRadius: 3,
-                  }}
-                />
-              </View>
-            </View>
-            <View style={s.row}>
-              {(
-                [
-                  ['Energy 80%', 'dashboardGameIcon'],
-                  ['Love 92%', 'dashboardGameIcon1'],
-                  ['Happy 92%', 'dashboardFace'],
-                ] as const
-              ).map(([label, icon]) => (
-                <View style={s.chip} key={label}>
-                  <Picture name={icon} size={15} />
-                  <Caption size={12}>{label}</Caption>
+        <View style={wideLayout ? s.wideLayout : s.stackedLayout}>
+          <View
+            onLayout={(event) => setRoomHeight(event.nativeEvent.layout.height)}
+            style={[
+              s.room,
+              wallet.celebrating
+                ? { height: roomLimit }
+                : wideLayout
+                  ? { width: roomWidth, height: roomLimit }
+                  : {
+                      flexGrow: 1,
+                      flexBasis: compact ? 145 : 180,
+                      maxHeight: roomLimit,
+                    },
+            ]}
+          >
+            <Image
+              source={art.dashboardPastelGreenPetHouse}
+              style={[StyleSheet.absoluteFill, s.full]}
+              resizeMode="cover"
+            />
+            {wallet.celebrating ? (
+              <>
+                <Confetti />
+                <View style={s.banner}>
+                  <Picture name="levelFrame" size={16} />
+                  <Caption color={p.celebration}>
+                    LEVEL UP! • LVL {wallet.level}
+                  </Caption>
                 </View>
-              ))}
-            </View>
-            <View style={s.row}>
-              {careActions.map(([label, tab, icon, bg]) => (
-                <View key={tab} style={{ flex: 1 }}>
+              </>
+            ) : (
+              <>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Pet Milo"
+                  disabled={!petting}
+                  onPress={care}
+                  style={[
+                    StyleSheet.absoluteFill,
+                    { cursor: petting ? 'pointer' : 'auto' },
+                  ]}
+                />
+                {playing && (
+                  <>
+                    <Animated.View
+                      pointerEvents="none"
+                      style={[
+                        s.ballShadow,
+                        {
+                          opacity: ball.interpolate({
+                            inputRange: [0, 0.4, 0.72, 1],
+                            outputRange: [0.34, 0.1, 0.3, 0.34],
+                          }),
+                          transform: [
+                            {
+                              translateX: ball.interpolate({
+                                inputRange: [0, 1],
+                                outputRange: [0, roomWidth * 0.72],
+                              }),
+                            },
+                          ],
+                        },
+                      ]}
+                    />
+                    <Animated.View
+                      pointerEvents="none"
+                      style={{
+                        position: 'absolute',
+                        left: 12,
+                        bottom: 45,
+                        transform: [
+                          {
+                            translateX: ball.interpolate({
+                              inputRange: [0, 1],
+                              outputRange: [0, roomWidth * 0.72],
+                            }),
+                          },
+                          {
+                            translateY: ball.interpolate({
+                              inputRange: [0, 0.4, 0.72, 0.86, 1],
+                              outputRange: [
+                                0,
+                                -roomHeight * 0.58,
+                                -12,
+                                -52,
+                                -12,
+                              ],
+                            }),
+                          },
+                          {
+                            scale: ball.interpolate({
+                              inputRange: [0, 0.4, 1],
+                              outputRange: [1.3, 0.9, 0.65],
+                            }),
+                          },
+                          {
+                            rotate: ball.interpolate({
+                              inputRange: [0, 1],
+                              outputRange: ['0deg', '340deg'],
+                            }),
+                          },
+                        ],
+                      }}
+                    >
+                      <View style={s.tennisBall}>
+                        <View style={s.ballSeam} />
+                        <View style={s.ballHighlight} />
+                      </View>
+                    </Animated.View>
+                  </>
+                )}
+                <View style={s.roomActions}>
                   <Action
                     scale={actionScale}
-                    label={label}
-                    icon={icon}
-                    background={bg}
-                    onPress={() => shop(tab)}
+                    label="Pet"
+                    icon="dashboardOpenHand"
+                    onPress={() => setPetting(!petting)}
+                    background={petting ? p.petLeaf : p.petSand}
+                  />
+                  <Action
+                    scale={actionScale}
+                    label="Play"
+                    icon="dashboardTennisBallIcon"
+                    onPress={play}
+                    background={p.petSand}
                   />
                 </View>
-              ))}
-            </View>
-            <Action
-              scale={actionScale}
-              label="Shop"
-              icon="dashboardShopBagIcon"
-              onPress={() => shop('food')}
-              background={p.forest}
-              wide
-            />
-          </>
-        )}
+              </>
+            )}
+          </View>
+          <View style={[s.controlColumn, wideLayout && s.wideControls]}>
+            {wallet.celebrating ? (
+              <View style={s.celebration}>
+                <View style={s.levelMedal}>
+                  <Caption color="white" size={12}>
+                    LVL
+                  </Caption>
+                  <Caption color="white" size={28} weight={700}>
+                    {wallet.level}
+                  </Caption>
+                </View>
+                <Caption size={24} weight={700} color={p.forest}>
+                  Milo reached Level {wallet.level}! 🎉
+                </Caption>
+                <Caption>
+                  Your kindness helped Milo grow stronger &amp; happier!
+                </Caption>
+                <View style={s.levelProgress}>
+                  <Caption>
+                    Level {wallet.level - 1} → Level {wallet.level}　{' '}
+                    {wallet.xp} / 1,000 XP
+                  </Caption>
+                  <View style={s.levelLine} />
+                </View>
+                <View style={s.row}>
+                  <View style={s.gift}>
+                    <Picture name="dashboardGoldCoinImage" size={28} />
+                    <Caption>+50 Bonus Coins</Caption>
+                    <Caption size={12}>Added to wallet</Caption>
+                  </View>
+                  <View style={s.gift}>
+                    <Picture name="levelFrame1" size={26} />
+                    <Caption>Level {wallet.level} Items</Caption>
+                    <Caption size={12}>Ready in Pet Shop</Caption>
+                  </View>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => complete(false)}
+                  style={s.continue}
+                >
+                  <Picture name="levelFrame2" size={18} />
+                  <Caption color="white">Awesome, Continue!</Caption>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => complete(true)}
+                >
+                  <Caption color={p.forest}>
+                    Browse newly unlocked items in Pet Shop →
+                  </Caption>
+                </Pressable>
+              </View>
+            ) : (
+              <>
+                <View style={s.stats}>
+                  <View style={s.row}>
+                    <Caption color={p.forest}>LV. {wallet.level}</Caption>
+                    <Caption style={{ flex: 1 }}>
+                      Little kindness, big love
+                    </Caption>
+                    <Caption size={13}>
+                      {wallet.xp} / {threshold} XP
+                    </Caption>
+                  </View>
+                  <View style={s.track}>
+                    <View
+                      style={{
+                        height: 6,
+                        width: ((wallet.xp / threshold) * 100 +
+                          '%') as `${number}%`,
+                        backgroundColor: p.vibrant,
+                        borderRadius: 3,
+                      }}
+                    />
+                  </View>
+                </View>
+                <View style={s.row}>
+                  {(
+                    [
+                      ['Energy 80%', 'dashboardGameIcon'],
+                      ['Love 92%', 'dashboardGameIcon1'],
+                      ['Happy 92%', 'dashboardFace'],
+                    ] as const
+                  ).map(([label, icon]) => (
+                    <View style={s.chip} key={label}>
+                      <Picture name={icon} size={15} />
+                      <Caption size={12}>{label}</Caption>
+                    </View>
+                  ))}
+                </View>
+                <View style={s.row}>
+                  {careActions.map(([label, tab, icon, bg]) => (
+                    <View key={tab} style={{ flex: 1 }}>
+                      <Action
+                        scale={actionScale}
+                        label={label}
+                        icon={icon}
+                        background={bg}
+                        onPress={() => shop(tab)}
+                      />
+                    </View>
+                  ))}
+                </View>
+                <Action
+                  scale={actionScale}
+                  label="Shop"
+                  icon="dashboardShopBagIcon"
+                  onPress={() => shop('food')}
+                  background={p.forest}
+                  wide
+                />
+              </>
+            )}
+          </View>
+        </View>
         {!!(error || wallet.error) && (
           <Caption color={p.danger}>{error || wallet.error}</Caption>
         )}
@@ -417,6 +483,15 @@ const s = StyleSheet.create({
     backgroundColor: 'white',
     flexGrow: 1,
   },
+  wideLayout: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    flexGrow: 1,
+  },
+  stackedLayout: { flexGrow: 1, gap: 8 },
+  controlColumn: { gap: 8 },
+  wideControls: { flex: 1, minWidth: 0 },
   heading: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -433,6 +508,46 @@ const s = StyleSheet.create({
   },
   room: { borderRadius: 24, overflow: 'hidden', backgroundColor: p.cream },
   full: { width: '100%', height: '100%' },
+  ballShadow: {
+    position: 'absolute',
+    left: 15,
+    bottom: 40,
+    width: 30,
+    height: 10,
+    borderRadius: 15,
+    backgroundColor: '#312E1E',
+  },
+  tennisBall: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    overflow: 'hidden',
+    backgroundColor: '#A6CA38',
+    borderColor: '#768C21',
+    borderWidth: 1,
+    boxShadow: 'inset -5px -5px 8px #4D651C, inset 4px 4px 5px #E2F28B',
+  },
+  ballSeam: {
+    position: 'absolute',
+    width: 32,
+    height: 25,
+    left: -13,
+    top: -5,
+    borderRadius: 16,
+    borderWidth: 2,
+    borderColor: '#F8F3CA',
+    transform: [{ rotate: '-28deg' }],
+  },
+  ballHighlight: {
+    position: 'absolute',
+    width: 11,
+    height: 6,
+    left: 9,
+    top: 5,
+    borderRadius: 5,
+    backgroundColor: '#E7F69B99',
+    transform: [{ rotate: '-30deg' }],
+  },
   roomActions: {
     position: 'absolute',
     bottom: 3,

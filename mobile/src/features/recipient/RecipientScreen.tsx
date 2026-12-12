@@ -1,3 +1,4 @@
+import { BackButton } from '@/ui/BackButton';
 import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useState, type PropsWithChildren } from 'react';
 import {
@@ -135,16 +136,12 @@ export function RecipientScreen() {
   return (
     <Page cancellation={cancelledAt}>
       <View style={s.between}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back to home"
+        <BackButton
+          label="Back to home"
           onPress={() =>
             router.canGoBack() ? router.back() : router.replace('/home')
           }
-          style={s.back}
-        >
-          <AppText>←</AppText>
-        </Pressable>
+        />
         <View style={s.badge}>
           <AppText role="caption" tone="brand">
             {claim ? 'Claimed' : '● Available Now'}
