@@ -322,7 +322,7 @@ export function ShopScreen() {
           <View
             pointerEvents="none"
             accessibilityLiveRegion="polite"
-            style={s.notice}
+            style={[s.notice, { backgroundColor: colors.cream }]}
           >
             <Caption>
               {message || wallet.error || 'Feed Milo with food bought in Shop.'}
@@ -418,7 +418,6 @@ const s = StyleSheet.create({
     marginLeft: 40,
     alignSelf: 'center',
     padding: 10,
-    backgroundColor: palette.cream,
     borderRadius: 12,
   },
 });
