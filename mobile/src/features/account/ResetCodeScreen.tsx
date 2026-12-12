@@ -255,6 +255,7 @@ export function ResetCodeScreen() {
         <View style={[styles.resendRow, { marginTop: DESIGN.resendTop * scale }]}>
           {seconds > 0 ? (
             <Text
+              accessibilityLabel={`Resend code in 00:${String(seconds).padStart(2, '0')}`}
               maxFontSizeMultiplier={1.3}
               style={[
                 styles.resend,
