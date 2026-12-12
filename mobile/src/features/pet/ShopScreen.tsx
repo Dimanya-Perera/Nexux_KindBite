@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { equipPetItem, feedPet, purchase, useWallet } from '@/shared/wallet';
 import { palette } from '@/ui/theme';
+import { useTheme } from '@/ui/ThemeProvider';
 import { art } from './art';
 import {
   cabinet,
@@ -28,6 +29,7 @@ const tabs = ['food', 'dress', 'decorate'] as const;
 const labels = { food: 'Food', dress: 'Dress Up', decorate: 'Decorate' };
 export function ShopScreen() {
   const router = useRouter();
+  const { colors, isDark } = useTheme();
   const { tab: requested, mode } = useLocalSearchParams<{
     tab?: string;
     mode?: string;
@@ -69,8 +71,7 @@ export function ShopScreen() {
     try {
       const owned = wallet.owned.includes(item.img);
       if (care && tab === 'food') {
-        if (!owned && item.price > wallet.coins)
-          throw Error('Not enough Kindness Coins.');
+        if (!owned) throw Error('Buy this food in Shop before feeding Milo.');
         motion.setValue(0);
         setFlight({ item, y: item.y * unit - scrollY.current });
         const finished = await new Promise<boolean>((resolve) => {
@@ -82,7 +83,7 @@ export function ShopScreen() {
           }).start((result) => resolve(result.finished));
         });
         if (finished) {
-          await feedPet(item.img, item.price);
+          await feedPet(item.img);
           setMessage('Milo enjoyed the ' + item.name.toLowerCase() + '!');
         }
       } else if (care && tab !== 'food' && owned) {
@@ -102,7 +103,7 @@ export function ShopScreen() {
   }
 
   return (
-    <View style={s.screen}>
+    <View style={[s.screen, { backgroundColor: colors.surface }]}>
       <View
         onLayout={(event) => setStageHeight(event.nativeEvent.layout.height)}
         style={{ width: 440 * unit, flex: 1, overflow: 'hidden' }}
@@ -110,7 +111,7 @@ export function ShopScreen() {
         <Image
           source={art.foodRoomBackground}
           resizeMode="cover"
-          style={[StyleSheet.absoluteFill, s.full]}
+          style={[StyleSheet.absoluteFill, s.full, isDark && s.dimArtwork]}
         />
         <ScrollView
           key={tab}
@@ -126,7 +127,10 @@ export function ShopScreen() {
             <Image
               key={layer.name}
               source={art[layer.img]}
-              style={rect(layer.x, layer.y, layer.w, layer.h)}
+              style={[
+                rect(layer.x, layer.y, layer.w, layer.h),
+                isDark && s.dimArtwork,
+              ]}
               resizeMode="cover"
             />
           ))}
@@ -158,7 +162,7 @@ export function ShopScreen() {
             const label = usingFood
               ? owned
                 ? 'Feed Milo ' + item.name
-                : 'Buy and feed ' + item.name + ' for ' + item.price + ' coins'
+                : item.name + ' — buy in Shop first'
               : equipped
                 ? item.name + ' equipped'
                 : care && owned
@@ -167,7 +171,11 @@ export function ShopScreen() {
                     ? item.name + ' purchased'
                     : 'Buy ' + item.name + ' for ' + item.price + ' coins';
             const disabled =
-              !wallet.ready || busy || equipped || (!care && owned);
+              !wallet.ready ||
+              busy ||
+              equipped ||
+              (usingFood && !owned) ||
+              (!care && owned);
             const artwork = (
               <Image
                 source={art[item.img]}
@@ -200,18 +208,7 @@ export function ShopScreen() {
                   hitSlop={{ top: 5, bottom: 5 }}
                   style={[rect(item.bx, item.by, 88, 32), s.price]}
                 >
-                  {!owned && (
-                    <Picture name="dashboardGoldCoinImage" size={23 * unit} />
-                  )}
-                  <Caption size={16 * unit} weight={500} color="white">
-                    {equipped
-                      ? '✓'
-                      : care && owned && tab !== 'food'
-                        ? verb.trim()
-                        : owned
-                          ? '✓'
-                          : item.price}
-                  </Caption>
+                  <PurchaseFace owned={owned} price={item.price} unit={unit} />
                 </Pressable>
               </Fragment>
             );
@@ -321,21 +318,89 @@ export function ShopScreen() {
             onPress={() => router.dismissTo('/pet')}
           />
         </View>
-        {!!(message || wallet.error) && (
+        {!!(message || wallet.error || (care && tab === 'food')) && (
           <View
             pointerEvents="none"
             accessibilityLiveRegion="polite"
             style={s.notice}
           >
-            <Caption>{message || wallet.error}</Caption>
+            <Caption>
+              {message || wallet.error || 'Feed Milo with food bought in Shop.'}
+            </Caption>
           </View>
         )}
       </View>
     </View>
   );
 }
+function PurchaseFace({
+  owned,
+  price,
+  unit,
+}: {
+  owned: boolean;
+  price: number;
+  unit: number;
+}) {
+  const turn = useRef(new Animated.Value(owned ? 1 : 0)).current;
+  useEffect(() => {
+    if (!owned) {
+      turn.setValue(0);
+      return;
+    }
+    const animation = Animated.timing(turn, {
+      toValue: 1,
+      duration: 360,
+      easing: Easing.inOut(Easing.quad),
+      useNativeDriver: Platform.OS !== 'web',
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [owned, turn]);
+
+  const face = (check: boolean) => ({
+    opacity: turn.interpolate({
+      inputRange: [0, 0.49, 0.51, 1],
+      outputRange: check ? [0, 0, 1, 1] : [1, 1, 0, 0],
+    }),
+    transform: [
+      { perspective: 350 },
+      {
+        rotateY: turn.interpolate({
+          inputRange: [0, 1],
+          outputRange: check ? ['-180deg', '0deg'] : ['0deg', '180deg'],
+        }),
+      },
+    ],
+  });
+
+  return (
+    <View style={s.full} pointerEvents="none" aria-hidden>
+      <Animated.View style={[s.face, face(false)]}>
+        <Picture name="dashboardGoldCoinImage" size={23 * unit} />
+        <Caption size={16 * unit} weight={500} color="white">
+          {price}
+        </Caption>
+      </Animated.View>
+      <Animated.View style={[s.face, face(true)]}>
+        <Caption size={16 * unit} weight={500} color="white">
+          ✓
+        </Caption>
+      </Animated.View>
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
   screen: { flex: 1, alignItems: 'center', backgroundColor: palette.cream },
+  dimArtwork: { opacity: 0.48 },
+  face: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 6,
+  },
   full: { width: '100%', height: '100%' },
   price: {
     backgroundColor: palette.forest,
@@ -349,6 +414,8 @@ const s = StyleSheet.create({
   notice: {
     position: 'absolute',
     top: 6,
+    maxWidth: '76%',
+    marginLeft: 40,
     alignSelf: 'center',
     padding: 10,
     backgroundColor: palette.cream,

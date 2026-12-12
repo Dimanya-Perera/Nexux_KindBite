@@ -1,3 +1,4 @@
+import { themedStyles, useTheme } from '@/ui/ThemeProvider';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -38,6 +39,18 @@ function Action({
   scale: number;
 }) {
   const iconSize = Math.round(21 * scale);
+  const s = useStyles();
+  const { colors } = useTheme();
+  const surface =
+    background === p.petSage
+      ? colors.petSage
+      : background === p.petLeaf
+        ? colors.petLeaf
+        : background === p.petSand
+          ? colors.petSand
+          : background === p.cream
+            ? colors.cream
+            : background;
   return (
     <Pressable
       accessibilityRole="button"
@@ -46,7 +59,7 @@ function Action({
       style={[
         s.action,
         {
-          backgroundColor: background,
+          backgroundColor: surface,
           minHeight: Math.round(48 * scale),
           minWidth: Math.round(60 * scale),
           padding: Math.round(5 * scale),
@@ -77,6 +90,7 @@ function Action({
   );
 }
 function Confetti() {
+  const s = useStyles();
   const time = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const loop = Animated.loop(
@@ -147,6 +161,8 @@ function Confetti() {
   );
 }
 export function PetScreen() {
+  const s = useStyles();
+  const { isDark } = useTheme();
   const router = useRouter(),
     wallet = useWallet();
   const [petting, setPetting] = useState(false),
@@ -249,7 +265,7 @@ export function PetScreen() {
           >
             <Image
               source={art.dashboardPastelGreenPetHouse}
-              style={[StyleSheet.absoluteFill, s.full]}
+              style={[StyleSheet.absoluteFill, s.full, isDark && s.nightRoom]}
               resizeMode="cover"
             />
             <View pointerEvents="none" style={StyleSheet.absoluteFill}>
@@ -503,177 +519,180 @@ export function PetScreen() {
     </ScrollView>
   );
 }
-const s = StyleSheet.create({
-  content: {
-    alignItems: 'center',
-    paddingVertical: 8,
-    backgroundColor: 'white',
-    flexGrow: 1,
-  },
-  wideLayout: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-    flexGrow: 1,
-  },
-  stackedLayout: { flexGrow: 1, gap: 8 },
-  controlColumn: { gap: 8 },
-  wideControls: { flex: 1, minWidth: 0 },
-  heading: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-  },
-  wallet: {
-    flexDirection: 'row',
-    gap: 5,
-    alignItems: 'center',
-    backgroundColor: p.walletOlive,
-    padding: 10,
-    borderRadius: 20,
-  },
-  room: { borderRadius: 24, overflow: 'hidden', backgroundColor: p.cream },
-  full: { width: '100%', height: '100%' },
-  roomDecoration: {
-    position: 'absolute',
-    right: '14%',
-    bottom: '15%',
-    width: '19%',
-    height: '27%',
-  },
-  roomWearable: {
-    position: 'absolute',
-    left: '41%',
-    top: '55%',
-    width: '19%',
-    height: '17%',
-  },
-  ballShadow: {
-    position: 'absolute',
-    left: 15,
-    bottom: 40,
-    width: 30,
-    height: 10,
-    borderRadius: 15,
-    backgroundColor: '#312E1E',
-  },
-  tennisBall: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    overflow: 'hidden',
-    backgroundColor: '#A6CA38',
-    borderColor: '#768C21',
-    borderWidth: 1,
-    boxShadow: 'inset -5px -5px 8px #4D651C, inset 4px 4px 5px #E2F28B',
-  },
-  ballSeam: {
-    position: 'absolute',
-    width: 32,
-    height: 25,
-    left: -13,
-    top: -5,
-    borderRadius: 16,
-    borderWidth: 2,
-    borderColor: '#F8F3CA',
-    transform: [{ rotate: '-28deg' }],
-  },
-  ballHighlight: {
-    position: 'absolute',
-    width: 11,
-    height: 6,
-    left: 9,
-    top: 5,
-    borderRadius: 5,
-    backgroundColor: '#E7F69B99',
-    transform: [{ rotate: '-30deg' }],
-  },
-  roomActions: {
-    position: 'absolute',
-    bottom: 3,
-    left: 3,
-    right: 3,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  action: {
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-  },
-  wide: { width: '100%' },
-  stats: { paddingVertical: 4, gap: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  track: { height: 6, backgroundColor: p.mintBorder, borderRadius: 3 },
-  chip: {
-    flex: 1,
-    flexDirection: 'row',
-    gap: 4,
-    paddingVertical: 5,
-    borderRadius: 14,
-    backgroundColor: p.cream,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    position: 'absolute',
-    alignSelf: 'center',
-    top: 12,
-    padding: 8,
-    borderRadius: 22,
-    backgroundColor: p.cream,
-  },
-  levelMedal: {
-    alignSelf: 'center',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: 76,
-    height: 76,
-    borderRadius: 40,
-    marginTop: -58,
-    backgroundColor: '#ffae13',
-    borderWidth: 4,
-    borderColor: 'white',
-  },
-  levelProgress: {
-    alignSelf: 'stretch',
-    gap: 8,
-    backgroundColor: p.mint,
-    borderRadius: 12,
-    padding: 12,
-  },
-  levelLine: { height: 8, borderRadius: 5, backgroundColor: p.vibrant },
-  celebration: {
-    backgroundColor: 'white',
-    borderRadius: 22,
-    borderWidth: 2,
-    borderColor: p.celebrationBorder,
-    alignItems: 'center',
-    gap: 18,
-    padding: 18,
-    marginTop: -40,
-  },
-  gift: {
-    flex: 1,
-    alignItems: 'center',
-    padding: 10,
-    gap: 4,
-    borderRadius: 12,
-    backgroundColor: p.cream,
-  },
-  continue: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: p.vibrant,
-    alignItems: 'center',
-    padding: 12,
-    borderRadius: 12,
-    alignSelf: 'stretch',
-  },
-});
+const useStyles = themedStyles((p) =>
+  StyleSheet.create({
+    content: {
+      alignItems: 'center',
+      paddingVertical: 8,
+      backgroundColor: p.surface,
+      flexGrow: 1,
+    },
+    wideLayout: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 16,
+      flexGrow: 1,
+    },
+    stackedLayout: { flexGrow: 1, gap: 8 },
+    controlColumn: { gap: 8 },
+    wideControls: { flex: 1, minWidth: 0 },
+    heading: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingHorizontal: 12,
+    },
+    wallet: {
+      flexDirection: 'row',
+      gap: 5,
+      alignItems: 'center',
+      backgroundColor: p.walletOlive,
+      padding: 10,
+      borderRadius: 20,
+    },
+    room: { borderRadius: 24, overflow: 'hidden', backgroundColor: p.cream },
+    nightRoom: { opacity: 0.58 },
+    full: { width: '100%', height: '100%' },
+    roomDecoration: {
+      position: 'absolute',
+      right: '14%',
+      bottom: '15%',
+      width: '19%',
+      height: '27%',
+    },
+    roomWearable: {
+      position: 'absolute',
+      left: '41%',
+      top: '55%',
+      width: '19%',
+      height: '17%',
+    },
+    ballShadow: {
+      position: 'absolute',
+      left: 15,
+      bottom: 40,
+      width: 30,
+      height: 10,
+      borderRadius: 15,
+      backgroundColor: '#312E1E',
+    },
+    tennisBall: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      overflow: 'hidden',
+      backgroundColor: '#A6CA38',
+      borderColor: '#768C21',
+      borderWidth: 1,
+      boxShadow: 'inset -5px -5px 8px #4D651C, inset 4px 4px 5px #E2F28B',
+    },
+    ballSeam: {
+      position: 'absolute',
+      width: 32,
+      height: 25,
+      left: -13,
+      top: -5,
+      borderRadius: 16,
+      borderWidth: 2,
+      borderColor: '#F8F3CA',
+      transform: [{ rotate: '-28deg' }],
+    },
+    ballHighlight: {
+      position: 'absolute',
+      width: 11,
+      height: 6,
+      left: 9,
+      top: 5,
+      borderRadius: 5,
+      backgroundColor: '#E7F69B99',
+      transform: [{ rotate: '-30deg' }],
+    },
+    roomActions: {
+      position: 'absolute',
+      bottom: 3,
+      left: 3,
+      right: 3,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+    },
+    action: {
+      borderRadius: 18,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 4,
+    },
+    wide: { width: '100%' },
+    stats: { paddingVertical: 4, gap: 4 },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+    track: { height: 6, backgroundColor: p.mintBorder, borderRadius: 3 },
+    chip: {
+      flex: 1,
+      flexDirection: 'row',
+      gap: 4,
+      paddingVertical: 5,
+      borderRadius: 14,
+      backgroundColor: p.cream,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    banner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      position: 'absolute',
+      alignSelf: 'center',
+      top: 12,
+      padding: 8,
+      borderRadius: 22,
+      backgroundColor: p.cream,
+    },
+    levelMedal: {
+      alignSelf: 'center',
+      alignItems: 'center',
+      justifyContent: 'center',
+      width: 76,
+      height: 76,
+      borderRadius: 40,
+      marginTop: -58,
+      backgroundColor: '#ffae13',
+      borderWidth: 4,
+      borderColor: 'white',
+    },
+    levelProgress: {
+      alignSelf: 'stretch',
+      gap: 8,
+      backgroundColor: p.mint,
+      borderRadius: 12,
+      padding: 12,
+    },
+    levelLine: { height: 8, borderRadius: 5, backgroundColor: p.vibrant },
+    celebration: {
+      backgroundColor: p.surface,
+      borderRadius: 22,
+      borderWidth: 2,
+      borderColor: p.celebrationBorder,
+      alignItems: 'center',
+      gap: 18,
+      padding: 18,
+      marginTop: -40,
+    },
+    gift: {
+      flex: 1,
+      alignItems: 'center',
+      padding: 10,
+      gap: 4,
+      borderRadius: 12,
+      backgroundColor: p.cream,
+    },
+    continue: {
+      flexDirection: 'row',
+      justifyContent: 'center',
+      gap: 8,
+      backgroundColor: p.vibrant,
+      alignItems: 'center',
+      padding: 12,
+      borderRadius: 12,
+      alignSelf: 'stretch',
+    },
+  }),
+);

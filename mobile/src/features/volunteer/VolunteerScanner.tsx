@@ -1,3 +1,4 @@
+import { useTheme } from '@/ui/ThemeProvider';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/ui';
@@ -8,6 +9,7 @@ export function VolunteerScanner({ pickup, onCancel, onRead }: {
   onCancel: () => void;
   onRead: (valid: boolean) => void;
 }) {
+  const { colors } = useTheme();
   const [torch, setTorch] = useState(false);
   const offset = useRef(new Animated.Value(0)).current;
 
@@ -37,8 +39,8 @@ export function VolunteerScanner({ pickup, onCancel, onRead }: {
   return (
     <View style={styles.section}>
       <View style={styles.instructions}>
-        <Text style={styles.eyebrow}>{pickup ? 'PICKUP VERIFICATION' : 'DELIVERY VERIFICATION'}</Text>
-        <Text style={styles.scanCopy}>
+        <Text style={[styles.eyebrow, { color: colors.primaryText }]}>{pickup ? 'PICKUP VERIFICATION' : 'DELIVERY VERIFICATION'}</Text>
+        <Text style={[styles.scanCopy, { color: colors.tealInk }]}>
           {pickup ? "Scan the donor's QR code to verify food collection." : "Scan the recipient's QR code to confirm handover."}
         </Text>
       </View>
@@ -69,10 +71,10 @@ export function VolunteerScanner({ pickup, onCancel, onRead }: {
           <Text style={[styles.whiteText, styles.torchState]}>{torch ? 'On' : 'Off'}</Text>
         </Pressable>
       </View>
-      <Text style={styles.hint}>Position the QR code inside the frame.</Text>
+      <Text style={[styles.hint, { color: colors.mutedOlive }]}>Position the QR code inside the frame.</Text>
       <Button variant="outlined" onPress={onCancel}>Cancel</Button>
       <View style={styles.demo}>
-        <Text style={styles.hint}>Prototype scan controls</Text>
+        <Text style={[styles.hint, { color: colors.mutedOlive }]}>Prototype scan controls</Text>
         <Button variant="outlined" onPress={() => onRead(true)}>Simulate valid QR</Button>
         <Button variant="outlined" onPress={() => onRead(false)}>Simulate invalid QR</Button>
       </View>

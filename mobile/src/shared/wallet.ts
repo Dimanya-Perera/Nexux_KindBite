@@ -118,14 +118,13 @@ function gainPetExperience(w: Wallet): Wallet {
 
 export const careForPet = () => update(gainPetExperience);
 
-export const feedPet = (id: string, price: number) =>
+export const feedPet = (id: string) =>
   update((w) => {
-    const owned = w.owned.includes(id);
-    if (!owned && price > w.coins) throw Error('Not enough Kindness Coins.');
+    if (!w.owned.includes(id))
+      throw Error('Buy this food in Shop before feeding Milo.');
     return gainPetExperience({
       ...w,
-      coins: owned ? w.coins : w.coins - price,
-      owned: owned ? w.owned.filter((item) => item !== id) : w.owned,
+      owned: w.owned.filter((item) => item !== id),
     });
   });
 

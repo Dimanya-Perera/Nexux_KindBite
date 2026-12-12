@@ -1,3 +1,4 @@
+import { useTheme } from '@/ui/ThemeProvider';
 import { useRouter } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { fontKey, palette } from '@/ui/theme';
@@ -13,16 +14,17 @@ export function ProfileFooter({ activeTab = '/home', onHomePress }: {
   onHomePress: () => void;
 }) {
   const router = useRouter();
+  const { isDark, colors } = useTheme();
   return (
-    <View accessibilityRole="tablist" style={styles.bar}>
+    <View accessibilityRole="tablist" style={[styles.bar, isDark && { backgroundColor: colors.navSurface, borderColor: colors.chromeBorder }]}>
       {tabs.map(({ label, href, icon, size }) => {
         const active = href === activeTab;
         return (
           <Pressable key={href} accessibilityRole="tab" accessibilityLabel={label}
             accessibilityState={{ selected: active }} onPress={href === '/home' ? onHomePress : () => router.navigate(href)}
             style={[styles.tab, active && styles.activeTab]}>
-            <Image source={icon} style={{ width: size, height: size, tintColor: active ? palette.white : palette.neutralGray }} resizeMode="contain" />
-            <Text style={[styles.label, active && styles.activeLabel]}>{label}</Text>
+            <Image source={icon} style={{ width: size, height: size, tintColor: active ? palette.white : colors.captionSlate }} resizeMode="contain" />
+            <Text style={[styles.label, { color: colors.captionSlate }, active && styles.activeLabel]}>{label}</Text>
           </Pressable>
         );
       })}

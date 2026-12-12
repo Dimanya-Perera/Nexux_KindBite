@@ -1,3 +1,4 @@
+import { ProfileAvatar } from '@/features/profile/ProfileAvatar';
 import { enterRolePreview } from '@/shared/recipientSession';
 import { ThemeSwitch } from '@/ui/ThemeSwitch';
 import { BackButton } from '@/ui/BackButton';
@@ -26,6 +27,7 @@ export function AppShell() {
   const { pet } = useGlobalSearchParams<{ pet?: string }>();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  const isProfile = pathname === '/profile';
   const isPet = pathname === '/pet' || pathname === '/pet/shop';
   const isCompletion = pathname === '/completion';
   const isRecipient = pathname === '/recipient' || pathname.startsWith('/recipient/');
@@ -78,8 +80,8 @@ export function AppShell() {
                 <AppText role="subheading" tone="brand">Pet</AppText>
               </View>
             ) : (
-              <Pressable accessibilityRole="button" accessibilityLabel="KindBite Home" onPress={openHome} style={styles.action}>
-                <AppText role="subheading" tone="brand">KindBite</AppText>
+              <Pressable accessibilityRole="button" accessibilityLabel="KindBite Home" onPress={openHome} style={styles.brand}>
+                <AppText numberOfLines={1} role="subheading" tone="brand">KindBite</AppText>
               </Pressable>
             )}
             <View style={styles.headerActions}>
@@ -87,7 +89,7 @@ export function AppShell() {
               <View accessible accessibilityRole="image" accessibilityLabel="Notifications" style={styles.bellSlot}>
                 <Image source={require('./bell.png')} style={[styles.bell, isDark && { tintColor: colors.tealInk }]} />
               </View>
-              <HeaderAction label="Profile" onPress={() => router.navigate('/profile')} />
+              {!isProfile && <ProfileAvatar onPress={() => router.navigate('/profile')} />}
             </View>
           </View>
         )}
@@ -134,28 +136,20 @@ export function AppShell() {
   );
 }
 
-function HeaderAction({ label, onPress }: { label: string; onPress: () => void }) {
-  const styles = useStyles();
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.action}>
-      <AppText role="secondaryBody" tone="brand">{label}</AppText>
-    </Pressable>
-  );
-}
-
 const useStyles = themedStyles(palette => StyleSheet.create({
   frame: { flex: 1, backgroundColor: palette.surface },
   content: { flex: 1 },
   header: { backgroundColor: palette.surface, borderBottomWidth: 1, borderColor: palette.chromeBorder },
   headerRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: layout.screenSideMargin, gap: layout.spacing[1],
+    paddingHorizontal: 12, gap: 6, minHeight: 52,
   },
   action: {
     alignItems: 'center', justifyContent: 'center',
     minWidth: layout.minimumTouchTarget, minHeight: layout.minimumTouchTarget,
   },
-  headerActions: { flexDirection: 'row', alignItems: 'center' },
+  brand: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', minHeight: 44 },
+  headerActions: { flexShrink: 0, flexDirection: 'row', alignItems: 'center' },
   bellSlot: { width: 32, alignItems: 'center' },
   bell: { width: 22, height: 22, resizeMode: 'contain' },
   menuIcon: { width: 20, height: 20 },

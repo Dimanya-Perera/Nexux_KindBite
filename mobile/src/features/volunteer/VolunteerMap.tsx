@@ -1,3 +1,4 @@
+import { useTheme } from '@/ui/ThemeProvider';
 import { useMission } from './missions';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
@@ -21,6 +22,7 @@ type Layer = readonly [x: number, y: number, width: number, height: number];
 
 export function VolunteerMap({ compact = false }: { compact?: boolean }) {
   const mission = useMission();
+  const { colors, isDark } = useTheme();
   const [scale, setScale] = useState(1);
   const [zoom, setZoom] = useState(1);
   const art = compact ? compactMap : deliveryMap;
@@ -29,16 +31,16 @@ export function VolunteerMap({ compact = false }: { compact?: boolean }) {
     position: 'absolute' as const,
     left: x * scale, top: y * scale, width: width * scale, height: height * scale,
   });
-  const layer = (image: ImageSourcePropType, box: Layer) => (
-    <Image source={image} resizeMode="stretch" style={place(box)} />
+  const layer = (image: ImageSourcePropType, box: Layer, dim = false) => (
+    <Image source={image} resizeMode="stretch" style={[place(box), dim && isDark && { opacity: 0.52 }]} />
   );
   return (
     <View
-      style={[styles.map, { aspectRatio: 408 / height }]}
+      style={[styles.map, { aspectRatio: 408 / height }, isDark && { backgroundColor: colors.surface, borderColor: colors.cardBorder }]}
       onLayout={({ nativeEvent: { layout } }) => setScale(layout.width / 408)}
     >
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, { transform: [{ scale: zoom }] }]}>
-        {layer(art.roads, compact ? [-26, -177, 462.5, 553.5] : [-26, -27, 462.5, 579.5])}
+        {layer(art.roads, compact ? [-26, -177, 462.5, 553.5] : [-26, -27, 462.5, 579.5], true)}
         {layer(art.route, [0, 0, compact ? 400 : 408, height])}
         {layer(art.pickup, compact ? [74.4, 24.1, 40.1, 46.1] : [79.4, 169.5, 57.3, 65.8])}
         <View style={[styles.housePin, place(compact ? [285, 53, 35.4, 35.4] : [294, 356, 52, 52])]}>
