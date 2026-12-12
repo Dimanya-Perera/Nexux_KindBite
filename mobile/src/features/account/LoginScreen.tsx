@@ -439,7 +439,7 @@ export function LoginScreen() {
             accessibilityRole="link"
             accessibilityLabel="Forgot password"
             hitSlop={{ top: 13, bottom: 13, left: 8, right: 8 }}
-            onPress={() => {}}
+            onPress={() => router.push('/forgot-password')}
             {...focusProps('forgot')}
             style={({ pressed }) => [
               Platform.OS === 'web' && styles.webTarget,
