@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fontKey, palette } from '@/ui/theme';
+import { clearRegistrationDraft } from './registrationDraft';
 
 // Design units from the 440 x 956 account chooser frames (05A Google, 05B Apple).
 const DESIGN = {
@@ -142,6 +143,7 @@ export function SocialSignInScreen() {
 
   const continueToApp = () => {
     if (selected === null) return;
+    clearRegistrationDraft();
     router.replace('/home');
   };
 
