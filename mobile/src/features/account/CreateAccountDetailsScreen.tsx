@@ -180,6 +180,11 @@ export function CreateAccountDetailsScreen() {
       password,
     });
     setDraftSaved(true);
+    if (role === 'volunteer') {
+      router.push('/account/volunteer-details');
+    } else {
+      router.push('/email-auth');
+    }
   };
 
   const openProvider = (provider: 'google' | 'apple') => {
