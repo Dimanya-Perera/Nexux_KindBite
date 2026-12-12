@@ -193,7 +193,7 @@ export function DonorFoodSafetyScreen() {
     if (!canComplete) return;
     saveDonorFoodSafetyDraft(foodSafety);
     clearRegistrationDraft();
-    router.replace({ pathname: '/home/[role]', params: { role: 'donor' } });
+    router.dismissTo({ pathname: '/home/[role]', params: { role: 'donor' } });
   };
 
   const focusRing = (key: string) =>
@@ -342,7 +342,6 @@ export function DonorFoodSafetyScreen() {
                 borderColor: focused === 'upload' ? colors.brand : '#9DBCAA',
                 backgroundColor: '#F7FAF7',
               },
-              focusRing('upload'),
               pressed && styles.pressed,
             ]}
           >
@@ -432,7 +431,6 @@ export function DonorFoodSafetyScreen() {
                 borderColor:
                   focused === 'instructions' ? colors.brand : colors.border,
               },
-              focusRing('instructions'),
             ]}
             textAlignVertical="top"
             value={foodSafety.pickupInstructions}

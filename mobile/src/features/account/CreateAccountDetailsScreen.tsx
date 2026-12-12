@@ -186,20 +186,12 @@ export function CreateAccountDetailsScreen() {
           }
         : {}),
     });
-    if (role === 'donor') {
-      router.push('/account/donor-profile');
-      return;
-    }
     setDraftSaved(true);
-    if (role === 'volunteer') {
-      router.push('/account/volunteer-details');
-    } else {
-      router.push('/email-auth');
-    }
+    router.push('/email-auth');
   };
 
   const openProvider = (provider: 'google' | 'apple') => {
-    router.push({ pathname: '/sign-in', params: { provider } });
+    router.push({ pathname: '/sign-in', params: { provider, intent: 'registration' } });
   };
 
   const openLogin = () => {
@@ -240,7 +232,6 @@ export function CreateAccountDetailsScreen() {
       paddingHorizontal: DESIGN.inputPadding * scale,
       borderColor: active ? colors.brand : colors.border,
     },
-    active && Platform.OS === 'web' ? authWeb.focusRing : undefined,
   ];
 
   const inputStyle = [
@@ -371,6 +362,7 @@ export function CreateAccountDetailsScreen() {
             placeholder="e.g., Selvam Rajan or Colombo 7 Café"
             placeholderTextColor={colors.muted}
             returnKeyType="next"
+            underlineColorAndroid="transparent"
             style={inputStyle}
             value={fullName}
             {...focusProps('fullName')}
@@ -462,6 +454,7 @@ export function CreateAccountDetailsScreen() {
                 placeholder="77 123 4567"
                 placeholderTextColor={colors.muted}
                 returnKeyType="next"
+                underlineColorAndroid="transparent"
                 ref={mobileInput}
                 style={inputStyle}
                 textContentType="telephoneNumber"
@@ -489,6 +482,7 @@ export function CreateAccountDetailsScreen() {
             placeholder="••••••••"
             placeholderTextColor={colors.muted}
             returnKeyType="next"
+            underlineColorAndroid="transparent"
             ref={passwordInput}
             secureTextEntry={!showPassword}
             style={[inputStyle, { paddingRight: DESIGN.showWidth * scale }]}
@@ -546,6 +540,7 @@ export function CreateAccountDetailsScreen() {
             placeholderTextColor={colors.muted}
             returnKeyType="done"
             onSubmitEditing={() => Keyboard.dismiss()}
+            underlineColorAndroid="transparent"
             ref={confirmInput}
             secureTextEntry={!showConfirmPassword}
             style={[inputStyle, { paddingRight: DESIGN.showWidth * scale }]}
@@ -661,9 +656,9 @@ export function CreateAccountDetailsScreen() {
               marginTop: DESIGN.socialTop * scale,
               height: DESIGN.socialHeight * scale,
               borderRadius: DESIGN.socialRadius * scale,
+              borderColor: focused === 'google' ? colors.brand : colors.border,
             },
             Platform.OS === 'web' && styles.webTarget,
-            focusRing('google'),
             pressed && styles.pressed,
           ]}
         >

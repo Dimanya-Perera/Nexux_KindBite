@@ -18,6 +18,7 @@ import { AuthBackButton, authWeb, useAuthScale } from './AuthFlow';
 import {
   getRegistrationDraft,
   getVolunteerRegistrationDraft,
+  clearRegistrationDraft,
   saveVolunteerRegistrationDraft,
   type PreferredShift,
   type VehicleType,
@@ -90,7 +91,7 @@ export function VolunteerDetailsScreen() {
 
   const goBack = () => {
     if (router.canGoBack()) router.back();
-    else router.replace({ pathname: '/account/details', params: { role: 'volunteer' } });
+    else router.replace('/email-auth');
   };
 
   const continueToSafety = () => {
@@ -180,11 +181,13 @@ export function VolunteerDetailsScreen() {
                   {
                     width: 102 * scale,
                     height: 112 * scale,
-                    borderColor: selected ? colors.brand : colors.border,
+                    borderColor:
+                      selected || focused === option.id
+                        ? colors.brand
+                        : colors.border,
                     backgroundColor: selected ? '#F6FAF6' : colors.field,
                   },
                   Platform.OS === 'web' && authWeb.target,
-                  Platform.OS === 'web' && focused === option.id && authWeb.focusRing,
                   pressed && styles.pressed,
                 ]}
               >
@@ -329,6 +332,7 @@ export function VolunteerDetailsScreen() {
               placeholderTextColor={colors.muted}
               value={customStart}
               onChangeText={setCustomStart}
+              underlineColorAndroid="transparent"
               style={styles.timeInput}
               {...focusProps('customStart')}
             />
@@ -338,6 +342,7 @@ export function VolunteerDetailsScreen() {
               placeholderTextColor={colors.muted}
               value={customEnd}
               onChangeText={setCustomEnd}
+              underlineColorAndroid="transparent"
               style={styles.timeInput}
               {...focusProps('customEnd')}
             />
@@ -433,6 +438,7 @@ export function VolunteerSafetyScreen() {
   const complete = () => {
     if (!canComplete) return;
     persist();
+    clearRegistrationDraft();
     router.dismissTo({ pathname: '/home/[role]', params: { role: 'volunteer' } });
   };
 
@@ -518,6 +524,7 @@ export function VolunteerSafetyScreen() {
           value={nic}
           onChangeText={setNic}
           onSubmitEditing={() => emergencyInput.current?.focus()}
+          underlineColorAndroid="transparent"
           placeholder="e.g., 19951234567 or 951234567V"
           placeholderTextColor={colors.muted}
           autoCapitalize="characters"
@@ -542,8 +549,11 @@ export function VolunteerSafetyScreen() {
                 onBlur={() => setFocused(current => (current === `license-${side}` ? null : current))}
                 style={({ pressed }) => [
                   styles.uploadCard,
-                  { marginTop: 8 * scale },
-                  Platform.OS === 'web' && focused === `license-${side}` && authWeb.focusRing,
+                  {
+                    marginTop: 8 * scale,
+                    borderColor:
+                      focused === `license-${side}` ? colors.brand : '#AAB6AC',
+                  },
                   pressed && styles.pressed,
                 ]}
               >
@@ -578,6 +588,7 @@ export function VolunteerSafetyScreen() {
             placeholder="Emergency Contact Mobile (e.g., 77 12...)"
             placeholderTextColor={colors.muted}
             keyboardType="phone-pad"
+            underlineColorAndroid="transparent"
             style={styles.emergencyInput}
           />
         </View>

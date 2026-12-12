@@ -218,10 +218,11 @@ export function SetPasswordScreen() {
               borderRadius: DESIGN.inputRadius * scale,
               paddingLeft: DESIGN.inputPadding * scale,
               paddingRight: DESIGN.actionRightPadding * scale,
+              borderColor:
+                focused === 'password' || focused === 'show-password'
+                  ? authColors.brand
+                  : authColors.fieldBorder,
             },
-            (focused === 'password' || focused === 'show-password') && Platform.OS === 'web'
-              ? authWeb.focusRing
-              : undefined,
           ]}
         >
           <TextInput
@@ -237,6 +238,7 @@ export function SetPasswordScreen() {
             autoComplete="new-password"
             textContentType="newPassword"
             returnKeyType="next"
+            underlineColorAndroid="transparent"
             {...focusProps('password')}
             style={[
               styles.input,
@@ -337,10 +339,11 @@ export function SetPasswordScreen() {
               borderRadius: DESIGN.inputRadius * scale,
               paddingLeft: DESIGN.inputPadding * scale,
               paddingRight: DESIGN.actionRightPadding * scale,
+              borderColor:
+                focused === 'confirm' || focused === 'show-confirm'
+                  ? authColors.brand
+                  : authColors.fieldBorder,
             },
-            (focused === 'confirm' || focused === 'show-confirm') && Platform.OS === 'web'
-              ? authWeb.focusRing
-              : undefined,
           ]}
         >
           <TextInput
@@ -357,6 +360,7 @@ export function SetPasswordScreen() {
             textContentType="newPassword"
             returnKeyType="done"
             onSubmitEditing={save}
+            underlineColorAndroid="transparent"
             {...focusProps('confirm')}
             style={[
               styles.input,

@@ -93,7 +93,9 @@ export function EmailAuthScreen() {
 
   const goBack = () => {
     if (router.canGoBack()) router.back();
-    else router.replace('/account');
+    else if (registration) {
+      router.replace({ pathname: '/account/details', params: { role: registration.role } });
+    } else router.replace('/account');
   };
 
   const focusBox = (index: number) => {
@@ -121,6 +123,7 @@ export function EmailAuthScreen() {
       const spread = cleaned.slice(0, CODE_LENGTH - index).split('');
       setDigits(current => {
         const next = [...current];
+        next.fill('', index);
         spread.forEach((digit, offset) => {
           next[index + offset] = digit;
         });
@@ -148,8 +151,12 @@ export function EmailAuthScreen() {
       return;
     }
 
-    if (registration?.role === 'recipient') {
-      router.replace('/account/recipient-details');
+    if (registration?.role === 'donor') {
+      router.push('/account/donor-profile');
+    } else if (registration?.role === 'volunteer') {
+      router.push('/account/volunteer-details');
+    } else if (registration?.role === 'recipient') {
+      router.push('/account/recipient-details');
     } else {
       router.replace('/home');
     }
@@ -157,7 +164,9 @@ export function EmailAuthScreen() {
 
   const changeEmail = () => {
     if (router.canGoBack()) router.back();
-    else router.replace('/account');
+    else if (registration) {
+      router.replace({ pathname: '/account/details', params: { role: registration.role } });
+    } else router.replace('/account');
   };
 
   const resend = () => {
@@ -241,7 +250,9 @@ export function EmailAuthScreen() {
                 accessibilityLabel={`Digit ${index + 1} of ${CODE_LENGTH}`}
                 accessibilityValue={digit ? { text: digit } : undefined}
                 accessibilityHint={error ? 'The entered code is not valid' : undefined}
+                autoFocus={index === 0 && Platform.OS !== 'web'}
                 maxFontSizeMultiplier={1.3}
+                selectTextOnFocus
                 value={digit}
                 onChangeText={value => changeDigit(index, value)}
                 onKeyPress={event => keyPress(index, event.nativeEvent.key)}
@@ -252,6 +263,7 @@ export function EmailAuthScreen() {
                 textContentType={index === 0 ? 'oneTimeCode' : 'none'}
                 returnKeyType="done"
                 onSubmitEditing={verify}
+                underlineColorAndroid="transparent"
                 style={[
                   styles.codeBox,
                   {
