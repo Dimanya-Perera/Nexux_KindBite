@@ -9,6 +9,8 @@ export interface RegistrationDraft {
   password: string;
   donorProfile?: DonorProfileDraft;
   donorFoodSafety?: DonorFoodSafetyDraft;
+  recipientDetails?: RecipientDetailsDraft;
+  recipientLocation?: RecipientLocationDraft;
 }
 
 export type DonorCategory =
@@ -44,6 +46,46 @@ export interface DonorFoodSafetyDraft {
   pickupInstructions: string;
   confirmsSafeFood: boolean;
   confirmsAllergens: boolean;
+}
+
+export type RecipientType =
+  | 'Individual / Family'
+  | 'Community Shelter / NGO'
+  | 'Animal Shelter / Feeder'
+  | 'Senior / Care Facility';
+
+export type RecipientSupport =
+  | 'Cooked Meals'
+  | 'Fresh Groceries'
+  | 'Pet Food & Supplies'
+  | 'Baby Essentials'
+  | 'Pantry / Dry Goods';
+
+export type DietaryPreference = 'No Restrictions' | 'Vegetarian' | 'Halal' | 'Gluten-Free';
+
+export type HouseholdSize = '1 - 2 people' | '3 - 5 people' | '6+ people' | 'Custom';
+
+export interface RecipientDetailsDraft {
+  recipientType: RecipientType;
+  supportTypes: RecipientSupport[];
+  dietaryPreferences: DietaryPreference[];
+  householdSize: HouseholdSize;
+  customHouseholdSize: string;
+  canPickUp: boolean;
+  requestDelivery: boolean;
+}
+
+export interface RecipientLocationDraft {
+  address: string;
+  priorityNeedCategory: string;
+  supportDocument: {
+    name: string;
+    mimeType: string;
+    uri: string;
+  } | null;
+  specialNotes: string;
+  confirmsPersonalUse: boolean;
+  confirmsVolunteerAvailability: boolean;
 }
 
 export type VehicleType = 'motorbike' | 'bicycle' | 'car' | 'van';
@@ -98,6 +140,20 @@ export function saveDonorFoodSafetyDraft(foodSafety: DonorFoodSafetyDraft) {
     throw new Error('Donor registration details are unavailable.');
   }
   registrationDraft = { ...registrationDraft, donorFoodSafety: foodSafety };
+}
+
+export function saveRecipientDetailsDraft(details: RecipientDetailsDraft) {
+  if (registrationDraft?.role !== 'recipient') {
+    throw new Error('Recipient registration details are unavailable.');
+  }
+  registrationDraft = { ...registrationDraft, recipientDetails: details };
+}
+
+export function saveRecipientLocationDraft(location: RecipientLocationDraft) {
+  if (registrationDraft?.role !== 'recipient') {
+    throw new Error('Recipient registration details are unavailable.');
+  }
+  registrationDraft = { ...registrationDraft, recipientLocation: location };
 }
 
 export function getRegistrationDraft() {
