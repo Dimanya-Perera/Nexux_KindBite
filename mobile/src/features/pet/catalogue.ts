@@ -24,7 +24,7 @@ export const categoryLayers: Record<ShopTab, Layer[]> = {
     { name: 'Plants category', img: 'foodPlantsCategory', x: 300, y: 78.17, w: 74, h: 58.759 },
   ],
   dress: [
-    { name: 'Treats category', img: 'dressTreatsCategory', x: 127, y: 73, w: 74, h: 56 },
+    { name: 'Treats category', img: 'decorateTreatsCategory', x: 127, y: 73, w: 74, h: 56 },
     { name: 'Accessories category', img: 'dressAccessoriesCategory', x: 211, y: 73, w: 74, h: 56 },
     { name: 'Plants category', img: 'foodPlantsCategory', x: 295, y: 73, w: 74, h: 56 },
   ],

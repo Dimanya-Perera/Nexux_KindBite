@@ -8,6 +8,7 @@ type Wallet = {
   xp: number;
   celebrating: boolean;
   rewardedOrders?: string[];
+  equipped?: Partial<Record<'dress' | 'decorate', string>>;
 };
 const storageKey = 'kindbite.wallet.v1';
 let wallet: Wallet = {
@@ -100,20 +101,39 @@ export const purchase = (id: string, price: number) =>
     if (price > w.coins) throw Error('Not enough Kindness Coins.');
     return { ...w, coins: w.coins - price, owned: [...w.owned, id] };
   });
-export const careForPet = () =>
+function gainPetExperience(w: Wallet): Wallet {
+  if (w.celebrating) return w;
+  const xp = w.xp + 35;
+  const threshold = w.level === 5 ? 500 : 1000;
+  return xp < threshold
+    ? { ...w, xp }
+    : {
+        ...w,
+        level: w.level + 1,
+        xp: xp - threshold,
+        celebrating: true,
+        coins: w.coins + 50,
+      };
+}
+
+export const careForPet = () => update(gainPetExperience);
+
+export const feedPet = (id: string) =>
   update((w) => {
-    if (w.celebrating) return w;
-    const xp = w.xp + 35,
-      threshold = w.level === 5 ? 500 : 1000;
-    return xp < threshold
-      ? { ...w, xp }
-      : {
-          ...w,
-          level: w.level + 1,
-          xp: xp - threshold,
-          celebrating: true,
-          coins: w.coins + 50,
-        };
+    if (!w.owned.includes(id))
+      throw Error('Buy this food in Shop before feeding Milo.');
+    return gainPetExperience({
+      ...w,
+      owned: w.owned.filter((item) => item !== id),
+    });
   });
+
+export const equipPetItem = (category: 'dress' | 'decorate', id: string) =>
+  update((w) => {
+    if (!w.owned.includes(id)) throw Error('Buy this item before using it.');
+    if (w.equipped?.[category] === id) return w;
+    return { ...w, equipped: { ...w.equipped, [category]: id } };
+  });
+
 export const finishCelebration = () =>
   update((w) => ({ ...w, celebrating: false }));

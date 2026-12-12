@@ -1,3 +1,4 @@
+import { ProfileAvatar } from '@/features/profile/ProfileAvatar';
 import { BackButton } from '@/ui/BackButton';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MissionContext, missions, missionRunKey, useMission } from './missions';
@@ -164,15 +165,13 @@ function MissionRun() {
                 <Image source={require('../home/assets/logo.png')} resizeMode="stretch" style={styles.logoImage} />
               </View>
             </Pressable>
-            <Label size={22} weight={700} tone="title" accessibilityRole="header">
+            <Label size={18} weight={700} tone="title" accessibilityRole="header" style={styles.headerTitle}>
               {screen === 'mission' ? 'Mission details' : screen === 'map' ? 'Delivery map' : 'Scan QR Code'}
             </Label>
           </View>
           <View style={styles.headerActions}>
             <Glyph source={require('./assets/1-NotificationBell.png')} size={32} />
-            <Pressable accessibilityRole="button" accessibilityLabel="Profile" onPress={() => router.push('/profile')} style={styles.profile}>
-              <Image source={require('../home/assets/profile-avatar.png')} style={styles.avatar} />
-            </Pressable>
+            <ProfileAvatar onPress={() => router.push('/profile')} />
           </View>
         </View>
       )}
@@ -232,6 +231,7 @@ function MissionRun() {
 }
 
 function Mission({ onClaim }: { onClaim: () => void }) {
+  const { colors } = useTheme();
   const mission = useMission();
   return (
     <>
@@ -262,7 +262,7 @@ function Mission({ onClaim }: { onClaim: () => void }) {
           </View>
         </View>
       </Panel>
-      <View style={styles.deadline}>
+      <View style={[styles.deadline, { backgroundColor: colors.cream }]}>
         <View style={styles.row}>
           <Glyph source={clockIcon} />
           <View>
@@ -403,13 +403,12 @@ const styles = StyleSheet.create({
   deliveryStatus: { paddingHorizontal: 12, paddingVertical: 9, gap: 5 },
   deliveryDonation: { padding: 12 },
   header: { minHeight: 64, borderBottomWidth: 1, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'space-between', flexDirection: 'row', gap: 6 },
-  headerBrand: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flex: 1, gap: 4 },
+  headerBrand: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flex: 1, minWidth: 0, gap: 4 },
   headerLogo: { alignItems: 'center', justifyContent: 'center', width: 32, minHeight: 44 },
   logoClip: { width: 24, height: 24, overflow: 'hidden' },
   logoImage: { position: 'absolute', width: '206.44%', height: '214.2%', left: '-54.13%', top: '-56.26%' },
+  headerTitle: { flexShrink: 1 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  avatar: { width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: '#d0d0d1' },
-  profile: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },

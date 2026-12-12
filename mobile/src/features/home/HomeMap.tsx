@@ -1,3 +1,4 @@
+import { useTheme } from '@/ui/ThemeProvider';
 import { BackButton } from '@/ui/BackButton';
 import { missions, type Mission } from '../volunteer/missions';
 import { useState } from 'react';
@@ -62,6 +63,7 @@ const designs = {
 export type HomeMapVariant = keyof typeof designs;
 
 function MapArtwork({ variant, expanded = false, onMission }: { variant: HomeMapVariant; expanded?: boolean; onMission?: (mission: Mission) => void }) {
+  const { isDark, colors } = useTheme();
   const design: MapDesign = designs[variant];
   const [size, setSize] = useState({ width: 0, height: 0 });
   const scale = size.width / 408;
@@ -73,7 +75,7 @@ function MapArtwork({ variant, expanded = false, onMission }: { variant: HomeMap
 
   return (
     <View
-      style={[styles.canvas, expanded ? styles.expanded : { aspectRatio: 408 / design.height }]}
+      style={[styles.canvas, isDark && { backgroundColor: colors.surface, borderColor: colors.cardBorder }, expanded ? styles.expanded : { aspectRatio: 408 / design.height }]}
       onLayout={({ nativeEvent: { layout: { width, height } } }) => setSize({ width, height })}
       accessible={expanded && !onMission}
       accessibilityRole={expanded && !onMission ? 'image' : undefined}
@@ -84,7 +86,7 @@ function MapArtwork({ variant, expanded = false, onMission }: { variant: HomeMap
           <Image
             source={design.streets}
             resizeMode={expanded ? 'cover' : 'stretch'}
-            style={[styles.layer, expanded ? StyleSheet.absoluteFill : {
+            style={[styles.layer, isDark && { opacity: 0.52 }, expanded ? StyleSheet.absoluteFill : {
               left: -26 * scale, top: design.streetsTop * scale, width: 462.53 * scale, height: 553.50 * scale,
             }]}
           />
@@ -130,10 +132,11 @@ export function HomeMapPreview({ variant, onOpen }: { variant: HomeMapVariant; o
 }
 
 export function ExpandedHomeMap({ variant, onClose, onMission }: { variant: HomeMapVariant; onClose: () => void; onMission?: (mission: Mission) => void }) {
+  const { colors } = useTheme();
   return (
     <Modal visible animationType="none" presentationStyle="fullScreen" onRequestClose={onClose}>
-      <SafeAreaView style={styles.fullScreen} accessibilityViewIsModal>
-        <View style={styles.toolbar}>
+      <SafeAreaView style={[styles.fullScreen, { backgroundColor: colors.surface }]} accessibilityViewIsModal>
+        <View style={[styles.toolbar, { backgroundColor: colors.surface }]}>
           <BackButton onPress={onClose} />
         </View>
         <MapArtwork variant={variant} expanded onMission={onMission} />

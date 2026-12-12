@@ -1,3 +1,4 @@
+import { themedStyles, useTheme } from '@/ui/ThemeProvider';
 import { previewNames, profileStorageKey } from '@/shared/previewIdentity';
 import { useRecipientSession } from '@/shared/recipientSession';
 import { roleLabels, type Role } from '@/shared/roles';
@@ -91,10 +92,25 @@ function Label({
   color?: string;
   style?: TextStyle;
 }) {
+  const { colors } = useTheme();
+  const foreground =
+    color === p.tealInk
+      ? colors.tealInk
+      : color === p.forest
+        ? colors.primaryText
+        : color === p.mutedOlive
+          ? colors.mutedOlive
+          : color === p.danger
+            ? colors.danger
+            : color;
   return (
     <Text
       style={[
-        { fontFamily: fontKey('Playpen Sans', weight), fontSize: size, color },
+        {
+          fontFamily: fontKey('Playpen Sans', weight),
+          fontSize: size,
+          color: foreground,
+        },
         style,
       ]}
     >
@@ -212,6 +228,7 @@ function PrivacyControl({
   onConfirm: () => void;
   onMakePublic: () => void;
 }) {
+  const s = useStyles();
   const fill = useRef(new Animated.Value(0)).current;
   const holding = useRef(false);
   const action = useRef({ enabled, onConfirm });
@@ -329,6 +346,8 @@ export function ProfileScreen() {
   return <RoleProfile key={role} role={role} />;
 }
 function RoleProfile({ role }: { role: Role }) {
+  const s = useStyles();
+  const { colors } = useTheme();
   const key = profileStorageKey(role);
   const defaultName = previewNames[role];
   const balance = useWallet();
@@ -468,7 +487,7 @@ function RoleProfile({ role }: { role: Role }) {
     <View
       ref={root}
       collapsable={false}
-      style={{ flex: 1, backgroundColor: 'white' }}
+      style={{ flex: 1, backgroundColor: colors.surface }}
     >
       <ScrollView
         ref={scroll}
@@ -762,150 +781,157 @@ function RoleProfile({ role }: { role: Role }) {
     </View>
   );
 }
-const s = StyleSheet.create({
-  content: { padding: 20, gap: 24 },
-  card: {
-    backgroundColor: p.cream,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: '#ccd4ba',
-    padding: 16,
-    gap: 10,
-  },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  inline: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  between: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 6,
-  },
-  photo: {
-    width: 109,
-    height: 109,
-    borderRadius: 40,
-    borderColor: p.olive,
-    borderWidth: 2,
-  },
-  camera: {
-    position: 'absolute',
-    right: 2,
-    bottom: 0,
-    width: 30,
-    height: 30,
-    borderRadius: 16,
-    backgroundColor: p.forest,
-    borderWidth: 2,
-    borderColor: p.cream,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  edit: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-  },
-  track: { height: 8, borderRadius: 8, backgroundColor: '#d2dabb' },
-  fill: { width: '72%', height: 8, borderRadius: 8, backgroundColor: p.olive },
-  wallet: {
-    backgroundColor: '#e3e6cd',
-    borderRadius: 16,
-    padding: 10,
-    minWidth: 132,
-  },
-  stat: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: p.cardBorder,
-    borderRadius: 16,
-    padding: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 6,
-  },
-  badge: { flex: 1, alignItems: 'center', paddingVertical: 10 },
-  reward: {
-    backgroundColor: p.mint,
-    borderRadius: 14,
-    padding: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  button: {
-    backgroundColor: p.vibrant,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    minHeight: 40,
-    justifyContent: 'center',
-  },
-  history: {
-    marginTop: 10,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: p.cardBorder,
-    overflow: 'hidden',
-  },
-  entry: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    padding: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: p.cardBorder,
-  },
-  privacy: { alignItems: 'center', gap: 8 },
-  visibility: {
-    alignSelf: 'flex-start',
-    borderRadius: 10,
-    backgroundColor: p.mint,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  privateVisibility: { backgroundColor: p.petLeaf },
-  makePublic: {
-    minHeight: 44,
-    paddingHorizontal: 14,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: p.forest,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  circle: {
-    width: 56,
-    height: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 28,
-    borderWidth: 1.5,
-    borderColor: p.vibrant,
-    backgroundColor: p.mint,
-    overflow: 'hidden',
-  },
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  dialog: {
-    backgroundColor: 'white',
-    borderRadius: 20,
-    padding: 24,
-    gap: 12,
-    alignItems: 'center',
-    width: '90%',
-    maxWidth: 360,
-  },
-  input: {
-    borderWidth: 1,
-    borderRadius: 12,
-    borderColor: p.cardBorder,
-    padding: 10,
-    width: '100%',
-  },
-});
+const useStyles = themedStyles((p) =>
+  StyleSheet.create({
+    content: { padding: 20, gap: 24 },
+    card: {
+      backgroundColor: p.cream,
+      borderRadius: 18,
+      borderWidth: 1,
+      borderColor: '#ccd4ba',
+      padding: 16,
+      gap: 10,
+    },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    inline: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    between: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      gap: 6,
+    },
+    photo: {
+      width: 109,
+      height: 109,
+      borderRadius: 40,
+      borderColor: p.olive,
+      borderWidth: 2,
+    },
+    camera: {
+      position: 'absolute',
+      right: 2,
+      bottom: 0,
+      width: 30,
+      height: 30,
+      borderRadius: 16,
+      backgroundColor: p.forest,
+      borderWidth: 2,
+      borderColor: p.cream,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    edit: {
+      alignSelf: 'flex-start',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 3,
+    },
+    track: { height: 8, borderRadius: 8, backgroundColor: p.mintBorder },
+    fill: {
+      width: '72%',
+      height: 8,
+      borderRadius: 8,
+      backgroundColor: p.olive,
+    },
+    wallet: {
+      backgroundColor: p.petSage,
+      borderRadius: 16,
+      padding: 10,
+      minWidth: 132,
+    },
+    stat: {
+      flex: 1,
+      borderWidth: 1,
+      borderColor: p.cardBorder,
+      borderRadius: 16,
+      padding: 10,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      marginTop: 6,
+    },
+    badge: { flex: 1, alignItems: 'center', paddingVertical: 10 },
+    reward: {
+      backgroundColor: p.mint,
+      borderRadius: 14,
+      padding: 12,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    button: {
+      backgroundColor: p.vibrant,
+      borderRadius: 12,
+      paddingHorizontal: 16,
+      minHeight: 40,
+      justifyContent: 'center',
+    },
+    history: {
+      marginTop: 10,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: p.cardBorder,
+      overflow: 'hidden',
+    },
+    entry: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      padding: 12,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderColor: p.cardBorder,
+    },
+    privacy: { alignItems: 'center', gap: 8 },
+    visibility: {
+      alignSelf: 'flex-start',
+      borderRadius: 10,
+      backgroundColor: p.mint,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+    },
+    privateVisibility: { backgroundColor: p.petLeaf },
+    makePublic: {
+      minHeight: 44,
+      paddingHorizontal: 14,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: p.forest,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    circle: {
+      width: 56,
+      height: 56,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 28,
+      borderWidth: 1.5,
+      borderColor: p.vibrant,
+      backgroundColor: p.mint,
+      overflow: 'hidden',
+    },
+    overlay: {
+      flex: 1,
+      backgroundColor: 'rgba(0,0,0,0.5)',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 24,
+    },
+    dialog: {
+      backgroundColor: p.surface,
+      borderRadius: 20,
+      padding: 24,
+      gap: 12,
+      alignItems: 'center',
+      width: '90%',
+      maxWidth: 360,
+    },
+    input: {
+      borderWidth: 1,
+      borderRadius: 12,
+      borderColor: p.cardBorder,
+      padding: 10,
+      width: '100%',
+    },
+  }),
+);

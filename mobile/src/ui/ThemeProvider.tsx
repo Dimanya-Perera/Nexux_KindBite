@@ -9,6 +9,7 @@ const dark: typeof light = {
   mutedOlive: '#BCCDC1', captionSlate: '#B1C5B8', cream: '#27372B',
   cardBorder: '#43594A', chromeBorder: '#384D40', warmBorder: '#536449',
   navSurface: '#25372D', softNeutral: '#213128', softBorder: '#455D4E',
+  petSage: '#304638', petLeaf: '#3A513E', petSand: '#4A402A',
   mint: '#294636', mintBorder: '#497958', divider: '#34483C',
   dangerTint: '#3F272B', dangerBorder: '#794A51', danger: '#FFADB1',
 };
