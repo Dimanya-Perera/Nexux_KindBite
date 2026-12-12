@@ -12,6 +12,7 @@ See the [mobile folder and route map](README.md#run-the-mobile-app) for the impl
 | Language select | Language choice for English, Sinhala, and Tamil |
 | Onboarding | Three-banner welcome carousel with pagination, Skip, and Get started |
 | Login | Email or phone sign-in form with Show/Hide password, social sign-in entry points, and incorrect-credentials state |
+| Social sign-in account chooser | Google and Apple account selection with account cards, alternate-account link, and Continue |
 | Forgot password | Password reset |
 | Registration | Account creation and email authentication |
 | Recipient registration | Recipient details, visibility option, and verification route |
