@@ -1,5 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
   Image,
   Platform,
   Pressable,
@@ -53,6 +56,30 @@ export const authColors = {
 export function useAuthScale() {
   const { width } = useWindowDimensions();
   return Math.min(Math.max(width / AUTH.width, 0.8), 1.15);
+}
+
+// Tracks the OS reduced-motion preference so colour and slide transitions can
+// jump straight to their end state instead of animating.
+export function useReduceMotion() {
+  const [reduceMotion, setReduceMotion] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then(value => {
+        if (active) setReduceMotion(value);
+      })
+      .catch(() => {
+        if (active) setReduceMotion(false);
+      });
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, []);
+
+  return reduceMotion;
 }
 
 interface BackButtonProps {
@@ -206,6 +233,29 @@ export function AuthActionButton({
   style,
 }: ActionButtonProps) {
   const [focused, setFocused] = useState(false);
+  const reduceMotion = useReduceMotion();
+  const fill = useRef(new Animated.Value(disabled ? 0 : 1)).current;
+  const firstFill = useRef(true);
+
+  useEffect(() => {
+    const target = disabled ? 0 : 1;
+    if (firstFill.current) {
+      firstFill.current = false;
+      return;
+    }
+    if (reduceMotion) {
+      fill.setValue(target);
+      return;
+    }
+    const animation = Animated.timing(fill, {
+      toValue: target,
+      duration: 240,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: Platform.OS !== 'web',
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [disabled, fill, reduceMotion]);
 
   return (
     <Pressable
@@ -221,7 +271,7 @@ export function AuthActionButton({
         {
           height: AUTH.buttonHeight * scale,
           borderRadius: radius * scale,
-          backgroundColor: disabled ? authColors.mutedAction : authColors.brand,
+          backgroundColor: authColors.mutedAction,
         },
         !disabled && styles.buttonEnabled,
         Platform.OS === 'web' && !disabled && authWeb.target,
@@ -230,6 +280,14 @@ export function AuthActionButton({
         style,
       ]}
     >
+      <Animated.View
+        accessible={false}
+        pointerEvents="none"
+        style={[
+          styles.buttonFill,
+          { borderRadius: radius * scale, opacity: fill },
+        ]}
+      />
       <Text
         maxFontSizeMultiplier={1.3}
         style={[
@@ -285,8 +343,17 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   button: {
+    position: 'relative',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  buttonFill: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: authColors.brand,
   },
   buttonEnabled: {
     shadowColor: authColors.brand,

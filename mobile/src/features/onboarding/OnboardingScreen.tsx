@@ -382,17 +382,27 @@ export function OnboardingScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={{ height: DESIGN.barHeight * scale, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <View
-            accessible
-            accessibilityRole="text"
-            accessibilityLabel={`Language: ${languageName}`}
-            style={[
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Change language"
+            accessibilityValue={{ text: languageName }}
+            hitSlop={{ top: 4, bottom: 4, left: 0, right: 0 }}
+            onPress={() => {
+              stopAutoAdvance();
+              router.replace('/language');
+            }}
+            onFocus={() => setFocused('language')}
+            onBlur={() => setFocused(current => current === 'language' ? null : current)}
+            style={({ pressed }) => [
               styles.chip,
               {
                 width: DESIGN.chipWidth * scale,
                 height: DESIGN.chipHeight * scale,
                 borderRadius: DESIGN.chipRadius * scale,
               },
+              Platform.OS === 'web' && styles.webTarget,
+              Platform.OS === 'web' && focused === 'language' && styles.focused,
+              pressed && { opacity: 0.7 },
             ]}
           >
             <Text
@@ -408,7 +418,7 @@ export function OnboardingScreen() {
             >
               {language.toUpperCase()}
             </Text>
-          </View>
+          </Pressable>
 
           <Pressable
             accessibilityRole="button"
