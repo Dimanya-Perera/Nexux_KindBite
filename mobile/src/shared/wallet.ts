@@ -7,6 +7,7 @@ type Wallet = {
   level: number;
   xp: number;
   celebrating: boolean;
+  rewardedOrders?: string[];
 };
 const storageKey = 'kindbite.wallet.v1';
 let wallet: Wallet = {
@@ -82,6 +83,17 @@ function update(change: (previous: Wallet) => Wallet) {
 }
 export const creditProfileReward = () =>
   update((w) => ({ ...w, coins: w.coins + 50 }));
+export const handoverReward = 20;
+export const creditHandoverReward = (orderId: string) =>
+  update((w) => {
+    const rewardedOrders = w.rewardedOrders ?? [];
+    if (rewardedOrders.includes(orderId)) return w;
+    return {
+      ...w,
+      coins: w.coins + handoverReward,
+      rewardedOrders: [...rewardedOrders, orderId],
+    };
+  });
 export const purchase = (id: string, price: number) =>
   update((w) => {
     if (w.owned.includes(id)) return w;

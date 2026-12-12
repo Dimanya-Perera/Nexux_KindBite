@@ -28,29 +28,41 @@ function Action({
   onPress,
   background = p.cream,
   wide = false,
+  scale,
 }: {
   label: string;
   icon: Artwork;
   onPress: () => void;
   background?: string;
   wide?: boolean;
+  scale: number;
 }) {
+  const iconSize = Math.round(21 * scale);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={[s.action, { backgroundColor: background }, wide && s.wide]}
+      style={[
+        s.action,
+        {
+          backgroundColor: background,
+          minHeight: Math.round(48 * scale),
+          minWidth: Math.round(60 * scale),
+          padding: Math.round(5 * scale),
+        },
+        wide && s.wide,
+      ]}
     >
       {icon === 'dashboardPlant' ? (
-        <View style={{ width: 21, height: 21, alignItems: 'center' }}>
-          <Picture name={icon} size={14} />
-          <Image source={art.dashboardPot} style={{ width: 11, height: 8 }} />
+        <View style={{ width: iconSize, height: iconSize, alignItems: 'center' }}>
+          <Picture name={icon} size={14 * scale} />
+          <Image source={art.dashboardPot} style={{ width: 11 * scale, height: 8 * scale }} />
         </View>
       ) : (
-        <Picture name={icon} size={21} />
+        <Picture name={icon} size={iconSize} />
       )}
-      <Caption size={wide ? 16 : 15} color={wide ? p.white : p.forest}>
+      <Caption size={Math.round((wide ? 16 : 15) * scale)} color={wide ? p.white : p.forest}>
         {label}
       </Caption>
     </Pressable>
@@ -134,7 +146,9 @@ export function PetScreen() {
     [error, setError] = useState('');
   const ball = useRef(new Animated.Value(0)).current;
   const [roomHeight, setRoomHeight] = useState(0);
-  const width = Math.min(useWindowDimensions().width - 48, 480);
+  const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
+  const width = Math.min(viewportWidth - 48, 720);
+  const actionScale = Math.max(1, Math.min(width / 342, viewportHeight / 760, 1.5));
   const threshold = wallet.level === 5 ? 500 : 1000;
   useEffect(() => () => ball.stopAnimation(), [ball]);
   function shop(tab: ShopTab) {
@@ -261,12 +275,14 @@ export function PetScreen() {
               )}
               <View style={s.roomActions}>
                 <Action
+                  scale={actionScale}
                   label="Pet"
                   icon="dashboardOpenHand"
                   onPress={() => setPetting(!petting)}
                   background={petting ? p.petLeaf : p.petSand}
                 />
                 <Action
+                  scale={actionScale}
                   label="Play"
                   icon="dashboardTennisBallIcon"
                   onPress={play}
@@ -368,6 +384,7 @@ export function PetScreen() {
               {careActions.map(([label, tab, icon, bg]) => (
                 <View key={tab} style={{ flex: 1 }}>
                   <Action
+                    scale={actionScale}
                     label={label}
                     icon={icon}
                     background={bg}
@@ -377,6 +394,7 @@ export function PetScreen() {
               ))}
             </View>
             <Action
+              scale={actionScale}
               label="Shop"
               icon="dashboardShopBagIcon"
               onPress={() => shop('food')}
@@ -424,9 +442,6 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
   },
   action: {
-    padding: 5,
-    minHeight: 48,
-    minWidth: 60,
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',

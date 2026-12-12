@@ -1,10 +1,12 @@
 import { themedStyles, useTheme } from '@/ui/ThemeProvider';
-import { Stack, usePathname, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { Stack, useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SideNavigation } from '@/features/profile/MenuScreen';
 import { ProfileFooter } from '@/features/profile/ProfileFooter';
+import { RoleHomeFooter, RoleHomeHeader } from '@/features/home/RoleHomeChrome';
+import { isRole, type Role } from '@/shared/roles';
 import { AppText } from '@/ui';
 import { layout } from '@/ui/theme';
 
@@ -18,48 +20,83 @@ export function AppShell() {
   const styles = useStyles();
   const { isDark, toggle, colors } = useTheme();
   const pathname = usePathname();
+  const { pet } = useGlobalSearchParams<{ pet?: string }>();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const isPet = pathname === '/pet' || pathname === '/pet/shop';
+  const isCompletion = pathname === '/completion';
   const isRecipient = pathname === '/recipient' || pathname.startsWith('/recipient/');
   const inHome = pathname === '/home' || pathname.startsWith('/home/');
+  const role = pathname.startsWith('/home/') ? pathname.slice('/home/'.length) : null;
+  const isRoleHome = isRole(role);
+  const withoutPet = role === 'recipient' && pet === 'none';
+  const [lastRoleHome, setLastRoleHome] = useState<{ role: Role; withoutPet: boolean } | null>(null);
+  useEffect(() => {
+    if (isRole(role)) setLastRoleHome({ role, withoutPet });
+  }, [role, withoutPet]);
+
+  function openHome() {
+    if (inHome) return;
+    if (!lastRoleHome) {
+      router.navigate('/home');
+      return;
+    }
+    router.dismissTo({
+      pathname: '/home/[role]',
+      params: {
+        role: lastRoleHome.role,
+        ...(lastRoleHome.withoutPet ? { pet: 'none' } : {}),
+      },
+    });
+  }
   const showTabs = inHome || tabs.some(({ href }) => href === pathname);
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/home'));
 
   return (
     <View style={styles.frame}>
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.header}>
-        <View style={styles.headerRow}>
-          {(showTabs || isPet || isRecipient)
-            ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Open menu"
-                onPress={() => setMenuOpen(true)} style={styles.action}>
-                <Image source={require('@/features/profile/assets/menu.png')} style={[styles.menuIcon, isDark && { tintColor: colors.tealInk }]} />
+        {isRoleHome ? (
+          <RoleHomeHeader onHome={openHome} onMenu={() => setMenuOpen(true)} onProfile={() => router.navigate('/profile')} />
+        ) : (
+          <View style={styles.headerRow}>
+            {(showTabs || isPet || isRecipient || isCompletion)
+              ? (
+                <Pressable accessibilityRole="button" accessibilityLabel="Open menu"
+                  onPress={() => setMenuOpen(true)} style={styles.action}>
+                  <Image source={require('@/features/profile/assets/menu.png')} style={[styles.menuIcon, isDark && { tintColor: colors.tealInk }]} />
+                </Pressable>
+              )
+              : <HeaderAction label="Back" onPress={goBack} />}
+            {isPet ? (
+              <View style={styles.content}>
+                <AppText role="subheading" tone="brand">Pet</AppText>
+              </View>
+            ) : (
+              <Pressable accessibilityRole="button" accessibilityLabel="KindBite Home" onPress={openHome} style={styles.action}>
+                <AppText role="subheading" tone="brand">KindBite</AppText>
               </Pressable>
-            )
-            : <HeaderAction label="Back" onPress={goBack} />}
-          <View style={isPet ? styles.content : undefined}>
-            <AppText role="subheading" tone="brand">{isPet ? 'Pet' : 'KindBite'}</AppText>
-          </View>
-          <View style={styles.headerActions}>
-            <Pressable accessibilityRole="switch" accessibilityLabel="Dark mode" aria-checked={isDark} accessibilityState={{ checked: isDark }}
-              onPress={toggle} style={styles.themeAction}>
-              <Text style={styles.themeIcon}>{isDark ? '☀' : '☾'}</Text>
-            </Pressable>
-            <View accessible accessibilityRole="image" accessibilityLabel="Notifications" style={styles.bellSlot}>
-              <Image source={require('./bell.png')} style={[styles.bell, isDark && { tintColor: colors.tealInk }]} />
+            )}
+            <View style={styles.headerActions}>
+              <Pressable accessibilityRole="switch" accessibilityLabel="Dark mode" aria-checked={isDark} accessibilityState={{ checked: isDark }}
+                onPress={toggle} style={styles.themeAction}>
+                <Text style={styles.themeIcon}>{isDark ? '☀' : '☾'}</Text>
+              </Pressable>
+              <View accessible accessibilityRole="image" accessibilityLabel="Notifications" style={styles.bellSlot}>
+                <Image source={require('./bell.png')} style={[styles.bell, isDark && { tintColor: colors.tealInk }]} />
+              </View>
+              <HeaderAction label="Profile" onPress={() => router.navigate('/profile')} />
             </View>
-            <HeaderAction label="Profile" onPress={() => router.navigate('/profile')} />
           </View>
-        </View>
+        )}
       </SafeAreaView>
       <View style={styles.content}>
         <Stack screenOptions={{ headerShown: false, contentStyle: styles.frame }} />
       </View>
       <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.footer}>
-        {(pathname === '/profile' || isRecipient) && <ProfileFooter />}
-        {pathname === '/pet' && <ProfileFooter activeTab="/pet" />}
-        {showTabs && !isPet && (
+        {(pathname === '/profile' || isRecipient || isCompletion) && <ProfileFooter onHomePress={openHome} />}
+        {pathname === '/pet' && <ProfileFooter activeTab="/pet" onHomePress={openHome} />}
+        {isRoleHome && <RoleHomeFooter withoutPet={withoutPet} />}
+        {showTabs && !isPet && !isRoleHome && (
           <View style={styles.tabRow} accessibilityRole="tablist">
             {tabs.map(({ href, label }) => {
               const selected = href === '/home' ? inHome : pathname === href;
@@ -68,7 +105,10 @@ export function AppShell() {
                   key={href}
                   accessibilityRole="tab"
                   accessibilityState={{ selected }}
-                  onPress={() => { if (!selected) router.replace(href); }}
+                  onPress={() => {
+                    if (href === '/home') openHome();
+                    else if (!selected) router.replace(href);
+                  }}
                   style={[styles.tab, selected && styles.selectedTab]}
                 >
                   <AppText role="navigation" tone={selected ? 'inverse' : 'default'}>{label}</AppText>
