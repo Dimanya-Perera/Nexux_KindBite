@@ -10,7 +10,7 @@ See the [mobile folder and route map](README.md#run-the-mobile-app) for the impl
 | --- | --- |
 | Loading | Logo, app name, and loading animation |
 | Language select | Language choice for English, Sinhala, and Tamil |
-| Onboarding | App introduction, steps, and Continue action |
+| Onboarding | Three-banner welcome carousel with pagination, Skip, and Get started |
 | Login | Sign-in form and incorrect-credentials state |
 | Forgot password | Password reset |
 | Registration | Account creation and email authentication |

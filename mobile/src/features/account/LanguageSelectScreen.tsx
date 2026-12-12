@@ -176,7 +176,7 @@ export function LanguageSelectScreen() {
     if (saving) return;
     setSaving(true);
     await saveLanguage(language);
-    router.replace('/home');
+    router.replace('/onboarding');
   }, [language, router, saving]);
 
   const topInset = insets.top > 0 ? insets.top : DESIGN.statusBarHeight * scale;

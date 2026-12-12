@@ -74,7 +74,7 @@ Use an Expo Go build that supports SDK 58, or an Android emulator or iOS Simulat
 
 | Owner | Feature folders under `mobile/src/features/` | Route areas under `mobile/app/` |
 | --- | --- | --- |
-| `dev1` (Dasun) | `account/`, `community/` | `account/`, `(app)/community/` |
+| `dev1` (Dasun) | `account/`, `onboarding/`, `community/` | `account/`, `onboarding.tsx`, `(app)/community/` |
 | `dev2` (Neleesha) | `home/`, `volunteer/` | `(app)/home/`, `(app)/volunteer/` |
 | `dev3` (Methoo) | `food-map/`, `surplus/` | `(app)/food-map/`, `(app)/surplus/` |
 | `dev4` (Dimanya) | `pet/`, `profile/`, `recipient/`, `completion/` | `(app)/pet/`, `(app)/profile/`, `(app)/recipient/`, `(app)/completion/`, `(app)/menu.tsx` |
