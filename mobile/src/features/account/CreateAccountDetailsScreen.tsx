@@ -171,6 +171,7 @@ export function CreateAccountDetailsScreen() {
 
   const continueRegistration = () => {
     if (!canContinue || !role) return;
+    const currentDraft = getRegistrationDraft();
     saveRegistrationDraft({
       role,
       fullName: fullName.trim(),
@@ -178,7 +179,17 @@ export function CreateAccountDetailsScreen() {
       countryCode: COUNTRY_CODE,
       mobileNumber: mobileNumber.trim(),
       password,
+      ...(currentDraft?.role === role
+        ? {
+            donorProfile: currentDraft.donorProfile,
+            donorFoodSafety: currentDraft.donorFoodSafety,
+          }
+        : {}),
     });
+    if (role === 'donor') {
+      router.push('/account/donor-profile');
+      return;
+    }
     setDraftSaved(true);
   };
 
