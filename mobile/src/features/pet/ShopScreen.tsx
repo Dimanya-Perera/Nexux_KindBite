@@ -1,29 +1,51 @@
 import { BackButton } from '@/ui/BackButton';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import {
+  Animated,
+  Easing,
   Image,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   View,
   useWindowDimensions,
 } from 'react-native';
-import { purchase, useWallet } from '@/shared/wallet';
+import { equipPetItem, feedPet, purchase, useWallet } from '@/shared/wallet';
 import { palette } from '@/ui/theme';
 import { art } from './art';
-import { cabinet, catalogue, categoryLayers, type ShopTab } from './catalogue';
+import {
+  cabinet,
+  catalogue,
+  categoryLayers,
+  type Product,
+  type ShopTab,
+} from './catalogue';
 import { Caption, Picture } from './PetUI';
 
 const tabs = ['food', 'dress', 'decorate'] as const;
 const labels = { food: 'Food', dress: 'Dress Up', decorate: 'Decorate' };
 export function ShopScreen() {
   const router = useRouter();
-  const { tab: requested } = useLocalSearchParams<{ tab?: string }>();
+  const { tab: requested, mode } = useLocalSearchParams<{
+    tab?: string;
+    mode?: string;
+  }>();
+  const care = mode === 'care';
   const tab: ShopTab =
     requested === 'dress' || requested === 'decorate' ? requested : 'food';
   const wallet = useWallet();
   const [message, setMessage] = useState('');
+  const [flight, setFlight] = useState<{ item: Product; y: number } | null>(
+    null,
+  );
+  const [stageHeight, setStageHeight] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const running = useRef(false);
+  const scrollY = useRef(0);
+  const motion = useRef(new Animated.Value(0)).current;
+  useEffect(() => () => motion.stopAnimation(), [motion]);
   const unit = Math.min(useWindowDimensions().width, 560) / 440;
   const rect = (x: number, y: number, w: number, h: number) => ({
     position: 'absolute' as const,
@@ -32,9 +54,59 @@ export function ShopScreen() {
     width: w * unit,
     height: h * unit,
   });
+  const worn = catalogue.dress.find(
+    (item) => item.img === wallet.equipped?.dress,
+  );
+  const decoration = catalogue.decorate.find(
+    (item) => item.img === wallet.equipped?.decorate,
+  );
+
+  async function act(item: Product) {
+    if (!wallet.ready || running.current) return;
+    running.current = true;
+    setBusy(true);
+    setMessage('');
+    try {
+      const owned = wallet.owned.includes(item.img);
+      if (care && tab === 'food') {
+        if (!owned && item.price > wallet.coins)
+          throw Error('Not enough Kindness Coins.');
+        motion.setValue(0);
+        setFlight({ item, y: item.y * unit - scrollY.current });
+        const finished = await new Promise<boolean>((resolve) => {
+          Animated.timing(motion, {
+            toValue: 1,
+            duration: 720,
+            easing: Easing.inOut(Easing.cubic),
+            useNativeDriver: Platform.OS !== 'web',
+          }).start((result) => resolve(result.finished));
+        });
+        if (finished) {
+          await feedPet(item.img, item.price);
+          setMessage('Milo enjoyed the ' + item.name.toLowerCase() + '!');
+        }
+      } else if (care && tab !== 'food' && owned) {
+        await equipPetItem(tab, item.img);
+      } else if (!owned) {
+        await purchase(item.img, item.price);
+      }
+    } catch (cause) {
+      setMessage(
+        cause instanceof Error ? cause.message : 'Could not use this item.',
+      );
+    } finally {
+      setFlight(null);
+      setBusy(false);
+      running.current = false;
+    }
+  }
+
   return (
     <View style={s.screen}>
-      <View style={{ width: 440 * unit, flex: 1, overflow: 'hidden' }}>
+      <View
+        onLayout={(event) => setStageHeight(event.nativeEvent.layout.height)}
+        style={{ width: 440 * unit, flex: 1, overflow: 'hidden' }}
+      >
         <Image
           source={art.foodRoomBackground}
           resizeMode="cover"
@@ -42,6 +114,11 @@ export function ShopScreen() {
         />
         <ScrollView
           key={tab}
+          scrollEnabled={!busy}
+          scrollEventThrottle={16}
+          onScroll={({ nativeEvent }) => {
+            scrollY.current = nativeEvent.contentOffset.y;
+          }}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ height: 1460 * unit }}
         >
@@ -74,27 +151,52 @@ export function ShopScreen() {
           ))}
           {catalogue[tab].map((item) => {
             const owned = wallet.owned.includes(item.img);
+            const usingFood = care && tab === 'food';
+            const equipped =
+              care && tab !== 'food' && wallet.equipped?.[tab] === item.img;
+            const verb = tab === 'dress' ? 'Wear ' : 'Place ';
+            const label = usingFood
+              ? owned
+                ? 'Feed Milo ' + item.name
+                : 'Buy and feed ' + item.name + ' for ' + item.price + ' coins'
+              : equipped
+                ? item.name + ' equipped'
+                : care && owned
+                  ? verb + item.name
+                  : owned
+                    ? item.name + ' purchased'
+                    : 'Buy ' + item.name + ' for ' + item.price + ' coins';
+            const disabled =
+              !wallet.ready || busy || equipped || (!care && owned);
+            const artwork = (
+              <Image
+                source={art[item.img]}
+                style={s.full}
+                resizeMode="contain"
+              />
+            );
             return (
               <Fragment key={item.img}>
-                <Image
-                  source={art[item.img]}
-                  style={rect(item.x, item.y, item.w, item.h)}
-                  resizeMode="contain"
-                />
+                {usingFood ? (
+                  <Pressable
+                    disabled={disabled}
+                    accessibilityRole="button"
+                    accessibilityLabel={'Feed from shelf: ' + item.name}
+                    onPress={() => void act(item)}
+                    style={rect(item.x, item.y, item.w, item.h)}
+                  >
+                    {artwork}
+                  </Pressable>
+                ) : (
+                  <View style={rect(item.x, item.y, item.w, item.h)}>
+                    {artwork}
+                  </View>
+                )}
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={
-                    owned
-                      ? item.name + ' purchased'
-                      : 'Buy ' + item.name + ' for ' + item.price + ' coins'
-                  }
-                  disabled={!wallet.ready || owned}
-                  onPress={() => {
-                    setMessage('');
-                    purchase(item.img, item.price).catch((e) =>
-                      setMessage(e.message),
-                    );
-                  }}
+                  accessibilityLabel={label}
+                  disabled={disabled}
+                  onPress={() => void act(item)}
                   hitSlop={{ top: 5, bottom: 5 }}
                   style={[rect(item.bx, item.by, 88, 32), s.price]}
                 >
@@ -102,7 +204,13 @@ export function ShopScreen() {
                     <Picture name="dashboardGoldCoinImage" size={23 * unit} />
                   )}
                   <Caption size={16 * unit} weight={500} color="white">
-                    {owned ? '✓' : item.price}
+                    {equipped
+                      ? '✓'
+                      : care && owned && tab !== 'food'
+                        ? verb.trim()
+                        : owned
+                          ? '✓'
+                          : item.price}
                   </Caption>
                 </Pressable>
               </Fragment>
@@ -125,7 +233,7 @@ export function ShopScreen() {
           <Image
             accessibilityLabel="Milo"
             source={
-              wallet.owned.includes('dressRedBandanaScarf')
+              worn?.img === 'dressRedBandanaScarf'
                 ? art.wornPuppy
                 : art.foodPuppy
             }
@@ -139,6 +247,74 @@ export function ShopScreen() {
             resizeMode="cover"
           />
         </View>
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          {worn && worn.img !== 'dressRedBandanaScarf' && (
+            <Image
+              source={art[worn.img]}
+              accessibilityLabel={worn.name + ' equipped'}
+              resizeMode="contain"
+              style={{
+                position: 'absolute',
+                left: 51 * unit,
+                bottom: 89 * unit,
+                width: 70 * unit,
+                height: 65 * unit,
+              }}
+            />
+          )}
+          {decoration && (
+            <Image
+              source={art[decoration.img]}
+              accessibilityLabel={decoration.name + ' placed'}
+              resizeMode="contain"
+              style={{
+                position: 'absolute',
+                left: 164 * unit,
+                bottom: 11 * unit,
+                width: 80 * unit,
+                height: 82 * unit,
+              }}
+            />
+          )}
+          {flight && (
+            <Animated.Image
+              accessibilityLabel="Feeding Milo"
+              source={art[flight.item.img]}
+              resizeMode="contain"
+              style={{
+                position: 'absolute',
+                left: 57 * unit,
+                bottom: 116 * unit,
+                width: 50 * unit,
+                height: 50 * unit,
+                opacity: motion.interpolate({
+                  inputRange: [0, 0.83, 1],
+                  outputRange: [1, 1, 0],
+                }),
+                transform: [
+                  {
+                    translateX: motion.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [(flight.item.x - 57) * unit, 0],
+                    }),
+                  },
+                  {
+                    translateY: motion.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [flight.y - (stageHeight - 166 * unit), 0],
+                    }),
+                  },
+                  {
+                    scale: motion.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [1.1, 0.22],
+                    }),
+                  },
+                ],
+              }}
+            />
+          )}
+        </View>
         <View style={s.back}>
           <BackButton
             label="Back to Milo’s room"
@@ -146,7 +322,11 @@ export function ShopScreen() {
           />
         </View>
         {!!(message || wallet.error) && (
-          <View style={s.notice}>
+          <View
+            pointerEvents="none"
+            accessibilityLiveRegion="polite"
+            style={s.notice}
+          >
             <Caption>{message || wallet.error}</Caption>
           </View>
         )}

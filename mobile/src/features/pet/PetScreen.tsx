@@ -15,7 +15,7 @@ import { careForPet, finishCelebration, useWallet } from '@/shared/wallet';
 import { palette as p } from '@/ui/theme';
 import { art, type Artwork } from './art';
 import { Caption, Picture } from './PetUI';
-import type { ShopTab } from './catalogue';
+import { catalogue, type ShopTab } from './catalogue';
 
 const careActions = [
   ['Feed', 'food', 'dashboardFoodBowlIcon', p.petSage],
@@ -170,10 +170,19 @@ export function PetScreen() {
     1,
     Math.min(width / 342, viewportHeight / 710, 1.65),
   );
+  const worn = catalogue.dress.find(
+    (item) => item.img === wallet.equipped?.dress,
+  );
+  const decoration = catalogue.decorate.find(
+    (item) => item.img === wallet.equipped?.decorate,
+  );
   const threshold = wallet.level === 5 ? 500 : 1000;
   useEffect(() => () => ball.stopAnimation(), [ball]);
-  function shop(tab: ShopTab) {
-    router.push({ pathname: '/pet/shop', params: { tab } });
+  function shop(tab: ShopTab, mode: 'shop' | 'care' = 'shop') {
+    router.push({
+      pathname: '/pet/shop',
+      params: mode === 'care' ? { tab, mode } : { tab },
+    });
   }
   function care() {
     careForPet().catch(() => setError('Could not save pet progress.'));
@@ -243,6 +252,24 @@ export function PetScreen() {
               style={[StyleSheet.absoluteFill, s.full]}
               resizeMode="cover"
             />
+            <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+              {decoration && (
+                <Image
+                  accessibilityLabel={decoration.name + ' placed'}
+                  source={art[decoration.img]}
+                  resizeMode="contain"
+                  style={s.roomDecoration}
+                />
+              )}
+              {worn && (
+                <Image
+                  accessibilityLabel={worn.name + ' equipped'}
+                  source={art[worn.img]}
+                  resizeMode="contain"
+                  style={s.roomWearable}
+                />
+              )}
+            </View>
             {wallet.celebrating ? (
               <>
                 <Confetti />
@@ -452,7 +479,7 @@ export function PetScreen() {
                         label={label}
                         icon={icon}
                         background={bg}
-                        onPress={() => shop(tab)}
+                        onPress={() => shop(tab, 'care')}
                       />
                     </View>
                   ))}
@@ -508,6 +535,20 @@ const s = StyleSheet.create({
   },
   room: { borderRadius: 24, overflow: 'hidden', backgroundColor: p.cream },
   full: { width: '100%', height: '100%' },
+  roomDecoration: {
+    position: 'absolute',
+    right: '14%',
+    bottom: '15%',
+    width: '19%',
+    height: '27%',
+  },
+  roomWearable: {
+    position: 'absolute',
+    left: '41%',
+    top: '55%',
+    width: '19%',
+    height: '17%',
+  },
   ballShadow: {
     position: 'absolute',
     left: 15,
