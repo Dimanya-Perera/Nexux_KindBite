@@ -135,8 +135,7 @@ export function AccountScreen() {
 
   const continueRegistration = () => {
     if (!selectedRole) return;
-    // Keep the role available to the follow-up step while its screen is pending.
-    router.setParams({ role: selectedRole });
+    router.push({ pathname: '/account/details', params: { role: selectedRole } });
   };
 
   const openLogin = () => router.replace('/login');
@@ -286,7 +285,10 @@ export function AccountScreen() {
                 accessibilityLabel={`${role.title}. ${role.subtitle}. ${role.description}`}
                 accessibilityState={{ checked: selected }}
                 aria-checked={selected}
-                onPress={() => setSelectedRole(role.id)}
+                onPress={() => {
+                  setSelectedRole(role.id);
+                  router.setParams({ role: role.id });
+                }}
                 onFocus={() => setFocused(role.id)}
                 onBlur={() => setFocused(current => current === role.id ? null : current)}
                 style={({ pressed }) => [
