@@ -715,7 +715,7 @@ export function LoginScreen() {
             accessibilityRole="link"
             accessibilityLabel="Create account"
             hitSlop={{ top: 13, bottom: 13, left: 4, right: 4 }}
-            onPress={() => {}}
+            onPress={() => router.push('/account')}
             {...focusProps('create')}
             style={({ pressed }) => [
               Platform.OS === 'web' && styles.webTarget,
