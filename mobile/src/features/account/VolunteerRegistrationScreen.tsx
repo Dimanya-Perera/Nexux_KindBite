@@ -1,5 +1,6 @@
 import { ScreenBackdrop } from '@/ui/ScreenBackdrop';
 import { CountryCodeInput } from './CountryCodeInput';
+import { VehicleIcon } from './VehicleIcon';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as DocumentPicker from 'expo-document-picker';
@@ -208,7 +209,7 @@ export function VolunteerDetailsScreen() {
               >
                 <View style={[styles.vehicleRadio, selected && styles.vehicleRadioSelected]} />
                 <View style={styles.vehicleSymbol}>
-                  <Text style={styles.vehicleSymbolText}>{option.symbol}</Text>
+                  <VehicleIcon type={option.id} />
                 </View>
                 <Text style={[styles.vehicleTitle, { fontSize: 14 * scale }]}>
                   {option.title}{'\n'}{option.subtitle}
@@ -748,9 +749,9 @@ const styles = StyleSheet.create({
   customHint: { flex: 1, fontFamily: fontKey('Playpen Sans', 400), color: colors.body },
   customInputs: { flexDirection: 'row', gap: 10, marginTop: 10 },
   timeInput: { flex: 1, height: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.field, paddingHorizontal: 12, fontFamily: fontKey('Playpen Sans', 400) },
-  timeBox: { flexDirection: 'row', alignItems: 'center', height: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.field, paddingLeft: 12, paddingRight: 6 },
-  timeBoxInput: { flex: 1, fontFamily: fontKey('Playpen Sans', 400), color: colors.label, fontSize: 13 },
-  periodButton: { paddingHorizontal: 8, paddingVertical: 6, borderRadius: 8, backgroundColor: '#EEF4F0' },
+  timeBox: { flexDirection: 'row', alignItems: 'center', height: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.field, paddingLeft: 12, paddingRight: 6, overflow: 'hidden' },
+  timeBoxInput: { flex: 1, minWidth: 0, fontFamily: fontKey('Playpen Sans', 400), color: colors.label, fontSize: 13 },
+  periodButton: { flexShrink: 0, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 8, backgroundColor: '#EEF4F0' },
   periodText: { fontFamily: fontKey('Playpen Sans', 600), fontSize: 12, color: colors.brand },
   periodDropdown: { marginTop: 4, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.field, overflow: 'hidden' },
   periodOption: { paddingVertical: 8, paddingHorizontal: 12 },
