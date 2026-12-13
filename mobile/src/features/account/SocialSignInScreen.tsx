@@ -181,7 +181,7 @@ export function SocialSignInScreen() {
       return;
     }
     clearRegistrationDraft();
-    router.replace('/home');
+    router.replace('/home/recipient');
   };
 
   const focusProps = (key: string) => ({
