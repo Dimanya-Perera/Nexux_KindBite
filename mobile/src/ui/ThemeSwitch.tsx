@@ -5,8 +5,12 @@ import {
   Platform,
   Pressable,
   StyleSheet,
+  Text,
+  View,
 } from 'react-native';
 import { useTheme } from './ThemeProvider';
+
+const sunRayAngles = ['0deg', '45deg', '90deg', '135deg'] as const;
 
 export function ThemeSwitch() {
   const { isDark, toggle, colors } = useTheme();
@@ -34,11 +38,12 @@ export function ThemeSwitch() {
       onPress={changeTheme}
       style={styles.switch}
     >
-      <Animated.Text
+      <Animated.View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
         style={[
           styles.icon,
           {
-            color: colors.tealInk,
             transform: [
               {
                 rotate: rotation.interpolate({
@@ -50,8 +55,20 @@ export function ThemeSwitch() {
           },
         ]}
       >
-        {isDark ? '☀' : '☾'}
-      </Animated.Text>
+        {isDark ? (
+          <View style={styles.sun}>
+            <View style={[styles.sunCenter, { borderColor: colors.tealInk }]} />
+            {sunRayAngles.map((angle) => (
+              <View key={angle} style={[styles.rayPair, { transform: [{ rotate: angle }] }]}>
+                <View style={[styles.ray, { backgroundColor: colors.tealInk }]} />
+                <View style={[styles.ray, { backgroundColor: colors.tealInk }]} />
+              </View>
+            ))}
+          </View>
+        ) : (
+          <Text style={[styles.moon, { color: colors.tealInk }]}>☾</Text>
+        )}
+      </Animated.View>
     </Pressable>
   );
 }
@@ -64,5 +81,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  icon: { fontSize: 24, lineHeight: 28, textAlign: 'center' },
+  icon: { width: 24, height: 28, alignItems: 'center', justifyContent: 'center' },
+  moon: { fontSize: 24, lineHeight: 28, textAlign: 'center' },
+  sun: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
+  sunCenter: { width: 10, height: 10, borderRadius: 5, borderWidth: 1.5 },
+  rayPair: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    paddingVertical: 1,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  ray: { width: 1.5, height: 4, borderRadius: 0.75 },
 });
