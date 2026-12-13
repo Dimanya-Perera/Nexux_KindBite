@@ -20,7 +20,7 @@ The Round 1 concept also proposes a late-night option for requested surplus to g
 
 Use the same app installation or browser profile when switching preview roles. One sample order, its feedback, and the wallet persist locally. To scan with the camera, display the QR on another screen. The text beside the QR can also be entered on the verification screen.
 
-On the recipient’s delivery status screen, **Simulate successful delivery** opens the demo thank-you screen, and **Simulate failed QR code** shows the retry message. Both demo buttons leave the order and wallet unchanged so you can still verify the handover with its QR codes.
+On the recipient’s delivery status screen, **Simulate successful delivery** opens the recipient receipt. Write a custom thank-you or send a demo coin gift, then use **Preview order receipts** to see the donor and volunteer receipts for the same simulated delivery. **Simulate failed QR code** shows the retry message. The order and wallet stay available for QR verification.
 
 ## Repository guide
 
