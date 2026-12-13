@@ -31,6 +31,8 @@ export function AppShell() {
   const isProfile = pathname === '/profile';
   const isPet = pathname === '/pet' || pathname === '/pet/shop';
   const isLeaderboard = pathname === '/community/leaderboard';
+  // Frame 16 carries its own header, so the shared header steps aside there.
+  const isSettings = pathname === '/community/settings';
   const isCompletion = pathname === '/completion';
   const isRecipient = pathname === '/recipient' || pathname.startsWith('/recipient/');
   const inHome = pathname === '/home' || pathname.startsWith('/home/');
@@ -64,40 +66,42 @@ export function AppShell() {
 
   return (
     <View style={styles.frame}>
-      <SafeAreaView edges={['top', 'left', 'right']} style={styles.header}>
-        {isRoleHome ? (
-          <RoleHomeHeader onHome={openHome} onMenu={() => setMenuOpen(true)} onProfile={() => router.navigate('/profile')} />
-        ) : (
-          <View style={styles.headerRow}>
-            {(showTabs || isPet || isRecipient || isCompletion)
-              ? (
-                <Pressable accessibilityRole="button" accessibilityLabel="Open menu"
-                  onPress={() => setMenuOpen(true)} style={styles.action}>
-                  <Image source={require('@/features/profile/assets/menu.png')} style={[styles.menuIcon, isDark && { tintColor: colors.tealInk }]} />
+      {!isSettings && (
+        <SafeAreaView edges={['top', 'left', 'right']} style={styles.header}>
+          {isRoleHome ? (
+            <RoleHomeHeader onHome={openHome} onMenu={() => setMenuOpen(true)} onProfile={() => router.navigate('/profile')} />
+          ) : (
+            <View style={styles.headerRow}>
+              {(showTabs || isPet || isRecipient || isCompletion)
+                ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel="Open menu"
+                    onPress={() => setMenuOpen(true)} style={styles.action}>
+                    <Image source={require('@/features/profile/assets/menu.png')} style={[styles.menuIcon, isDark && { tintColor: colors.tealInk }]} />
+                  </Pressable>
+                )
+                : <BackButton onPress={goBack} />}
+              {isLeaderboard ? (
+                <View style={styles.titleSlot}>
+                  <AppText role="pageHeading" tone="brand">Leaderboard</AppText>
+                </View>
+              ) : isPet ? (
+                <View style={styles.content}>
+                  <AppText role="subheading" tone="brand">Pet</AppText>
+                </View>
+              ) : (
+                <Pressable accessibilityRole="button" accessibilityLabel="KindBite Home" onPress={openHome} style={styles.brand}>
+                  <AppText numberOfLines={1} role="subheading" tone="brand">KindBite</AppText>
                 </Pressable>
-              )
-              : <BackButton onPress={goBack} />}
-            {isLeaderboard ? (
-              <View style={styles.titleSlot}>
-                <AppText role="pageHeading" tone="brand">Leaderboard</AppText>
+              )}
+              <View style={styles.headerActions}>
+                <ThemeSwitch />
+                <NotificationBell source={require('./bell.png')} size={22} />
+                {!isProfile && <ProfileAvatar onPress={() => router.navigate('/profile')} />}
               </View>
-            ) : isPet ? (
-              <View style={styles.content}>
-                <AppText role="subheading" tone="brand">Pet</AppText>
-              </View>
-            ) : (
-              <Pressable accessibilityRole="button" accessibilityLabel="KindBite Home" onPress={openHome} style={styles.brand}>
-                <AppText numberOfLines={1} role="subheading" tone="brand">KindBite</AppText>
-              </Pressable>
-            )}
-            <View style={styles.headerActions}>
-              <ThemeSwitch />
-              <NotificationBell source={require('./bell.png')} size={22} />
-              {!isProfile && <ProfileAvatar onPress={() => router.navigate('/profile')} />}
             </View>
-          </View>
-        )}
-      </SafeAreaView>
+          )}
+        </SafeAreaView>
+      )}
       <View style={styles.content}>
         <Stack screenOptions={{ headerShown: false, contentStyle: styles.frame }} />
       </View>
