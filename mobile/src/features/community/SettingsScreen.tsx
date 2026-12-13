@@ -220,7 +220,7 @@ export function SettingsScreen() {
   }
 
   function pressRow(row: SettingsRow) {
-    if (row.kind === 'value' && row.id === 'theme') setPickingTheme(true);
+    if (row.kind === 'value' && row.id === 'theme') setPickingTheme(current => !current);
     else if (row.kind === 'value' && row.id === 'language') changeLanguage();
     else if (row.kind === 'action') setConfirming(row.id);
   }
@@ -496,40 +496,92 @@ export function SettingsScreen() {
               ]}
             >
               {section.rows.map((row, index) => (
-                <RowView
-                  key={`${section.label}-${index}`}
-                  row={row}
-                  first={index === 0}
-                  value={row.kind === 'value' ? valueFor(row.id) : ''}
-                  hint={
-                    row.kind === 'value' && row.id === 'language'
-                      ? languageHint
-                      : row.kind === 'toggle' || row.kind === 'value'
-                        ? row.hint
-                        : undefined
-                  }
-                  prefs={prefs}
-                  scale={scale}
-                  colors={colors}
-                  reduceMotion={reduceMotion}
-                  onToggle={changeToggle}
-                  onPress={pressRow}
-                />
+                <View key={`${section.label}-${index}`}>
+                  <RowView
+                    row={row}
+                    first={index === 0}
+                    value={row.kind === 'value' ? valueFor(row.id) : ''}
+                    hint={
+                      row.kind === 'value' && row.id === 'language'
+                        ? languageHint
+                        : row.kind === 'toggle' || row.kind === 'value'
+                          ? row.hint
+                          : undefined
+                    }
+                    prefs={prefs}
+                    scale={scale}
+                    colors={colors}
+                    reduceMotion={reduceMotion}
+                    onToggle={changeToggle}
+                    onPress={pressRow}
+                  />
+                  {row.kind === 'value' && row.id === 'theme' && pickingTheme ? (
+                    <View
+                      style={{
+                        marginHorizontal: 14 * scale,
+                        marginBottom: 10 * scale,
+                        borderRadius: 12 * scale,
+                        borderWidth: 1,
+                        borderColor: colors.border,
+                        backgroundColor: colors.page,
+                        overflow: 'hidden',
+                      }}
+                    >
+                      {THEME_OPTIONS.map((option, optIdx) => {
+                        const active = option.value === preference;
+                        return (
+                          <Pressable
+                            key={option.value}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected: active }}
+                            onPress={() => selectTheme(option.value)}
+                            style={({ pressed }) => [
+                              {
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                paddingHorizontal: 14 * scale,
+                                paddingVertical: 10 * scale,
+                                borderTopWidth: optIdx === 0 ? 0 : StyleSheet.hairlineWidth,
+                                borderTopColor: colors.divider,
+                                backgroundColor: active ? colors.profile : 'transparent',
+                              },
+                              pressed && styles.pressedControl,
+                            ]}
+                          >
+                            <Text
+                              style={{
+                                fontFamily: SEMIBOLD,
+                                fontSize: 14 * scale,
+                                color: active ? colors.accent : colors.ink,
+                                includeFontPadding: false,
+                              }}
+                            >
+                              {option.label}
+                            </Text>
+                            {active ? (
+                              <Text
+                                style={{
+                                  fontFamily: BOLD,
+                                  fontSize: 13 * scale,
+                                  color: colors.accent,
+                                  includeFontPadding: false,
+                                }}
+                              >
+                                ✓
+                              </Text>
+                            ) : null}
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  ) : null}
+                </View>
               ))}
             </View>
           </View>
         ))}
       </ScrollView>
-
-      {pickingTheme ? (
-        <ThemePickerDialog
-          current={preference}
-          scale={scale}
-          colors={colors}
-          onCancel={() => setPickingTheme(false)}
-          onSelect={selectTheme}
-        />
-      ) : null}
 
       {confirming ? (
         <ConfirmDialog
