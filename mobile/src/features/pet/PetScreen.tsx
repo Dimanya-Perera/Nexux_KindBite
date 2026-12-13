@@ -1,6 +1,7 @@
 import { useAdoptedPet } from './adoption';
 import { useRecipientSession } from '@/shared/recipientSession';
 import { themedStyles, useTheme } from '@/ui/ThemeProvider';
+import { Button } from '@/ui';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -257,15 +258,17 @@ export function PetScreen() {
         </View>
         {isRegistrationFlow ? (
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 10 }}>
-            <Action
-              label="Skip for now"
+            <Button
               variant="ghost"
               onPress={() => router.replace({ pathname: '/home/[role]', params: { role: targetRole, pet: 'none' } })}
-            />
-            <Action
-              label="Continue to Home"
+            >
+              Skip for now
+            </Button>
+            <Button
               onPress={() => router.replace({ pathname: '/home/[role]', params: { role: targetRole } })}
-            />
+            >
+              Continue to Home
+            </Button>
           </View>
         ) : null}
         <View style={wideLayout ? s.wideLayout : s.stackedLayout}>
