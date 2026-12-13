@@ -29,6 +29,7 @@ export function AppShell() {
   const [menuOpen, setMenuOpen] = useState(false);
   const isProfile = pathname === '/profile';
   const isPet = pathname === '/pet' || pathname === '/pet/shop';
+  const isLeaderboard = pathname === '/community/leaderboard';
   const isCompletion = pathname === '/completion';
   const isRecipient = pathname === '/recipient' || pathname.startsWith('/recipient/');
   const inHome = pathname === '/home' || pathname.startsWith('/home/');
@@ -75,7 +76,11 @@ export function AppShell() {
                 </Pressable>
               )
               : <BackButton onPress={goBack} />}
-            {isPet ? (
+            {isLeaderboard ? (
+              <View style={styles.titleSlot}>
+                <AppText role="pageHeading" tone="brand">Leaderboard</AppText>
+              </View>
+            ) : isPet ? (
               <View style={styles.content}>
                 <AppText role="subheading" tone="brand">Pet</AppText>
               </View>
@@ -99,9 +104,14 @@ export function AppShell() {
       </View>
       <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.footer}>
         {(pathname === '/profile' || isRecipient || isCompletion) && <ProfileFooter onHomePress={openHome} />}
-        {pathname === '/pet' && <ProfileFooter activeTab="/pet" onHomePress={openHome} />}
+        {(isPet || isLeaderboard) && (
+          <ProfileFooter
+            activeTab={isLeaderboard ? '/community/leaderboard' : '/pet'}
+            onHomePress={openHome}
+          />
+        )}
         {isRoleHome && <RoleHomeFooter withoutPet={withoutPet} />}
-        {showTabs && !isPet && !isRoleHome && (
+        {showTabs && !isPet && !isRoleHome && !isLeaderboard && (
           <View style={styles.tabRow} accessibilityRole="tablist">
             {tabs.map(({ href, label }) => {
               const selected = href === '/home' ? inHome : pathname === href;
@@ -144,6 +154,7 @@ const useStyles = themedStyles(palette => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 12, gap: 6, minHeight: 52,
   },
+  titleSlot: { flex: 1, minWidth: 0, justifyContent: 'center' },
   action: {
     alignItems: 'center', justifyContent: 'center',
     minWidth: layout.minimumTouchTarget, minHeight: layout.minimumTouchTarget,
