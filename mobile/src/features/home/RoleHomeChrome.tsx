@@ -1,5 +1,6 @@
 import { ProfileAvatar } from '@/features/profile/ProfileAvatar';
 import { ThemeSwitch } from '@/ui/ThemeSwitch';
+import { NotificationBell } from '@/ui/NotificationBell';
 import { useRouter } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@/ui/ThemeProvider';
@@ -24,7 +25,7 @@ export function RoleHomeHeader({ onHome, onMenu, onProfile }: {
       </View>
       <View style={styles.headerActions}>
         <ThemeSwitch />
-        <Image source={require('./assets/bell.png')} style={[styles.bell, isDark && { tintColor: colors.tealInk }]} accessible accessibilityLabel="Notifications" />
+        <NotificationBell source={require('./assets/bell.png')} size={30} />
         <ProfileAvatar onPress={onProfile} />
       </View>
     </View>
@@ -76,7 +77,6 @@ const styles = StyleSheet.create({
   logoArtwork: { position: 'absolute', width: '206.44%', height: '214.2%', left: '-54.13%', top: '-56.26%' },
   brandLabel: { flexShrink: 1, fontFamily: fontKey('Playpen Sans', 700), fontSize: 22, color: '#000' },
   headerActions: { flexDirection: 'row', alignItems: 'center', flexShrink: 0 },
-  bell: { width: 30, height: 30, resizeMode: 'contain' },
   footer: { paddingTop: 8, paddingBottom: 16, paddingHorizontal: 36 },
   pill: { minHeight: 64, flexDirection: 'row', alignItems: 'center', borderRadius: 100, paddingHorizontal: 3, paddingVertical: 5, borderWidth: 1, borderColor: '#e5e7eb', backgroundColor: '#efefef', boxShadow: '0px 8px 24px #00000014' },
   tab: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 100 },

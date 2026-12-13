@@ -6,12 +6,15 @@ import { AppText, Button, Field } from '@/ui';
 import { ScreenHeading } from '@/ui/ScreenHeading';
 import { HandoverQr } from '@/ui/HandoverQr';
 import {
+  acceptDelivery,
   handoverCode,
   useRecipientSession,
   verifyHandover,
   type Claim,
   type Stage,
 } from '@/shared/recipientSession';
+
+import { getPreviewMeal } from '@/shared/previewMeals';
 
 const inspections = [
   'Packaging is intact',
@@ -22,13 +25,32 @@ const inspections = [
 export function OrderHandoverScreen() {
   const { claim, ready, error } = useRecipientSession();
   const router = useRouter();
+  const [accepting, setAccepting] = useState(false);
+  const [acceptError, setAcceptError] = useState('');
   return (
     <ScreenHeading title="Verify order handover">
       {ready && claim?.method === 'delivery' && claim.status !== 'delivered' ? (
-        <Scanner
+        claim.status === 'claimed' ? (
+          <>
+            <AppText role="subheading">{getPreviewMeal(claim.mealId).name}</AppText>
+            <AppText>Order {claim.id} is waiting for a volunteer.</AppText>
+            <Button disabled={accepting} onPress={async () => {
+              setAccepting(true);
+              setAcceptError('');
+              try {
+                await acceptDelivery(claim.id);
+              } catch (cause) {
+                setAcceptError(cause instanceof Error ? cause.message : 'Could not accept this delivery.');
+              } finally {
+                setAccepting(false);
+              }
+            }}>Accept delivery</Button>
+            {acceptError ? <AppText tone="danger">{acceptError}</AppText> : null}
+          </>
+        ) : <Scanner
           key={claim.id + claim.status}
           claim={claim}
-          stage={claim.status === 'claimed' ? 'pickup' : 'delivery'}
+          stage={claim.status === 'accepted' ? 'pickup' : 'delivery'}
           volunteer
         />
       ) : claim?.status === 'delivered' && claim.method === 'delivery' ? (
@@ -60,7 +82,7 @@ export function DonorHandoverScreen() {
   const router = useRouter();
   return (
     <ScreenHeading title="Order handover">
-      {claim?.status === 'claimed' ? (
+      {claim?.status === 'claimed' || claim?.status === 'accepted' ? (
         claim.method === 'pickup' ? (
           <Scanner key={claim.id} claim={claim} stage="pickup" />
         ) : (

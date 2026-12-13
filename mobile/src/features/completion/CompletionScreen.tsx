@@ -15,8 +15,8 @@ import { fontKey } from '@/ui/theme';
 import { missions, missionRunKey } from '../volunteer/missions';
 import { isRole, type Role } from '@/shared/roles';
 
-import { useRecipientSession } from '@/shared/recipientSession';
-import { creditHandoverReward, handoverReward } from '@/shared/wallet';
+import { sendOrderGift, useRecipientSession } from '@/shared/recipientSession';
+import { creditHandoverReward, giftAmounts, handoverReward, useWallet, type GiftRole } from '@/shared/wallet';
 
 const heroes = {
   recipient: require('./assets/HappyPuppyWithHeart.png'),
@@ -122,7 +122,7 @@ export function CompletionScreen() {
     (role === 'volunteer' && claim.method !== 'delivery')
   )
     return <Redirect href="/home" />;
-  return <Receipt key={claim.id + role} role={role} order={claim.id} rewardEligible />;
+  return <Receipt key={claim.id + role} role={role} order={claim.id} rewardEligible delivery={claim.method === 'delivery'} />;
 }
 function MissionReceipt({ order }: { order: string }) {
   const [confirmed, setConfirmed] = useState<boolean | null>(null);
@@ -138,11 +138,69 @@ function MissionReceipt({ order }: { order: string }) {
   if (!confirmed) return <Redirect href="/home/volunteer" />;
   return <Receipt role="volunteer" order={order} />;
 }
-function Receipt({ role, order, rewardEligible = false }: { role: Role; order: string; rewardEligible?: boolean }) {
+function GiftPanel({ order, delivery }: { order: string; delivery: boolean }) {
+  const wallet = useWallet();
+  const [to, setTo] = useState<GiftRole>('donor');
+  const [coins, setCoins] = useState<number>(giftAmounts[0]);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+  const gifts = wallet.coinGifts?.filter((gift) => gift.orderId === order) ?? [];
+  const sent = gifts.some((gift) => gift.to === to);
+  return (
+    <Panel>
+      <AppText role="sectionHeading">Send a coin gift</AppText>
+      <AppText tone="muted">{wallet.ready ? wallet.coins.toLocaleString() + ' Kindness Coins available' : 'Loading coin balance…'}</AppText>
+      {gifts.map((gift) => (
+        <AppText key={gift.to} accessibilityLiveRegion="polite">
+          Sent {gift.coins} coins to the {gift.to}.
+        </AppText>
+      ))}
+      {delivery && (['donor', 'volunteer'] as const).map((role) => (
+        <Button
+          key={role}
+          variant={to === role ? 'mintToggle' : 'outlined'}
+          disabled={sending}
+          onPress={() => { setTo(role); setError(''); }}
+        >
+          {role === 'donor' ? 'Gift to donor' : 'Gift to volunteer'}
+        </Button>
+      ))}
+      {!sent && giftAmounts.map((amount) => (
+        <Button key={amount} variant={coins === amount ? 'mintToggle' : 'outlined'}
+          disabled={sending} onPress={() => { setCoins(amount); setError(''); }}>
+          {amount + ' coins'}
+        </Button>
+      ))}
+      {!sent && (
+        <Button
+          disabled={!wallet.ready || sending}
+          onPress={async () => {
+            setSending(true);
+            setError('');
+            try {
+              await sendOrderGift(order, to, coins);
+            } catch (cause) {
+              setError(cause instanceof Error ? cause.message : 'Could not send the coin gift.');
+            } finally {
+              setSending(false);
+            }
+          }}
+        >{'Send ' + coins + ' coins to the ' + to}</Button>
+      )}
+      {error || wallet.error ? <AppText tone="danger" accessibilityLiveRegion="polite">{error || wallet.error}</AppText> : null}
+    </Panel>
+  );
+}
+
+function Receipt({ role, order, rewardEligible = false, delivery = false }: {
+  role: Role; order: string; rewardEligible?: boolean; delivery?: boolean;
+}) {
   const router = useRouter(),
     s = useStyles(),
     { colors } = useTheme(),
     recipient = role === 'recipient';
+  const { coinGifts } = useWallet();
+  const receivedGift = coinGifts?.find((gift) => gift.orderId === order && gift.to === role);
   const [credited, setCredited] = useState(false);
   const [rewardError, setRewardError] = useState(false);
   const [rewardAttempt, setRewardAttempt] = useState(0);
@@ -298,6 +356,7 @@ function Receipt({ role, order, rewardEligible = false }: { role: Role; order: s
           </Button>
         )}
       </Panel>
+      {recipient && rewardEligible && <GiftPanel order={order} delivery={delivery} />}
       {recipient ? (
         <Panel>
           <AppText role="sectionHeading">Send a little appreciation</AppText>
@@ -393,6 +452,11 @@ function Receipt({ role, order, rewardEligible = false }: { role: Role; order: s
                   {fromRecipient.message ?? 'No thank-you message yet.'}
                 </AppText>
               </View>
+              {receivedGift && (
+                <AppText role="subheading" tone="brand">
+                  +{receivedGift.coins} Kindness Coins gifted by your recipient
+                </AppText>
+              )}
               {role === 'donor' &&
                 !privateRecipient &&
                 fromRecipient.review && (
