@@ -12,11 +12,13 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Text,
   View,
   useWindowDimensions,
 } from 'react-native';
 import { HandoverQr } from '@/ui/HandoverQr';
 import { AppText, Button } from '@/ui';
+import { textStyle } from '@/ui/theme';
 import { themedStyles, useTheme } from '@/ui/ThemeProvider';
 import {
   cancelClaim,
@@ -114,9 +116,7 @@ function Detail({
           {label}
         </AppText>
       </View>
-      <View style={{ flex: 1.35, alignItems: 'flex-end' }}>
-        <AppText role="secondaryBody">{value}</AppText>
-      </View>
+      <Text style={s.detailValue}>{value}</Text>
     </View>
   );
 }
@@ -210,10 +210,13 @@ export function RecipientScreen() {
               source={options[method].icon}
               style={[s.icon, { tintColor: colors.primaryText }]}
             />
-            <AppText role="secondaryBody">{options[method].label}</AppText>
+            <Text style={s.optionLabel}>{options[method].label}</Text>
           </Pressable>
         ))}
       </View>
+      {current && (
+        <AppText role="caption" tone="muted">{options[selected].label} was selected when this order was claimed.</AppText>
+      )}
       {current ? (
         <>
           <View
@@ -691,6 +694,7 @@ const useStyles = themedStyles((c) =>
       borderColor: c.cardBorder,
     },
     icon: { width: 18, height: 18, resizeMode: 'contain' },
+    detailValue: { ...textStyle('secondaryBody'), flex: 1.35, color: c.tealInk, textAlign: 'right' },
     note: {
       padding: 16,
       gap: 12,
@@ -714,6 +718,7 @@ const useStyles = themedStyles((c) =>
       borderRadius: 12,
     },
     selected: { backgroundColor: c.mint, borderColor: c.vibrant },
+    optionLabel: { ...textStyle('secondaryBody'), flexShrink: 1, textAlign: 'center', color: c.tealInk },
     check: {
       backgroundColor: c.vibrant,
       minHeight: 52,

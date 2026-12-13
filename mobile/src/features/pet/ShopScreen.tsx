@@ -6,6 +6,7 @@ import {
   Animated,
   Easing,
   Image,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -16,6 +17,8 @@ import {
 import { equipPetItem, feedPet, purchase, useWallet } from '@/shared/wallet';
 import { palette } from '@/ui/theme';
 import { useTheme } from '@/ui/ThemeProvider';
+import { AppText, Button } from '@/ui';
+import { useCompanion } from './adoption';
 import { art } from './art';
 import {
   cabinet,
@@ -31,6 +34,7 @@ const labels = { food: 'Food', dress: 'Dress Up', decorate: 'Decorate' };
 export function ShopScreen() {
   const router = useRouter();
   const { colors, isDark } = useTheme();
+  const { companion, portrait } = useCompanion();
   const { tab: requested, mode } = useLocalSearchParams<{
     tab?: string;
     mode?: string;
@@ -40,6 +44,7 @@ export function ShopScreen() {
     requested === 'dress' || requested === 'decorate' ? requested : 'food';
   const wallet = useWallet();
   const [message, setMessage] = useState('');
+  const [preview, setPreview] = useState<Product>();
   const [flight, setFlight] = useState<{ item: Product; y: number } | null>(
     null,
   );
@@ -72,7 +77,7 @@ export function ShopScreen() {
     try {
       const owned = wallet.owned.includes(item.img);
       if (care && tab === 'food') {
-        if (!owned) throw Error('Buy this food in Shop before feeding Milo.');
+        if (!owned) throw Error('Buy this food in Shop before feeding ' + companion + '.');
         motion.setValue(0);
         setFlight({ item, y: item.y * unit - scrollY.current });
         const finished = await new Promise<boolean>((resolve) => {
@@ -85,12 +90,14 @@ export function ShopScreen() {
         });
         if (finished) {
           await feedPet(item.img);
-          setMessage('Milo enjoyed the ' + item.name.toLowerCase() + '!');
+          setMessage(companion + ' enjoyed the ' + item.name.toLowerCase() + '!');
         }
       } else if (care && tab !== 'food' && owned) {
         await equipPetItem(tab, item.img);
+        setMessage(item.name + (tab === 'dress' ? ' equipped.' : ' placed in the room.'));
       } else if (!owned) {
         await purchase(item.img, item.price);
+        setMessage('Bought ' + item.name + ' for ' + item.price + ' coins. Use it from ' + (tab === 'food' ? 'Feed' : labels[tab]) + ' in the pet room.');
       }
     } catch (cause) {
       setMessage(
@@ -163,7 +170,7 @@ export function ShopScreen() {
             const verb = tab === 'dress' ? 'Wear ' : 'Place ';
             const label = usingFood
               ? owned
-                ? 'Feed Milo ' + item.name
+                ? 'Feed ' + companion + ' ' + item.name
                 : item.name + ' — buy in Shop first'
               : equipped
                 ? item.name + ' equipped'
@@ -198,9 +205,10 @@ export function ShopScreen() {
                     {artwork}
                   </Pressable>
                 ) : (
-                  <View style={rect(item.x, item.y, item.w, item.h)}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={'Preview ' + item.name}
+                    onPress={() => setPreview(item)} style={rect(item.x, item.y, item.w, item.h)}>
                     {artwork}
-                  </View>
+                  </Pressable>
                 )}
                 <Pressable
                   accessibilityRole="button"
@@ -230,9 +238,9 @@ export function ShopScreen() {
             resizeMode="stretch"
           />
           <Image
-            accessibilityLabel="Milo"
+            accessibilityLabel={companion}
             source={
-              worn?.img === 'dressRedBandanaScarf'
+              companion !== 'Milo' ? portrait : worn?.img === 'dressRedBandanaScarf'
                 ? art.wornPuppy
                 : art.foodPuppy
             }
@@ -243,11 +251,11 @@ export function ShopScreen() {
               width: 160 * unit,
               height: 252 * unit,
             }}
-            resizeMode="cover"
+            resizeMode={companion === 'Milo' ? 'cover' : 'contain'}
           />
         </View>
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          {worn && worn.img !== 'dressRedBandanaScarf' && (
+          {worn && (companion !== 'Milo' || worn.img !== 'dressRedBandanaScarf') && (
             <Image
               source={art[worn.img]}
               accessibilityLabel={worn.name + ' equipped'}
@@ -277,7 +285,7 @@ export function ShopScreen() {
           )}
           {flight && (
             <Animated.Image
-              accessibilityLabel="Feeding Milo"
+              accessibilityLabel={'Feeding ' + companion}
               source={art[flight.item.img]}
               resizeMode="contain"
               style={{
@@ -316,7 +324,7 @@ export function ShopScreen() {
         </View>
         <View style={s.back}>
           <BackButton
-            label="Back to Milo’s room"
+            label={'Back to ' + companion + '’s room'}
             onPress={() => router.dismissTo('/pet')}
           />
         </View>
@@ -327,11 +335,23 @@ export function ShopScreen() {
             style={[s.notice, { backgroundColor: colors.cream }]}
           >
             <Caption>
-              {message || wallet.error || 'Feed Milo with food bought in Shop.'}
+              {message || wallet.error || 'Feed ' + companion + ' with food bought in Shop.'}
             </Caption>
           </View>
         )}
       </View>
+      <Modal transparent visible={!!preview} onRequestClose={() => setPreview(undefined)}>
+        {preview && (
+          <View style={s.previewScrim}>
+            <View style={[s.previewCard, { backgroundColor: colors.surface }]} accessibilityViewIsModal>
+              <AppText accessibilityRole="header" role="sectionHeading">{preview.name}</AppText>
+              <Image source={art[preview.img]} resizeMode="contain" style={s.previewArt} />
+              <AppText tone="muted">{wallet.owned.includes(preview.img) ? 'Owned' : preview.price + ' coins'}</AppText>
+              <Button variant="outlined" onPress={() => setPreview(undefined)}>Close preview</Button>
+            </View>
+          </View>
+        )}
+      </Modal>
     </View>
   );
 }
@@ -394,6 +414,9 @@ function PurchaseFace({
 }
 
 const s = StyleSheet.create({
+  previewScrim: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20, backgroundColor: '#0008' },
+  previewCard: { width: '100%', maxWidth: 360, alignItems: 'center', padding: 20, borderRadius: 20, gap: 12 },
+  previewArt: { width: 160, height: 160 },
   screen: { flex: 1, alignItems: 'center', backgroundColor: palette.cream },
   dimArtwork: { opacity: 0.48 },
   face: {

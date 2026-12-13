@@ -286,7 +286,8 @@ function MissionRun({ order }: { order: Claim | null }) {
       )}
       {menuOpen && <SideNavigation onClose={() => setMenuOpen(false)} onNavigate={(destination) => {
         setMenuOpen(false);
-        router.push(destination);
+        if (destination.startsWith('/home/')) router.dismissTo(destination);
+        else router.push(destination);
       }} />}
     </SafeAreaView>
   );

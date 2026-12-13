@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { useRecipientSession } from '@/shared/recipientSession';
 
 export const pets = [
   { companion: 'Milo', portrait: require('../home/assets/milo.png') },
@@ -20,4 +21,12 @@ export function useAdoptedPet() {
     return () => { active = false; };
   }, []));
   return pet;
+}
+
+export function useCompanion() {
+  const adopted = useAdoptedPet();
+  const { role } = useRecipientSession();
+  if (role === 'volunteer') return pets[1];
+  if (role === 'donor') return pets[2];
+  return adopted ?? pets[0];
 }

@@ -14,6 +14,14 @@ const voiceSamples = {
   packaged: { name: 'Canned chickpeas', quantity: '12 cans', text: 'Twelve unopened cans of chickpeas.' },
 };
 
+function validExpiry(value: string) {
+  const match = /^(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)(?:\s+(\d{4}))?$/i.exec(value.trim());
+  if (!match) return false;
+  const month = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].indexOf(match[2].toLowerCase());
+  const day = Number(match[1]);
+  return day > 0 && day <= new Date(Number(match[3] ?? new Date().getFullYear()), month + 1, 0).getDate();
+}
+
 function createListingId() {
   if (Platform.OS !== 'web' || typeof globalThis.crypto?.randomUUID === 'function') return uuid.v4();
   const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
@@ -43,6 +51,12 @@ export function SurplusFormScreen({ type }: { type: 'packaged' | 'prepared' }) {
   const savingRef = useRef(false);
   const listingId = useRef<string | undefined>(undefined);
   const sample = voiceSamples[type];
+  const timeValid = prepared
+    ? /^(?:(?:[01]?\d|2[0-3]):[0-5]\d|(?:0?[1-9]|1[0-2]):[0-5]\d\s*[ap]m)$/i.test(expiryOrPreparation.trim())
+    : validExpiry(expiryOrPreparation);
+  const count = Number(/^(\d+(?:\.\d+)?)(?:\s+\S.*)?$/.exec(quantity.trim())?.[1]);
+  const quantityValid = Number.isFinite(count) && count > 0 && (!prepared || Number.isInteger(count));
+  const windowValid = !prepared || /^[1-9]\d*\s*(?:mins?|minutes?|hrs?|hours?)$/i.test(goodFor.trim());
   useEffect(() => () => clearTimeout(voiceTimer.current), []);
 
   async function choosePhoto() {
@@ -83,9 +97,8 @@ export function SurplusFormScreen({ type }: { type: 'packaged' | 'prepared' }) {
 
   function checkListing() {
     setShowValidation(true);
-    if (![name, quantity, location, expiryOrPreparation].every(value => value.trim())
-        || (prepared && !goodFor.trim())) {
-      setError('Fill in the required fields above to continue.');
+    if (!name.trim() || !location.trim() || !timeValid || !quantityValid || !windowValid) {
+      setError('Check the highlighted fields above to continue.');
       return;
     }
     setError('');
@@ -177,8 +190,10 @@ export function SurplusFormScreen({ type }: { type: 'packaged' | 'prepared' }) {
         </View>
         <View style={s.fieldHalf}>
           <Field
-            label={prepared ? 'Number of portions' : 'Quantity'}
-            error={required(quantity)}
+            label={prepared ? 'Number of portions' : 'Quantity (e.g. cans or packs)'}
+            error={showValidation && !quantityValid
+              ? prepared ? 'Enter a whole number of portions greater than zero.' : 'Enter a positive quantity, such as 12 cans or 1.5 kg.'
+              : undefined}
             value={quantity}
             onChangeText={setQuantity}
             placeholder={prepared ? '15 portions' : '12 cans'}
@@ -189,16 +204,16 @@ export function SurplusFormScreen({ type }: { type: 'packaged' | 'prepared' }) {
         {prepared ? (
           <>
             <View style={s.fieldHalf}>
-              <Field label="Preparation time" error={required(expiryOrPreparation)} value={expiryOrPreparation} onChangeText={setExpiryOrPreparation} placeholder="8:30 PM" />
+              <Field label="Preparation time" error={showValidation && !timeValid ? 'Use a time such as 8:30 PM or 20:30.' : undefined} value={expiryOrPreparation} onChangeText={setExpiryOrPreparation} placeholder="8:30 PM" />
             </View>
             <View style={s.fieldHalf}>
-              <Field label="Good for" error={required(goodFor)} value={goodFor} onChangeText={setGoodFor} placeholder="3 hours" />
+              <Field label="Good for" error={showValidation && !windowValid ? 'Use a duration such as 3 hours or 30 minutes.' : undefined} value={goodFor} onChangeText={setGoodFor} placeholder="3 hours" />
             </View>
           </>
         ) : (
           <>
             <View style={s.fieldHalf}>
-              <Field label="Expiry date" error={required(expiryOrPreparation)} value={expiryOrPreparation} onChangeText={setExpiryOrPreparation} placeholder="15 Mar 2027" />
+              <Field label="Expiry date" error={showValidation && !timeValid ? 'Use a calendar date such as 15 Mar 2027.' : undefined} value={expiryOrPreparation} onChangeText={setExpiryOrPreparation} placeholder="15 Mar 2027" />
             </View>
             <View style={s.fieldHalf}>
               <Field label="Food description" value={description} onChangeText={setDescription} placeholder="Unopened 400 g cans." />

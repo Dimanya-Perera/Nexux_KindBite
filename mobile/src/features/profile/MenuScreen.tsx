@@ -1,6 +1,6 @@
 import { usePreviewName } from '@/shared/previewIdentity';
-import { useRecipientSession } from '@/shared/recipientSession';
-import { roleLabels } from '@/shared/roles';
+import { enterRolePreview, useRecipientSession } from '@/shared/recipientSession';
+import { roleLabels, roles, type Role } from '@/shared/roles';
 import { themedStyles } from '@/ui/ThemeProvider';
 import { useRouter } from 'expo-router';
 import { ScreenBackdrop } from '@/ui/ScreenBackdrop';
@@ -9,7 +9,7 @@ import { Animated, Easing, Image, Modal, Platform, Pressable, ScrollView, StyleS
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fontKey, layout } from '@/ui/theme';
 
-type Destination = '/profile' | '/community/settings' | '/community/support';
+type Destination = '/profile' | '/community/settings' | '/community/support' | `/home/${Role}`;
 
 interface SideNavigationProps {
   onClose: () => void;
@@ -117,6 +117,23 @@ export function SideNavigation({ onClose, onNavigate }: SideNavigationProps) {
               </Pressable>
 
               <View style={styles.divider} />
+              <View style={styles.rolePreview}>
+                <Text accessibilityRole="header" style={styles.roleTitle}>Role preview</Text>
+                {roles.map((previewRole) => (
+                  <Pressable key={previewRole} accessibilityRole="button"
+                    accessibilityLabel={'Preview ' + roleLabels[previewRole] + ' home'}
+                    accessibilityState={{ selected: previewRole === role }}
+                    onPress={() => {
+                      enterRolePreview(previewRole);
+                      onNavigate(`/home/${previewRole}`);
+                    }}
+                    style={[styles.roleButton, previewRole === role && styles.activeRole]}
+                  >
+                    <Text style={styles.roleLabel}>{roleLabels[previewRole]}</Text>
+                    <Image source={icons.chevron} style={styles.smallIcon} />
+                  </Pressable>
+                ))}
+              </View>
               <View style={styles.menuItems}>
                 <MenuItem label="Settings" icon={icons.settings} onPress={() => onNavigate('/community/settings')} />
                 <MenuItem
@@ -226,6 +243,14 @@ const useStyles = themedStyles(palette => StyleSheet.create({
   profileLevel: { fontFamily: medium, fontSize: 11, lineHeight: 16, color: palette.mutedOlive },
   divider: { backgroundColor: palette.divider, height: 1 },
   menuItems: { gap: 8 },
+  rolePreview: { gap: 6 },
+  roleTitle: { fontFamily: semibold, fontSize: 14, color: palette.primaryText },
+  roleButton: {
+    minHeight: layout.minimumTouchTarget, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: palette.cardBorder, backgroundColor: palette.softNeutral,
+  },
+  activeRole: { backgroundColor: palette.mint, borderColor: palette.mintBorder },
+  roleLabel: { fontFamily: semibold, fontSize: 14, color: palette.tealInk },
   item: {
     minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12,
     paddingLeft: 10, paddingRight: 12, paddingVertical: 4, borderWidth: 1, borderRadius: 14,

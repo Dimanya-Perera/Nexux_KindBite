@@ -514,7 +514,7 @@ function RoleProfile({ role }: { role: Role }) {
                 <Icon source={art.camera} size={16} />
               </Pressable>
             </View>
-            <View style={{ flex: 1, gap: 4 }}>
+            <View style={s.identity}>
               <Label size={22} weight={600} color={p.forest}>
                 {profile.name}
               </Label>
@@ -528,10 +528,6 @@ function RoleProfile({ role }: { role: Role }) {
                 </View>
               )}
               <Label>{roleLabels[role]} • Surplus Champion</Label>
-              <View style={s.inline}>
-                <Icon source={art.pin} size={14} />
-                <Label size={12}>Moratuwa, Sri Lanka</Label>
-              </View>
             </View>
             <Pressable
               disabled={!ready}
@@ -545,6 +541,10 @@ function RoleProfile({ role }: { role: Role }) {
               <Icon source={art.pencil} size={14} />
               <Label color={p.forest}>Edit</Label>
             </Pressable>
+          </View>
+          <View style={s.inline}>
+            <Icon source={art.pin} size={14} />
+            <Label size={12}>Moratuwa, Sri Lanka</Label>
           </View>
           <View style={s.between}>
             <Label weight={600}>Level 5</Label>
@@ -570,7 +570,7 @@ function RoleProfile({ role }: { role: Role }) {
         </View>
         <View>
           <Label size={12}>YOUR KINDNESS IMPACT</Label>
-          <View style={s.row}>
+          <View style={[s.row, s.impactRow]}>
             {[
               ['42', 'Meals rescued', art.meals],
               ['18', 'Volunteer missions', art.missions],
@@ -795,6 +795,8 @@ const useStyles = themedStyles((p) =>
       gap: 10,
     },
     row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    identity: { flex: 1, minWidth: 0, gap: 4 },
+    impactRow: { alignItems: 'stretch' },
     inline: { flexDirection: 'row', alignItems: 'center', gap: 5 },
     between: {
       flexDirection: 'row',
