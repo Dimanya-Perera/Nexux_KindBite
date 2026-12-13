@@ -9,7 +9,7 @@ import { useRecipientSession } from '@/shared/recipientSession';
 import { roleLabels } from '@/shared/roles';
 import { useWallet } from '@/shared/wallet';
 import { fontKey } from '@/ui/theme';
-import { useTheme } from '@/ui/ThemeProvider';
+import { useTheme, type ThemePreference } from '@/ui/ThemeProvider';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -139,7 +139,7 @@ function useReduceMotionSetting() {
 export function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const { width: viewportWidth } = useWindowDimensions();
-  const { isDark, toggle } = useTheme();
+  const { isDark, preference, setPreference } = useTheme();
   const router = useRouter();
   const { role } = useRecipientSession();
   const name = usePreviewName(role);
@@ -159,6 +159,7 @@ export function SettingsScreen() {
   const [prefs, setPrefs] = useState<Preferences>(defaultPreferences);
   const [language, setLanguage] = useState<LanguageCode>('en');
   const [confirming, setConfirming] = useState<'logout' | 'delete'>();
+  const [pickingTheme, setPickingTheme] = useState(false);
   const savedPulse = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
@@ -204,8 +205,9 @@ export function SettingsScreen() {
     celebrate();
   }
 
-  function changeTheme() {
-    toggle();
+  function selectTheme(next: ThemePreference) {
+    setPreference(next);
+    setPickingTheme(false);
     celebrate();
   }
 
@@ -218,7 +220,7 @@ export function SettingsScreen() {
   }
 
   function pressRow(row: SettingsRow) {
-    if (row.kind === 'value' && row.id === 'theme') changeTheme();
+    if (row.kind === 'value' && row.id === 'theme') setPickingTheme(true);
     else if (row.kind === 'value' && row.id === 'language') changeLanguage();
     else if (row.kind === 'action') setConfirming(row.id);
   }
@@ -232,7 +234,9 @@ export function SettingsScreen() {
     .join(' or ')}`;
 
   function valueFor(id: ValueId) {
-    if (id === 'theme') return themeNames[isDark ? 'dark' : 'light'];
+    if (id === 'theme') {
+      return preference === 'dark' ? 'Dark' : preference === 'system' ? 'System' : 'Light';
+    }
     if (id === 'language') {
       return `${languageOption.name} (${language.toUpperCase()})`;
     }
@@ -516,6 +520,16 @@ export function SettingsScreen() {
           </View>
         ))}
       </ScrollView>
+
+      {pickingTheme ? (
+        <ThemePickerDialog
+          current={preference}
+          scale={scale}
+          colors={colors}
+          onCancel={() => setPickingTheme(false)}
+          onSelect={selectTheme}
+        />
+      ) : null}
 
       {confirming ? (
         <ConfirmDialog
@@ -1041,6 +1055,132 @@ function ConfirmDialog({
             </Text>
           </Pressable>
         </View>
+      </View>
+    </View>
+  );
+}
+
+const THEME_OPTIONS: { value: ThemePreference; label: string; description: string }[] = [
+  { value: 'light', label: 'Light', description: 'Always use light appearance' },
+  { value: 'dark', label: 'Dark', description: 'Always use dark appearance' },
+  { value: 'system', label: 'System', description: 'Match your device settings' },
+];
+
+function ThemePickerDialog({
+  current,
+  scale,
+  colors,
+  onCancel,
+  onSelect,
+}: {
+  current: ThemePreference;
+  scale: number;
+  colors: typeof LIGHT;
+  onCancel: () => void;
+  onSelect: (value: ThemePreference) => void;
+}) {
+  return (
+    <View style={[styles.dialogOverlay, { backgroundColor: colors.scrim }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Dismiss theme selector"
+        onPress={onCancel}
+        style={StyleSheet.absoluteFill}
+      />
+      <View
+        style={{
+          width: '100%',
+          maxWidth: 360 * scale,
+          borderRadius: 24 * scale,
+          padding: 22 * scale,
+          backgroundColor: colors.card,
+          borderWidth: 1,
+          borderColor: colors.border,
+        }}
+      >
+        <Text
+          style={{
+            fontFamily: BOLD,
+            fontSize: 20 * scale,
+            lineHeight: 26 * scale,
+            color: colors.ink,
+            includeFontPadding: false,
+          }}
+        >
+          Choose Theme
+        </Text>
+        <View style={{ marginTop: 14 * scale, gap: 10 * scale }}>
+          {THEME_OPTIONS.map(option => {
+            const active = option.value === current;
+            return (
+              <Pressable
+                key={option.value}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                onPress={() => onSelect(option.value)}
+                style={({ pressed }) => [
+                  {
+                    paddingHorizontal: 14 * scale,
+                    paddingVertical: 12 * scale,
+                    borderRadius: 14 * scale,
+                    borderWidth: 1.5,
+                    borderColor: active ? colors.accent : colors.border,
+                    backgroundColor: active ? colors.profile : colors.card,
+                  },
+                  pressed && styles.pressedControl,
+                ]}
+              >
+                <Text
+                  style={{
+                    fontFamily: SEMIBOLD,
+                    fontSize: 16 * scale,
+                    color: colors.ink,
+                    includeFontPadding: false,
+                  }}
+                >
+                  {option.label}
+                </Text>
+                <Text
+                  style={{
+                    marginTop: 2 * scale,
+                    fontFamily: REGULAR,
+                    fontSize: 13 * scale,
+                    color: colors.soft,
+                    includeFontPadding: false,
+                  }}
+                >
+                  {option.description}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          onPress={onCancel}
+          style={({ pressed }) => [
+            {
+              marginTop: 14 * scale,
+              minHeight: 44 * scale,
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: 12 * scale,
+              backgroundColor: colors.toggleOff,
+            },
+            pressed && styles.pressedControl,
+          ]}
+        >
+          <Text
+            style={{
+              fontFamily: SEMIBOLD,
+              fontSize: 15 * scale,
+              color: colors.ink,
+              includeFontPadding: false,
+            }}
+          >
+            Cancel
+          </Text>
+        </Pressable>
       </View>
     </View>
   );
