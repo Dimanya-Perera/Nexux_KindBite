@@ -1,93 +1,76 @@
-import { randomUUID } from 'expo-crypto';
-import { launchImageLibraryAsync } from 'expo-image-picker';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Image } from 'react-native';
-import { AppText, Button, Card, Field } from '@/ui';
-import { ScreenHeading } from '@/ui/ScreenHeading';
-import { publishDonation } from './donations';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { BackButton } from '@/ui/BackButton';
+import { AppText, Screen } from '@/ui';
+import { themedStyles } from '@/ui/ThemeProvider';
 
 export function SurplusScreen() {
   const router = useRouter();
-  const [kind, setKind] = useState('Prepared meals');
-  const [name, setName] = useState('');
-  const [quantity, setQuantity] = useState('');
-  const [location, setLocation] = useState('');
-  const [until, setUntil] = useState('');
-  const [photo, setPhoto] = useState<string>();
-  const [review, setReview] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  const deadline = kind === 'Prepared meals' ? 'Usable until' : 'Expiry date';
-  const home = () => router.dismissTo('/home/donor');
-
-  async function pickPhoto() {
-    try {
-      const result = await launchImageLibraryAsync({ quality: 0.5, base64: true });
-      if (!result.canceled) {
-        const asset = result.assets[0];
-        setPhoto(asset.base64 ? 'data:image/jpeg;base64,' + asset.base64 : asset.uri);
-        setError('');
-      }
-    } catch {
-      setError('Could not open the photo. Try again.');
-    }
-  }
-
-  async function submit() {
-    if (saving) return;
-    setSaving(true);
-    try {
-      await publishDonation({
-        id: randomUUID(), name: name.trim(), quantity: quantity.trim(), kind,
-        location: location.trim(), until: until.trim(), photo, date: new Date().toLocaleDateString(),
-      });
-      router.replace('/surplus/history');
-    } catch {
-      setError('Could not save the listing. Try again.');
-      setSaving(false);
-    }
-  }
-
+  const s = useStyles();
   return (
-    <ScreenHeading title={review ? 'Review donation' : 'Add Surplus Food'}>
-      {photo && <Image source={{ uri: photo }} style={{ width: '100%', height: 160 }} />}
-      {review ? (
-        <>
-          <Card>
-            <AppText role="subheading">{name}</AppText>
-            <AppText>{kind} · {quantity}</AppText>
-            <AppText>{location}</AppText>
-            <AppText>{deadline} · {until}</AppText>
-          </Card>
-          <Button disabled={saving} onPress={submit}>Confirm listing</Button>
-          <Button disabled={saving} variant="outlined" onPress={() => setReview(false)}>Edit details</Button>
-        </>
-      ) : (
-        <>
-          {['Prepared meals', 'Packaged food'].map(type => (
-            <Button key={type} variant={kind === type ? 'vibrant' : 'outlined'} onPress={() => {
-              if (type !== kind) setUntil('');
-              setKind(type);
-            }}>{type}</Button>
-          ))}
-          <Button variant="outlined" onPress={pickPhoto}>{photo ? 'Change photo' : 'Add photo'}</Button>
-          <Field label="Food name" value={name} onChangeText={setName} />
-          <Field label="Quantity" value={quantity} onChangeText={setQuantity} />
-          <Field label="Pickup location" value={location} onChangeText={setLocation} />
-          <Field label={deadline} value={until} onChangeText={setUntil} />
-          <Button onPress={() => {
-            if (![name, quantity, location, until].every(value => value.trim())) {
-              setError('Complete all four fields before reviewing.');
-              return;
-            }
-            setError('');
-            setReview(true);
-          }}>Review donation</Button>
-        </>
-      )}
-      {!!error && <AppText tone="danger">{error}</AppText>}
-      <Button variant="ghost" disabled={saving} onPress={home}>Discard</Button>
-    </ScreenHeading>
+    <Screen>
+      <BackButton onPress={() => router.canGoBack() ? router.back() : router.replace('/home')} />
+      <AppText role="pageHeading" tone="brand" accessibilityRole="header">Add surplus</AppText>
+      <AppText role="subheading">Share your surplus food</AppText>
+      <AppText tone="muted">
+        Choose a food type, then add what you're donating, how much is available,
+        and where it can be picked up.
+      </AppText>
+      <View style={s.options}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add packaged food"
+          onPress={() => router.push('/surplus/packaged')}
+          style={s.choice}
+        >
+          <View style={s.packagedArt}>
+            <Image source={require('../pet/assets/foodMilkBottle.png')} resizeMode="contain" style={s.packagedImage} />
+            <Image source={require('../pet/assets/foodCookie.png')} resizeMode="contain" style={s.cookieImage} />
+          </View>
+          <View style={s.choiceBody}>
+            <View style={s.choiceCopy}>
+              <AppText role="subheading" tone="brand">Packaged Food</AppText>
+              <AppText role="secondaryBody" tone="muted">Sealed items like cans, cartons and snacks.</AppText>
+            </View>
+            <AppText role="subheading" tone="brand">›</AppText>
+          </View>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add prepared food"
+          onPress={() => router.push('/surplus/prepared')}
+          style={s.choice}
+        >
+          <Image source={require('../home/assets/rice-curry.png')} resizeMode="cover" style={s.preparedArt} />
+          <View style={s.choiceBody}>
+            <View style={s.choiceCopy}>
+              <AppText role="subheading" tone="brand">Prepared Food</AppText>
+              <AppText role="secondaryBody" tone="muted">Cooked meals and ready-to-eat dishes.</AppText>
+            </View>
+            <AppText role="subheading" tone="brand">›</AppText>
+          </View>
+        </Pressable>
+      </View>
+    </Screen>
   );
 }
+
+const useStyles = themedStyles(palette => StyleSheet.create({
+  options: { gap: 16 },
+  choice: {
+    overflow: 'hidden', borderRadius: 16, borderWidth: 1,
+    borderColor: palette.cardBorder, backgroundColor: palette.surface,
+  },
+  packagedArt: {
+    height: 150, backgroundColor: '#dfe9c9', alignItems: 'center',
+    justifyContent: 'center', flexDirection: 'row',
+  },
+  packagedImage: { width: 90, height: 120 },
+  cookieImage: { width: 110, height: 110 },
+  preparedArt: { width: '100%', height: 150, backgroundColor: '#f7eee3' },
+  choiceBody: {
+    minHeight: 92, padding: 16, flexDirection: 'row', alignItems: 'center',
+    justifyContent: 'space-between', gap: 12,
+  },
+  choiceCopy: { flex: 1, gap: 4 },
+}));

@@ -106,11 +106,24 @@ function Stars({
   );
 }
 export function CompletionScreen() {
-  const { role, order } = useLocalSearchParams<{
+  const { role, order, donation, name, quantity, type } = useLocalSearchParams<{
     role?: string;
     order?: string;
+    donation?: string;
+    name?: string;
+    quantity?: string;
+    type?: string;
   }>();
   const { claim, ready, error } = useRecipientSession();
+  if (role === 'donor' && donation === 'confirmed' && name && quantity) {
+    return (
+      <DonationSuccess
+        name={Array.isArray(name) ? name[0] : name}
+        quantity={Array.isArray(quantity) ? quantity[0] : quantity}
+        type={Array.isArray(type) ? type[0] : type}
+      />
+    );
+  }
   if (role === 'volunteer' && order && missions.some(mission => mission.id === order))
     return <MissionReceipt key={order} order={order} />;
   if (!ready) return <AppText>{error || 'Loading order…'}</AppText>;
@@ -124,6 +137,72 @@ export function CompletionScreen() {
     return <Redirect href="/home" />;
   return <Receipt key={claim.id + role} role={role} order={claim.id} rewardEligible delivery={claim.method === 'delivery'} />;
 }
+
+function DonationSuccess({
+  name,
+  quantity,
+  type,
+}: {
+  name?: string;
+  quantity?: string;
+  type?: string;
+}) {
+  const router = useRouter();
+  const s = useStyles();
+
+  return (
+    <BackdropScrollView style={s.page} contentContainerStyle={s.donationContent}>
+      <View style={s.donationHero}>
+        <View style={s.donationConfetti} accessible={false}>
+          <View style={[s.confettiDot, s.confettiOne]} />
+          <View style={[s.confettiDot, s.confettiTwo]} />
+          <View style={[s.confettiDot, s.confettiThree]} />
+          <View style={[s.confettiDot, s.confettiFour]} />
+          <View style={[s.confettiDot, s.confettiFive]} />
+        </View>
+        <View style={s.donationPetFrame}>
+          <Image
+            source={heroes.donor}
+            resizeMode="contain"
+            style={s.donationPet}
+            accessibilityLabel="Happy penguin"
+          />
+        </View>
+      </View>
+
+      <AppText role="pageHeading" tone="brand">
+        Congratulations!
+      </AppText>
+      <AppText role="secondaryBody" tone="muted">
+        Your donation has made a difference. Thank you for sharing kindness!
+      </AppText>
+
+      <View style={s.donationSummary}>
+        <View style={s.donationSummaryHeader}>
+          <AppText role="subheading">Donation summary</AppText>
+          <View style={s.confirmedBadge}>
+            <AppText role="caption" tone="brand">Successfully Confirmed</AppText>
+          </View>
+        </View>
+        <View style={s.donationSummaryRow}>
+          <View style={s.flex}>
+            <AppText role="secondaryBody" tone="brand">{name}</AppText>
+            <AppText role="caption" tone="muted">{type === 'prepared' ? 'Prepared Food' : 'Packaged Food'}</AppText>
+          </View>
+          <View style={s.donationQuantity}>
+            <AppText role="caption" tone="muted">Quantity donated</AppText>
+            <AppText role="secondaryBody" tone="brand">{quantity}</AppText>
+          </View>
+        </View>
+      </View>
+
+      <AppText tone="muted">Order rewards are available after the handover is confirmed.</AppText>
+      <Button onPress={() => router.replace('/food-map')}>Back to Map</Button>
+      <Button variant="outlined" onPress={() => router.replace('/surplus/history')}>View Donation History</Button>
+    </BackdropScrollView>
+  );
+}
+
 function MissionReceipt({ order }: { order: string }) {
   const [confirmed, setConfirmed] = useState<boolean | null>(null);
   useEffect(() => {
@@ -546,6 +625,33 @@ const useStyles = themedStyles(
     ({
       page: { flex: 1, backgroundColor: c.surface },
       content: { padding: 20, gap: 20 },
+      donationContent: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 24, gap: 16 },
+      donationHero: {
+        height: 210, alignItems: 'center', justifyContent: 'center', position: 'relative',
+      },
+      donationPetFrame: {
+        width: 180, height: 180, borderRadius: 90, backgroundColor: c.softNeutral,
+        alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
+      },
+      donationPet: { width: 170, height: 170 },
+      donationConfetti: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
+      confettiDot: { position: 'absolute', width: 8, height: 20, borderRadius: 4 },
+      confettiOne: { left: 26, top: 62, backgroundColor: '#F59E0B', transform: [{ rotate: '-35deg' }] },
+      confettiTwo: { left: 54, top: 112, backgroundColor: '#728C14', transform: [{ rotate: '30deg' }] },
+      confettiThree: { right: 58, top: 52, backgroundColor: '#F59E0B', transform: [{ rotate: '35deg' }] },
+      confettiFour: { right: 26, top: 112, backgroundColor: '#F59E0B', transform: [{ rotate: '-25deg' }] },
+      confettiFive: { left: 92, top: 20, backgroundColor: '#16A34A', transform: [{ rotate: '45deg' }] },
+      donationSummary: {
+        borderWidth: 1, borderColor: c.cardBorder, borderRadius: 16,
+        backgroundColor: c.mint, padding: 16, gap: 12,
+      },
+      donationSummaryHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+      confirmedBadge: {
+        backgroundColor: c.petSage, borderRadius: 100,
+        paddingHorizontal: 8, paddingVertical: 6,
+      },
+      donationSummaryRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+      donationQuantity: { alignItems: 'flex-end' },
       between: {
         flexDirection: 'row',
         alignItems: 'center',
