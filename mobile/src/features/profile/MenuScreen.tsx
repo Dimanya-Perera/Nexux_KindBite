@@ -157,7 +157,7 @@ export function SideNavigation({ onClose, onNavigate }: SideNavigationProps) {
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() => router.replace('/account')}
+                  onPress={() => router.replace('/login')}
                   style={[styles.dialogAction, styles.confirm]}
                 >
                   <Text style={[styles.dialogActionLabel, styles.confirmLabel]}>Yes, Log Out</Text>

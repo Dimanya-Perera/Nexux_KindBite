@@ -525,7 +525,7 @@ export function SettingsScreen() {
           onCancel={() => setConfirming(undefined)}
           onConfirm={() => {
             setConfirming(undefined);
-            router.replace('/account');
+            router.replace('/login');
           }}
         />
       ) : null}
