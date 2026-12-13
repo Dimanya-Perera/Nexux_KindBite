@@ -1,7 +1,7 @@
 import { useAdoptedPet } from './adoption';
 import { useRecipientSession } from '@/shared/recipientSession';
 import { themedStyles, useTheme } from '@/ui/ThemeProvider';
-import { Button } from '@/ui';
+import { AppText, Button } from '@/ui';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -15,7 +15,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { BackdropScrollView } from '@/ui/ScreenBackdrop';
-import { careForPet, finishCelebration, useWallet } from '@/shared/wallet';
+import { careForPet, finishCelebration, petCareXp, useWallet } from '@/shared/wallet';
 import { palette as p } from '@/ui/theme';
 import { art, type Artwork } from './art';
 import { Caption, Picture } from './PetUI';
@@ -178,6 +178,9 @@ export function PetScreen() {
     [playing, setPlaying] = useState(false),
     [error, setError] = useState('');
   const ball = useRef(new Animated.Value(0)).current;
+  const pettingFeedback = useRef(new Animated.Value(0)).current;
+  const pettingPending = useRef(false);
+  const [showPettingFeedback, setShowPettingFeedback] = useState(false);
   const [roomHeight, setRoomHeight] = useState(0);
   const { width: viewportWidth, height: viewportHeight } =
     useWindowDimensions();
@@ -203,6 +206,7 @@ export function PetScreen() {
   );
   const threshold = wallet.level === 5 ? 500 : 1000;
   useEffect(() => () => ball.stopAnimation(), [ball]);
+  useEffect(() => () => pettingFeedback.stopAnimation(), [pettingFeedback]);
   function shop(tab: ShopTab, mode: 'shop' | 'care' = 'shop') {
     router.push({
       pathname: '/pet/shop',
@@ -211,6 +215,28 @@ export function PetScreen() {
   }
   function care() {
     careForPet().catch(() => setError('Could not save pet progress.'));
+  }
+  async function petCompanion() {
+    if (!wallet.ready || pettingPending.current) return;
+    pettingPending.current = true;
+    try {
+      await careForPet();
+      pettingFeedback.stopAnimation();
+      pettingFeedback.setValue(0);
+      setShowPettingFeedback(true);
+      Animated.timing(pettingFeedback, {
+        toValue: 1,
+        duration: 1100,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: Platform.OS !== 'web',
+      }).start(({ finished }) => {
+        if (finished) setShowPettingFeedback(false);
+      });
+    } catch {
+      setError('Could not save pet progress.');
+    } finally {
+      pettingPending.current = false;
+    }
   }
   function play() {
     if (playing) return;
@@ -310,6 +336,15 @@ export function PetScreen() {
                 />
               )}
             </View>
+            {showPettingFeedback && (
+              <Animated.View pointerEvents="none" style={[s.pettingFeedback, {
+                opacity: pettingFeedback.interpolate({ inputRange: [0, 0.65, 1], outputRange: [1, 1, 0] }),
+                transform: [{ translateY: pettingFeedback.interpolate({ inputRange: [0, 1], outputRange: [0, -22] }) }],
+              }]}>
+                <Picture name="dashboardGameIcon1" size={20} />
+                <AppText role="secondaryBody" tone="brand" accessibilityLiveRegion="polite">{name} loved that! +{petCareXp} XP</AppText>
+              </Animated.View>
+            )}
             {wallet.celebrating ? (
               <>
                 <Confetti />
@@ -325,8 +360,8 @@ export function PetScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={'Pet ' + name}
-                  disabled={!petting}
-                  onPress={care}
+                  disabled={!petting || !wallet.ready}
+                  onPress={petCompanion}
                   style={[
                     StyleSheet.absoluteFill,
                     { cursor: petting ? 'pointer' : 'auto' },
@@ -575,6 +610,11 @@ const useStyles = themedStyles((p) =>
       borderRadius: 20,
     },
     room: { borderRadius: 24, overflow: 'hidden', backgroundColor: p.cream },
+    pettingFeedback: {
+      position: 'absolute', alignSelf: 'center', bottom: '48%', zIndex: 2,
+      flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8,
+      backgroundColor: p.cream, borderColor: p.warmBorder, borderWidth: 1, borderRadius: 20,
+    },
     nightRoom: { opacity: 0.58 },
     full: { width: '100%', height: '100%' },
     roomDecoration: {

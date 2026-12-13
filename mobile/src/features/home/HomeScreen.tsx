@@ -141,7 +141,7 @@ function RoleHome({ role, withoutPet, choosing }: { role: Role; withoutPet: bool
           <HomeMapPreview variant={mapVariant} onOpen={openMap} />
           {role === 'donor' && <HomeAction onPress={() => openRoute('/surplus')}>Add Surplus Food</HomeAction>}
           {role === 'volunteer' && <HomeAction onPress={openMap}>Explore Missions</HomeAction>}
-          {role === 'recipient' && <HomeAction outlined={withoutPet} onPress={openMap}>Explore Food</HomeAction>}
+          {role === 'recipient' && <HomeAction outlined={withoutPet} onPress={() => openRoute('/food-map')}>Explore Food</HomeAction>}
         </View>
         <View style={styles.listings}>
           <Heading lineHeight={32}>{content.listingTitle}</Heading>

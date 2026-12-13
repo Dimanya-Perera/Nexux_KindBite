@@ -115,9 +115,10 @@ export const purchase = (id: string, price: number) =>
     if (price > w.coins) throw Error('Not enough Kindness Coins.');
     return { ...w, coins: w.coins - price, owned: [...w.owned, id] };
   });
+export const petCareXp = 35;
 function gainPetExperience(w: Wallet): Wallet {
   if (w.celebrating) return w;
-  const xp = w.xp + 35;
+  const xp = w.xp + petCareXp;
   const threshold = w.level === 5 ? 500 : 1000;
   return xp < threshold
     ? { ...w, xp }

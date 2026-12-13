@@ -1,12 +1,24 @@
 import { uuid } from 'expo';
 import * as Picker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Image, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackButton } from '@/ui/BackButton';
 import { AppText, Button, Field, Screen } from '@/ui';
 import { themedStyles, useTheme } from '@/ui/ThemeProvider';
 import { publishDonation } from './donations';
+
+const voiceSamples = {
+  prepared: { name: 'Rice and vegetable curry', quantity: '15 portions', text: 'Fifteen portions of rice and vegetable curry.' },
+  packaged: { name: 'Canned chickpeas', quantity: '12 cans', text: 'Twelve unopened cans of chickpeas.' },
+};
+
+function createListingId() {
+  if (Platform.OS !== 'web' || typeof globalThis.crypto?.randomUUID === 'function') return uuid.v4();
+  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+}
 
 export function SurplusFormScreen({ type }: { type: 'packaged' | 'prepared' }) {
   const router = useRouter();
@@ -21,9 +33,17 @@ export function SurplusFormScreen({ type }: { type: 'packaged' | 'prepared' }) {
   const [description, setDescription] = useState('');
   const [storageNotes, setStorageNotes] = useState('');
   const [goodFor, setGoodFor] = useState('3 hours');
-  const [voicePreview, setVoicePreview] = useState('');
+  const [voicePreview, setVoicePreview] = useState<string>();
+  const [listening, setListening] = useState(false);
+  const voiceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [quality, setQuality] = useState<'checking' | 'pass' | 'fail'>();
+  const [showValidation, setShowValidation] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const listingId = useRef<string | undefined>(undefined);
+  const sample = voiceSamples[type];
+  useEffect(() => () => clearTimeout(voiceTimer.current), []);
 
   async function choosePhoto() {
     try {
@@ -31,12 +51,17 @@ export function SurplusFormScreen({ type }: { type: 'packaged' | 'prepared' }) {
         mediaTypes: ['images'],
         allowsEditing: true,
         aspect: [4, 3],
-        quality: 0.55,
+        quality: 0.35,
         base64: true,
       });
       if (!result.canceled) {
         const asset = result.assets[0];
-        setPhotoUri(asset.base64 ? 'data:image/jpeg;base64,' + asset.base64 : asset.uri);
+        const photo = asset.base64 ? 'data:image/jpeg;base64,' + asset.base64 : asset.uri;
+        if (!photo.startsWith('data:') || photo.length > 600_000) {
+          setError('Choose a smaller photo or continue without one.');
+          return;
+        }
+        setPhotoUri(photo);
         setError('');
       }
     } catch {
@@ -45,41 +70,63 @@ export function SurplusFormScreen({ type }: { type: 'packaged' | 'prepared' }) {
   }
 
   function useVoice() {
-    setVoicePreview(prepared
-      ? 'Fifteen portions of rice and vegetable curry.'
-      : 'Twelve unopened cans of chickpeas.');
+    if (voiceTimer.current !== undefined) return;
+    setListening(true);
+    setVoicePreview(undefined);
     setError('');
+    voiceTimer.current = setTimeout(() => {
+      voiceTimer.current = undefined;
+      setVoicePreview(sample.text);
+      setListening(false);
+    }, 1400);
+  }
+
+  function checkListing() {
+    setShowValidation(true);
+    if (![name, quantity, location, expiryOrPreparation].every(value => value.trim())
+        || (prepared && !goodFor.trim())) {
+      setError('Fill in the required fields above to continue.');
+      return;
+    }
+    setError('');
+    setQuality('checking');
   }
 
   async function confirmListing() {
-    if (saving) return;
-    if (![name, quantity, location, expiryOrPreparation].every(value => value.trim())
-        || (prepared && !goodFor.trim())) {
-      setError('Please complete the food name, quantity, pickup location, and time fields.');
-      return;
-    }
+    if (savingRef.current) return;
+    savingRef.current = true;
     setSaving(true);
     setError('');
     try {
+      listingId.current ??= createListingId();
       await publishDonation({
-        id: uuid.v4(),
+        id: listingId.current,
         name: name.trim(),
         quantity: quantity.trim(),
         kind: prepared ? 'Prepared meals' : 'Packaged food',
         location: location.trim(),
         until: prepared ? `Good for ${goodFor.trim()}` : expiryOrPreparation.trim(),
+        preparedAt: prepared ? expiryOrPreparation.trim() : undefined,
+        description: description.trim() || undefined,
+        storageNotes: storageNotes.trim() || undefined,
         photo: photoUri,
         date: new Date().toLocaleDateString(),
       });
-      router.replace({
-        pathname: '/completion',
-        params: { role: 'donor', donation: 'confirmed', name: name.trim(), quantity: quantity.trim(), type },
-      });
     } catch {
-      setError('Could not save the listing. Try again.');
+      setError(photoUri ? 'Could not save the listing. Try again or edit it to remove the photo.' : 'Could not save the listing. Try again.');
+      return;
+    } finally {
+      savingRef.current = false;
       setSaving(false);
     }
+    setQuality(undefined);
+    router.replace({
+      pathname: '/completion',
+      params: { role: 'donor', donation: 'confirmed', name: name.trim(), quantity: quantity.trim(), type },
+    });
   }
+
+  const required = (value: string) => showValidation && !value.trim() ? 'Required' : undefined;
 
   return (
     <Screen>
@@ -106,9 +153,12 @@ export function SurplusFormScreen({ type }: { type: 'packaged' | 'prepared' }) {
           </View>
         </View>
         {photoUri ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Change food photo" onPress={choosePhoto}>
-            <Image source={{ uri: photoUri }} resizeMode="cover" style={s.photoThumb} accessibilityLabel="Selected food photo" />
-          </Pressable>
+          <View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Change food photo" onPress={choosePhoto}>
+              <Image source={{ uri: photoUri }} resizeMode="cover" style={s.photoThumb} accessibilityLabel="Selected food photo" />
+            </Pressable>
+            <Button variant="ghost" onPress={() => setPhotoUri(undefined)}>Remove photo</Button>
+          </View>
         ) : (
           <Button variant="outlined" onPress={choosePhoto}>Upload</Button>
         )}
@@ -119,6 +169,7 @@ export function SurplusFormScreen({ type }: { type: 'packaged' | 'prepared' }) {
         <View style={s.fieldHalf}>
           <Field
             label="Food name"
+            error={required(name)}
             value={name}
             onChangeText={setName}
             placeholder={prepared ? 'Rice & veggie curry' : 'Canned chickpeas'}
@@ -127,6 +178,7 @@ export function SurplusFormScreen({ type }: { type: 'packaged' | 'prepared' }) {
         <View style={s.fieldHalf}>
           <Field
             label={prepared ? 'Number of portions' : 'Quantity'}
+            error={required(quantity)}
             value={quantity}
             onChangeText={setQuantity}
             placeholder={prepared ? '15 portions' : '12 cans'}
@@ -137,16 +189,16 @@ export function SurplusFormScreen({ type }: { type: 'packaged' | 'prepared' }) {
         {prepared ? (
           <>
             <View style={s.fieldHalf}>
-              <Field label="Preparation time" value={expiryOrPreparation} onChangeText={setExpiryOrPreparation} placeholder="8:30 PM" />
+              <Field label="Preparation time" error={required(expiryOrPreparation)} value={expiryOrPreparation} onChangeText={setExpiryOrPreparation} placeholder="8:30 PM" />
             </View>
             <View style={s.fieldHalf}>
-              <Field label="Good for" value={goodFor} onChangeText={setGoodFor} placeholder="3 hours" />
+              <Field label="Good for" error={required(goodFor)} value={goodFor} onChangeText={setGoodFor} placeholder="3 hours" />
             </View>
           </>
         ) : (
           <>
             <View style={s.fieldHalf}>
-              <Field label="Expiry date" value={expiryOrPreparation} onChangeText={setExpiryOrPreparation} placeholder="15 Mar 2027" />
+              <Field label="Expiry date" error={required(expiryOrPreparation)} value={expiryOrPreparation} onChangeText={setExpiryOrPreparation} placeholder="15 Mar 2027" />
             </View>
             <View style={s.fieldHalf}>
               <Field label="Food description" value={description} onChangeText={setDescription} placeholder="Unopened 400 g cans." />
@@ -171,13 +223,19 @@ export function SurplusFormScreen({ type }: { type: 'packaged' | 'prepared' }) {
           placeholder="Keep cool and dry."
         />
       )}
-      <Field label="Pickup location" value={location} onChangeText={setLocation} />
+      <Field label="Pickup location" error={required(location)} value={location} onChangeText={setLocation} />
 
       <View style={s.voiceHeading}>
         <AppText role="subheading">♩ Voice input</AppText>
-        <Button variant="outlined" onPress={useVoice}>Record voice</Button>
+        <Button variant="outlined" disabled={listening} onPress={useVoice}>Record voice</Button>
       </View>
-      <View style={s.transcript}>
+      {listening ? (
+        <View style={s.aiCard}>
+          <ActivityIndicator color={colors.primaryText} />
+          <AppText tone="brand" accessibilityLiveRegion="polite">Listening…</AppText>
+          <AppText role="caption" tone="muted">Voice input preview</AppText>
+        </View>
+      ) : voicePreview !== undefined ? <View style={s.transcript}>
         <AppText role="caption" tone="muted">Transcription preview (editable)</AppText>
         <TextInput
           accessibilityLabel="Voice transcription preview"
@@ -188,23 +246,48 @@ export function SurplusFormScreen({ type }: { type: 'packaged' | 'prepared' }) {
           style={s.transcriptInput}
           multiline
         />
-      </View>
-
-      <View style={s.aiCard}>
-        <AppText role="secondaryBody" tone="brand">AI food verification: Pending</AppText>
-        <AppText role="secondaryBody" tone="muted">
-          {prepared
-            ? 'Upload a meal photo to start the check.'
-            : 'Upload a label photo to check the expiry date.'}
-        </AppText>
-      </View>
+        <Button variant="outlined" disabled={!voicePreview.trim()} onPress={() => {
+          if (voicePreview === sample.text) {
+            setName(current => current || sample.name);
+            setQuantity(current => current || sample.quantity);
+          }
+          setDescription(voicePreview.trim());
+        }}>Use voice details</Button>
+      </View> : null}
 
       {error ? <AppText role="secondaryBody" tone="danger" accessibilityLiveRegion="polite">{error}</AppText> : null}
       <View style={s.actions}>
-        <Button disabled={saving} variant="outlined" onPress={() => setError('Review and correct the highlighted details.')}>Edit</Button>
         <Button disabled={saving} variant="softNeutral" onPress={() => router.replace('/surplus')}>Discard</Button>
       </View>
-      <Button disabled={saving} onPress={confirmListing}>Confirm Donation</Button>
+      <Button disabled={saving || listening} onPress={checkListing}>Review and save listing</Button>
+      <Modal visible={quality !== undefined} animationType="slide" onRequestClose={() => { if (!saving) setQuality(undefined); }}>
+        <SafeAreaView style={s.modal}>
+          <Screen>
+            <BackButton label="Back to listing" onPress={() => { if (!saving) setQuality(undefined); }} />
+            <AppText role="pageHeading" tone="brand" accessibilityRole="header">AI quality check</AppText>
+            <AppText role="secondaryBody" tone="muted">This check is simulated and advisory. Review the listing before sharing it.</AppText>
+            <View style={s.aiCard}>
+              {quality === 'checking' && <ActivityIndicator color={colors.primaryText} />}
+              <AppText role="subheading" tone={quality === 'fail' ? 'danger' : 'brand'} accessibilityLiveRegion="polite">
+                {quality === 'pass' ? 'Check passed' : quality === 'fail' ? 'Check could not verify the listing' : 'Checking food quality…'}
+              </AppText>
+              <AppText role="secondaryBody" tone="muted">{name} · {quantity}</AppText>
+              {quality === 'fail' && <AppText role="secondaryBody">Review the photo, food details and pickup window before confirming.</AppText>}
+            </View>
+            {quality === 'checking' ? <>
+              <Button variant="outlined" onPress={() => setQuality('pass')}>Simulate pass</Button>
+              <Button variant="outlined" onPress={() => setQuality('fail')}>Simulate fail</Button>
+            </> : <>
+              {!!error && <AppText tone="danger" accessibilityLiveRegion="polite">{error}</AppText>}
+              <Button disabled={saving} onPress={confirmListing}>
+                {saving ? 'Saving…' : quality === 'fail' ? 'Save after manual review' : 'Save listing'}
+              </Button>
+              <Button variant="outlined" disabled={saving} onPress={() => setQuality(undefined)}>Edit listing</Button>
+              <Button variant="softNeutral" disabled={saving} onPress={() => { setQuality(undefined); router.replace('/surplus'); }}>Discard listing</Button>
+            </>}
+          </Screen>
+        </SafeAreaView>
+      </Modal>
     </Screen>
   );
 }
@@ -234,4 +317,5 @@ const useStyles = themedStyles(palette => StyleSheet.create({
     borderRadius: 12, backgroundColor: palette.cream, padding: 16, gap: 4,
   },
   actions: { flexDirection: 'row', gap: 12 },
+  modal: { flex: 1, backgroundColor: palette.surface },
 }));
