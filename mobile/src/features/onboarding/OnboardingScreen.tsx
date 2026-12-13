@@ -302,15 +302,27 @@ export function OnboardingScreen() {
   useEffect(() => {
     if (reduceMotion === null || reduceMotion || screenReader || interacted.current) return;
 
-    const timers = [
-      setTimeout(() => goTo(1, { announce: true }), AUTO_FIRST_MS),
-      setTimeout(() => goTo(2, { announce: true }), AUTO_FIRST_MS + AUTO_NEXT_MS),
-    ];
-    autoTimers.current = timers;
+    let cancelled = false;
+    let activeTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const scheduleNext = (delay: number) => {
+      activeTimer = setTimeout(() => {
+        if (cancelled || interacted.current) return;
+        const nextIndex = (indexRef.current + 1) % onboardingSlides.length;
+        goTo(nextIndex, { announce: true });
+        scheduleNext(AUTO_NEXT_MS);
+      }, delay);
+      autoTimers.current = [activeTimer];
+    };
+
+    scheduleNext(AUTO_FIRST_MS);
 
     return () => {
-      timers.forEach(clearTimeout);
-      autoTimers.current = autoTimers.current.filter(timer => !timers.includes(timer));
+      cancelled = true;
+      if (activeTimer !== null) {
+        clearTimeout(activeTimer);
+        autoTimers.current = autoTimers.current.filter(timer => timer !== activeTimer);
+      }
     };
   }, [goTo, reduceMotion, screenReader]);
 
