@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fontKey } from '@/ui/theme';
 import { AuthBackButton, useAuthScale } from './AuthFlow';
+import { clearRegistrationDraft } from './registrationDraft';
 
 const DESIGN = {
   width: 440,
@@ -138,7 +139,10 @@ export function AccountScreen() {
     router.push({ pathname: '/account/details', params: { role: selectedRole } });
   };
 
-  const openLogin = () => router.replace('/login');
+  const openLogin = () => {
+    clearRegistrationDraft();
+    router.replace('/login');
+  };
 
   return (
     <View style={styles.screen}>

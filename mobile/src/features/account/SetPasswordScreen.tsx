@@ -134,9 +134,12 @@ export function SetPasswordScreen() {
     if (!canSave) return;
     const identifier =
       typeof params.identifier === 'string' ? params.identifier.trim() : '';
-    router.replace(
-      identifier ? { pathname: '/login', params: { identifier } } : '/login',
-    );
+    // Return to the existing login screen and drop the reset steps from history.
+    if (identifier) {
+      router.dismissTo({ pathname: '/login', params: { identifier } });
+    } else {
+      router.dismissTo('/login');
+    }
   };
 
   const focusProps = (key: string) => ({

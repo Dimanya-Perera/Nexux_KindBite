@@ -18,6 +18,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fontKey, palette } from '@/ui/theme';
 import { useReduceMotion } from './AuthFlow';
+import { clearRegistrationDraft } from './registrationDraft';
 
 // Design units from the 440 x 956 login frames (04A email, 04B phone).
 const DESIGN = {
@@ -209,7 +210,11 @@ export function LoginScreen() {
   const segmentThumbWidth = Math.max((trackWidth - segmentPad * 2) / 2, 0);
   const segmentThumbRadius = (DESIGN.segmentRadius - DESIGN.segmentPadding - 1) * scale;
 
-  const logIn = () => router.replace('/home');
+  const logIn = () => {
+    // Drop any half-finished registration so it cannot prefill a later sign-up.
+    clearRegistrationDraft();
+    router.replace('/home');
+  };
   const openProvider = (provider: 'google' | 'apple') =>
     router.push(`/sign-in?provider=${provider}`);
 
