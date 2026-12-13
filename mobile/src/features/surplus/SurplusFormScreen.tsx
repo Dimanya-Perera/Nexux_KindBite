@@ -1,4 +1,4 @@
-import { randomUUID } from 'expo-crypto';
+import { uuid } from 'expo';
 import * as Picker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -62,7 +62,7 @@ export function SurplusFormScreen({ type }: { type: 'packaged' | 'prepared' }) {
     setError('');
     try {
       await publishDonation({
-        id: randomUUID(),
+        id: uuid.v4(),
         name: name.trim(),
         quantity: quantity.trim(),
         kind: prepared ? 'Prepared meals' : 'Packaged food',

@@ -2,7 +2,7 @@ import { isRole, type Role } from './roles';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { creditHandoverReward, recordCoinGift, type GiftRole } from './wallet';
 import { getPreviewMeal, type MealId } from './previewMeals';
-import { randomUUID } from 'expo-crypto';
+import { uuid } from 'expo';
 import { useEffect, useSyncExternalStore } from 'react';
 
 export type Collection = 'pickup' | 'delivery';
@@ -92,7 +92,7 @@ export async function confirmClaim(method: Collection, mealId: MealId, quantity:
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > stock) {
       throw Error('Choose a quantity between 1 and ' + stock + '.');
     }
-    const id = randomUUID();
+    const id = uuid.v4();
     return {
       id: 'KB-' + id.slice(0, 8).toUpperCase(),
       method,
@@ -100,8 +100,8 @@ export async function confirmClaim(method: Collection, mealId: MealId, quantity:
       quantity,
       status: 'claimed',
       cancelUntil: Date.now() + 180_000,
-      pickupCode: randomUUID(),
-      deliveryCode: randomUUID(),
+      pickupCode: uuid.v4(),
+      deliveryCode: uuid.v4(),
     };
   });
   publish({ cancelledAt: null });
