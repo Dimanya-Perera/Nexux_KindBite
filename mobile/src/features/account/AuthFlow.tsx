@@ -302,12 +302,6 @@ export function AuthActionButton({
 
 export const authWeb = StyleSheet.create({
   target: { cursor: 'pointer' },
-  focusRing: {
-    outlineStyle: 'solid',
-    outlineWidth: 2,
-    outlineColor: authColors.brand,
-    outlineOffset: 2,
-  },
   inputNoRing: { outlineStyle: 'solid', outlineWidth: 0 },
 });
 

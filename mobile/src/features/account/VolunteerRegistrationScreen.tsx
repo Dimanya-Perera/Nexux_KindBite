@@ -104,8 +104,6 @@ export function VolunteerDetailsScreen() {
     onFocus: () => setFocused(key),
     onBlur: () => setFocused(current => (current === key ? null : current)),
   });
-  const focusRing = (key: string) =>
-    Platform.OS === 'web' && focused === key ? authWeb.focusRing : undefined;
 
   if (account?.role !== 'volunteer') return null;
 
@@ -362,11 +360,8 @@ export function VolunteerDetailsScreen() {
               marginTop: 44 * scale,
             },
             Platform.OS === 'web' && authWeb.target,
-            Platform.OS === 'web' && focused === 'continue' && authWeb.focusRing,
             pressed && canContinue && styles.pressed,
           ]}
-          onFocus={() => setFocused('continue')}
-          onBlur={() => setFocused(current => (current === 'continue' ? null : current))}
         >
           <Text
             maxFontSizeMultiplier={1.3}
@@ -458,9 +453,6 @@ export function VolunteerSafetyScreen() {
     if (side === 'front') setFrontName(asset.name);
     else setBackName(asset.name);
   };
-
-  const focusRing = (key: string) =>
-    Platform.OS === 'web' && focused === key ? authWeb.focusRing : undefined;
 
   if (account?.role !== 'volunteer') return null;
 
@@ -653,15 +645,12 @@ export function VolunteerSafetyScreen() {
           accessibilityState={{ disabled: !canComplete }}
           disabled={!canComplete}
           onPress={complete}
-          onFocus={() => setFocused('complete')}
-          onBlur={() => setFocused(current => (current === 'complete' ? null : current))}
           style={({ pressed }) => [
             styles.continueButton,
             {
               backgroundColor: canComplete ? colors.brand : colors.buttonDisabled,
               marginTop: 34 * scale,
             },
-            Platform.OS === 'web' && focused === 'complete' && authWeb.focusRing,
             pressed && canComplete && styles.pressed,
           ]}
         >
