@@ -70,7 +70,7 @@ npm --prefix mobile ci
 npm --prefix mobile start
 ```
 
-Use an Expo Go build that supports SDK 58, or an Android emulator or iOS Simulator with a compatible development client. Run `npm --prefix mobile run web` for a browser smoke test. Home opens the donor, volunteer, and recipient previews. Those previews provide entry points for screen development. Account creation, food claims, and delivery services are pending implementation.
+Use an Expo Go build that supports SDK 58, or an Android emulator or iOS Simulator with a compatible development client. Run `npm --prefix mobile run web` for a browser smoke test. Role registration opens its matching dashboard. Mock sign-in and the Home tab use the saved role, with Recipient as the default on a fresh install. For local web testing, open `/home/donor`, `/home/volunteer`, or `/home/recipient` directly. Open `/home/recipient?pet=none` to test the no-pet state.
 
 | Owner | Feature folders under `mobile/src/features/` | Route areas under `mobile/app/` |
 | --- | --- | --- |

@@ -7,7 +7,7 @@ import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-route
 import { useState, type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, type ImageSourcePropType, type TextProps } from 'react-native';
 import { enterRolePreview, useRecipientSession } from '@/shared/recipientSession';
-import { isRole, roleLabels, roles, type Role } from '@/shared/roles';
+import { isRole, type Role } from '@/shared/roles';
 import { Button, Card } from '@/ui';
 import { ScreenHeading } from '@/ui/ScreenHeading';
 import { useTheme } from '@/ui/ThemeProvider';
@@ -34,34 +34,22 @@ const homeContent = {
 };
 
 export function HomeScreen() {
-  const router = useRouter();
-  const openRole = (role: Role, withoutPet = false) => {
-    enterRolePreview(role);
-    router.push({ pathname: '/home/[role]', params: { role, ...(withoutPet ? { pet: 'none' } : {}) } });
-  };
-
-  return (
-    <ScreenHeading title="Preview a role">
-      <Card tone="warm">
-        {roles.map(role => <Button key={role} variant="outlined" onPress={() => openRole(role)}>{roleLabels[role]}</Button>)}
-        <Button variant="outlined" onPress={() => openRole('recipient', true)}>Home without pet</Button>
-      </Card>
-      <Button variant="ghost" onPress={() => router.push('/account')}>Onboarding preview</Button>
-    </ScreenHeading>
-  );
+  const { role, ready, error } = useRecipientSession();
+  if (!ready && !error) return null;
+  return <Redirect href={{ pathname: '/home/[role]', params: { role } }} />;
 }
 
 export function RoleHomeScreen() {
-  const { role, pet } = useLocalSearchParams<{ role: string; pet?: string }>();
+  const { role, pet, adopt: adoption } = useLocalSearchParams<{ role: string; pet?: string; adopt?: string }>();
   if (!isRole(role)) return <Redirect href="/home" />;
-  return <RoleHome key={role + (pet ?? '')} role={role} withoutPet={role === 'recipient' && pet === 'none'} />;
+  const withoutPet = role === 'recipient' && pet === 'none';
+  return <RoleHome key={role + (pet ?? '')} role={role} withoutPet={withoutPet} choosing={withoutPet && adoption === '1'} />;
 }
 
-function RoleHome({ role, withoutPet }: { role: Role; withoutPet: boolean }) {
+function RoleHome({ role, withoutPet, choosing }: { role: Role; withoutPet: boolean; choosing: boolean }) {
   const router = useRouter();
   const { colors } = useTheme();
   const [mapOpen, setMapOpen] = useState(false);
-  const [choosing, setChoosing] = useState(false);
   const [adoptionError, setAdoptionError] = useState('');
   const { rows } = useDonations();
   const content = homeContent[role];
@@ -101,7 +89,7 @@ function RoleHome({ role, withoutPet }: { role: Role; withoutPet: boolean }) {
         </Card>
       ))}
       {!!adoptionError && <HomeText>{adoptionError}</HomeText>}
-      <Button variant="ghost" onPress={() => setChoosing(false)}>Back</Button>
+      <Button variant="ghost" onPress={() => router.setParams({ adopt: '' })}>Back</Button>
     </ScreenHeading>
   );
 
@@ -113,7 +101,7 @@ function RoleHome({ role, withoutPet }: { role: Role; withoutPet: boolean }) {
           <HomeText size={28} lineHeight={34} weight={700} accessibilityRole="header">{content.greeting(name)}</HomeText>
           <HomeText size={14} lineHeight={20} tone="muted">{withoutPet ? 'A little kindness goes a long way.' : content.subtitle}</HomeText>
         </View>
-        {withoutPet ? <AdoptionCard onCreate={() => setChoosing(true)} /> : <CompanionCard role={role} onOpen={() => openRoute('/pet')} />}
+        {withoutPet ? <AdoptionCard onCreate={() => router.setParams({ adopt: '1' })} /> : <CompanionCard role={role} onOpen={() => openRoute('/pet')} />}
         {role === 'donor' && <DonationImpact />}
         {claim?.status === 'delivered' && (role !== 'volunteer' || claim.method === 'delivery') && (
           <HomeAction onPress={() => openRoute({ pathname: '/completion', params: { role, order: claim.id } })}>View completed order</HomeAction>
