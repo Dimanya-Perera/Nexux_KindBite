@@ -1,6 +1,7 @@
 import { isRole, type Role } from './roles';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { creditHandoverReward } from './wallet';
+import { creditHandoverReward, recordCoinGift, type GiftRole } from './wallet';
+import { getPreviewMeal, type MealId } from './previewMeals';
 import { randomUUID } from 'expo-crypto';
 import { useEffect, useSyncExternalStore } from 'react';
 
@@ -9,8 +10,10 @@ export type Stage = 'pickup' | 'delivery';
 export type Claim = {
   id: string;
   method: Collection;
+  mealId?: MealId;
+  etaAt?: number;
   cancelUntil: number;
-  status: 'claimed' | 'picked-up' | 'delivered';
+  status: 'claimed' | 'accepted' | 'picked-up' | 'delivered';
   pickupCode: string;
   deliveryCode: string;
 };
@@ -79,13 +82,14 @@ export function enterRolePreview(role: Role) {
   void AsyncStorage.setItem(roleKey, role).catch(() => {});
 }
 
-export async function confirmClaim(method: Collection) {
+export async function confirmClaim(method: Collection, mealId: MealId) {
   await update((claim) => {
     if (!session.verified || claim) throw Error('This meal cannot be claimed.');
     const id = randomUUID();
     return {
       id: 'KB-' + id.slice(0, 8).toUpperCase(),
       method,
+      mealId,
       status: 'claimed',
       cancelUntil: Date.now() + 180_000,
       pickupCode: randomUUID(),
@@ -94,9 +98,30 @@ export async function confirmClaim(method: Collection) {
   });
   publish({ cancelledAt: null });
 }
+export async function acceptDelivery(orderId: string) {
+  await update((claim) => {
+    if (session.role !== 'volunteer' || claim?.id !== orderId ||
+        claim.method !== 'delivery' || claim.status !== 'claimed') {
+      throw Error('This delivery is no longer available to accept.');
+    }
+    const minutes = getPreviewMeal(claim.mealId).minutes;
+    return { ...claim, status: 'accepted', etaAt: Date.now() + minutes * 2 * 60_000 };
+  });
+}
+
+export async function sendOrderGift(orderId: string, to: GiftRole, coins: number) {
+  await load();
+  const claim = session.claim;
+  if (session.role !== 'recipient' || !claim || claim.id !== orderId ||
+      claim.status !== 'delivered' || (to === 'volunteer' && claim.method !== 'delivery')) {
+    throw Error('Gifts are available after a confirmed handover.');
+  }
+  await recordCoinGift(orderId, to, coins);
+}
+
 export async function cancelClaim() {
   await update((claim) => {
-    if (claim?.status !== 'claimed' || Date.now() >= claim.cancelUntil) {
+    if (!claim || (claim.status !== 'claimed' && claim.status !== 'accepted') || Date.now() >= claim.cancelUntil) {
       throw Error('This order can no longer be cancelled.');
     }
     return null;
@@ -128,13 +153,18 @@ export async function verifyHandover(
     if (code.trim() !== handoverCode(claim, stage))
       throw Error('That code does not match this order and step.');
     if (stage === 'pickup') {
-      if (claim.status !== 'claimed')
+      if (claim.method === 'delivery' && claim.status === 'claimed')
+        throw Error('Accept this delivery before confirming pickup.');
+      if (claim.status !== (claim.method === 'delivery' ? 'accepted' : 'claimed'))
         throw Error('Pickup is already confirmed.');
       if (claim.method === 'delivery' && !checklistComplete)
         throw Error('Complete the pickup checklist first.');
       return {
         ...claim,
         status: claim.method === 'pickup' ? 'delivered' : 'picked-up',
+        etaAt: claim.method === 'delivery'
+          ? Date.now() + getPreviewMeal(claim.mealId).minutes * 60_000
+          : undefined,
       };
     }
     if (claim.method !== 'delivery' || claim.status !== 'picked-up')

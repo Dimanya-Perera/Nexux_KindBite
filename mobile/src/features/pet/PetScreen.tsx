@@ -1,3 +1,5 @@
+import { useAdoptedPet } from './adoption';
+import { useRecipientSession } from '@/shared/recipientSession';
 import { themedStyles, useTheme } from '@/ui/ThemeProvider';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -161,6 +163,9 @@ function Confetti() {
   );
 }
 export function PetScreen() {
+  const adopted = useAdoptedPet();
+  const { role } = useRecipientSession();
+  const name = role === 'recipient' && adopted ? adopted.companion : 'Milo';
   const s = useStyles();
   const { isDark } = useTheme();
   const router = useRouter(),
@@ -237,7 +242,7 @@ export function PetScreen() {
               YOUR LITTLE GOOD
             </Caption>
             <Caption size={titleSize} weight={700}>
-              Milo’s room
+              {name}’s room
             </Caption>
           </View>
           <View style={s.wallet}>
@@ -300,7 +305,7 @@ export function PetScreen() {
               <>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Pet Milo"
+                  accessibilityLabel={'Pet ' + name}
                   disabled={!petting}
                   onPress={care}
                   style={[
@@ -408,10 +413,10 @@ export function PetScreen() {
                   </Caption>
                 </View>
                 <Caption size={24} weight={700} color={p.forest}>
-                  Milo reached Level {wallet.level}! 🎉
+                  {name} reached Level {wallet.level}! 🎉
                 </Caption>
                 <Caption>
-                  Your kindness helped Milo grow stronger &amp; happier!
+                  Your kindness helped {name} grow stronger &amp; happier!
                 </Caption>
                 <View style={s.levelProgress}>
                   <Caption>

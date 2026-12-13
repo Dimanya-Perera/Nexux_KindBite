@@ -1,3 +1,5 @@
+import { acceptDelivery, handoverCode, useRecipientSession, verifyHandover, type Claim } from '@/shared/recipientSession';
+import { getPreviewMeal } from '@/shared/previewMeals';
 import { ProfileAvatar } from '@/features/profile/ProfileAvatar';
 import { BackButton } from '@/ui/BackButton';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -25,13 +27,19 @@ const checklist = [
 export function VolunteerScreen() {
   const { mission: id } = useLocalSearchParams<{ mission?: string }>();
   const mission = id === undefined ? missions[0] : missions.find(item => item.id === id);
+  const { claim, ready, error } = useRecipientSession();
+  if (error) return <Label>{error}</Label>;
+  if (!ready) return null;
   if (!mission) return <Redirect href="/home/volunteer" />;
-  return <MissionContext.Provider value={mission}><MissionRun key={mission.id} /></MissionContext.Provider>;
+  const order = claim?.method === 'delivery' && getPreviewMeal(claim.mealId).id === mission.id ? claim : null;
+  return <MissionContext.Provider value={mission}><MissionRun key={order?.id ?? mission.id} order={order} /></MissionContext.Provider>;
 }
 
-function MissionRun() {
+function MissionRun({ order }: { order: Claim | null }) {
   const mission = useMission();
-  const storageKey = missionRunKey(mission.id);
+  const storageKey = missionRunKey(order?.id ?? mission.id);
+  const [scanError, setScanError] = useState('');
+  const [pending, setPending] = useState(false);
   const [damaged, setDamaged] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [storageError, setStorageError] = useState(false);
@@ -68,6 +76,18 @@ function MissionRun() {
           return;
         }
       }
+      if (order?.status === 'delivered') {
+        setHandover('delivery');
+        setVerified('delivery');
+        setScreen('success');
+      } else if (order?.status === 'picked-up') {
+        setVerified('pickup');
+        if (!raw || JSON.parse(raw).verified !== 'pickup') {
+          setScreen('map');
+          setHandover('delivery');
+          setShowInspection(false);
+        }
+      }
       setLoaded(true);
     }).catch(() => { if (active) setStorageError(true); });
     return () => { active = false; };
@@ -98,8 +118,35 @@ function MissionRun() {
     setScreen('scanner');
   }
 
-  function readSample(valid: boolean) {
+  async function claimMission() {
+    if (pending) return;
+    setPending(true);
+    setScanError('');
+    try {
+      if (order?.status === 'claimed') await acceptDelivery(order.id);
+      setScreen('map');
+    } catch (cause) {
+      setScanError(cause instanceof Error ? cause.message : 'Could not accept delivery.');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function readSample(valid: boolean) {
+    if (pending) return;
     if (screen !== 'scanner' || (pickup && !inspected) || currentHandoverVerified) return;
+    setScanError('');
+    if (valid && order) {
+      setPending(true);
+      try {
+        await verifyHandover(order.id, handover, handoverCode(order, handover), inspected);
+      } catch (cause) {
+        setScanError(cause instanceof Error ? cause.message : 'Could not confirm handover.');
+        return;
+      } finally {
+        setPending(false);
+      }
+    }
     setScannedAt(new Date());
     if (valid) setVerified(handover);
     setScreen(valid ? 'success' : 'failed');
@@ -111,7 +158,7 @@ function MissionRun() {
       setHandover('delivery');
       setScreen('map');
     } else if (confirmed) {
-      router.push({ pathname: '/completion', params: { role: 'volunteer', order: mission.id } });
+      router.push({ pathname: '/completion', params: { role: 'volunteer', order: order?.id ?? mission.id } });
     }
   }
 
@@ -176,7 +223,8 @@ function MissionRun() {
         </View>
       )}
       <ScrollView key={screen} contentContainerStyle={[styles.body, screen === 'map' && styles.mapBody, result && styles.resultBody]}>
-        {screen === 'mission' && <Mission onClaim={() => setScreen('map')} />}
+        {!!scanError && <Label>{scanError}</Label>}
+        {screen === 'mission' && <Mission onClaim={claimMission} />}
         {screen === 'map' && (
           <Delivery
             pickup={pickup}
