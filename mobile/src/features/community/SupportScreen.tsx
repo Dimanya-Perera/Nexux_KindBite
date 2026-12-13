@@ -64,7 +64,9 @@ export function SupportScreen() {
   const [reportSent, setReportSent] = useState(false);
 
   useEffect(() => {
-    void loadLanguage().then(setLanguage).catch(() => {});
+    void loadLanguage().then(value => {
+      if (value) setLanguage(value);
+    }).catch(() => {});
   }, []);
 
   const cycleLanguage = () => {
