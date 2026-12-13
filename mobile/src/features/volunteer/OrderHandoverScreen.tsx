@@ -142,6 +142,7 @@ function Scanner({
   async function verify(value: string) {
     if (scanning.current) return;
     scanning.current = true;
+    setError('');
     setCamera(false);
     try {
       await verifyHandover(claim.id, stage, value, complete);
@@ -159,6 +160,11 @@ function Scanner({
       <AppText>
         Order {claim.id} ·{' '}
         {stage === 'pickup' ? 'Confirm pickup' : 'Confirm delivery'}
+      </AppText>
+      <AppText role="secondaryBody" tone="muted">
+        {stage === 'delivery' ? 'Scan the QR code shown by the recipient on Delivery status.'
+          : volunteer ? 'Ask the donor to open Order handover and show the pickup QR code.'
+            : 'Ask the recipient to show the pickup QR code from their current order.'}
       </AppText>
       {volunteer && stage === 'pickup' && (
         <>
@@ -219,8 +225,9 @@ function Scanner({
       )}
       <Field
         label="Handover code"
+        placeholder="Paste the code shown with the QR"
         value={code}
-        onChangeText={setCode}
+        onChangeText={(value) => { setCode(value); setError(''); }}
         autoCapitalize="none"
         autoCorrect={false}
         editable={complete}

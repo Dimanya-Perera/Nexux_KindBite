@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { previewMeals, type PreviewMeal } from '@/shared/previewMeals';
@@ -62,6 +62,8 @@ export function FoodMapScreen() {
   const s = useStyles();
   const { colors } = useTheme();
   const { role } = useRecipientSession();
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const missionsOnly = role === 'volunteer' && mode === 'missions';
   const { rows, error } = useDonations();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
@@ -88,7 +90,7 @@ export function FoodMapScreen() {
     const matchesSearch = listing.name.toLowerCase().includes(query)
       || listing.location.toLowerCase().includes(query);
     const matchesFilter = filter === 'all' || listing.type === filter;
-    return matchesSearch && matchesFilter;
+    return matchesSearch && matchesFilter && (!missionsOnly || !!listing.meal);
   });
   if (closestFirst) matches.sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity));
   const pages = Math.ceil(matches.length / markerPositions.length);
@@ -121,7 +123,7 @@ export function FoodMapScreen() {
     <BackdropScrollView style={[s.page, { backgroundColor: colors.surface }]} contentContainerStyle={s.content}>
       <View style={s.header}>
         <BackButton onPress={() => router.canGoBack() ? router.back() : router.replace('/home')} />
-        <AppText role="pageHeading" tone="brand" accessibilityRole="header">Food map</AppText>
+        <AppText role="pageHeading" tone="brand" accessibilityRole="header">{missionsOnly ? 'Explore Missions' : 'Food map'}</AppText>
       </View>
       {!!error && <AppText tone="danger">Could not load saved listings.</AppText>}
       <View style={s.controls}>
@@ -206,9 +208,9 @@ export function FoodMapScreen() {
             <View style={s.packageIcon}><AppText role="subheading" tone="inverse">▣</AppText></View>
             <View style={s.searchIcon}><AppText role="subheading" tone="brand">⌕</AppText></View>
           </View>
-          <AppText role="sectionHeading" tone="brand" accessibilityRole="header">No food found!</AppText>
+          <AppText role="sectionHeading" tone="brand" accessibilityRole="header">{missionsOnly ? 'No missions found' : 'No food found!'}</AppText>
           <AppText role="secondaryBody" tone="muted">
-            No nearby food matches your filters.{'\n'}Clear them to see more options.
+            {missionsOnly ? 'No nearby missions match your filters.' : 'No nearby food matches your filters.'}{'\n'}Clear them to see more options.
           </AppText>
           <Button onPress={() => { setSearch(''); setFilter('all'); resetSelection(); }}>Clear filters</Button>
         </View>

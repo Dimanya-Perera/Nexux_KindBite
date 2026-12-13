@@ -13,6 +13,7 @@ import { ScreenHeading } from '@/ui/ScreenHeading';
 import { useTheme } from '@/ui/ThemeProvider';
 import { fontKey, palette } from '@/ui/theme';
 import { ExpandedHomeMap, HomeMapPreview, type HomeMapVariant } from './HomeMap';
+import { formatMealQuantity, getPreviewMeal } from '@/shared/previewMeals';
 
 const milo = require('./assets/milo.png');
 const homeContent = {
@@ -140,7 +141,7 @@ function RoleHome({ role, withoutPet, choosing }: { role: Role; withoutPet: bool
           </View>
           <HomeMapPreview variant={mapVariant} onOpen={openMap} />
           {role === 'donor' && <HomeAction onPress={() => openRoute('/surplus')}>Add Surplus Food</HomeAction>}
-          {role === 'volunteer' && <HomeAction onPress={openMap}>Explore Missions</HomeAction>}
+          {role === 'volunteer' && <HomeAction onPress={() => openRoute({ pathname: '/food-map', params: { mode: 'missions' } })}>Explore Missions</HomeAction>}
           {role === 'recipient' && <HomeAction outlined={withoutPet} onPress={() => openRoute('/food-map')}>Explore Food</HomeAction>}
         </View>
         <View style={styles.listings}>
@@ -162,6 +163,8 @@ function RoleHome({ role, withoutPet, choosing }: { role: Role; withoutPet: bool
               listing={listing}
               role={role}
               withoutPet={withoutPet}
+              claimedQuantity={role === 'recipient' && claim && getPreviewMeal(claim.mealId).id === listing.id
+                ? formatMealQuantity(listing, claim.quantity) : undefined}
               onPress={role === 'recipient' ? () => openMeal(listing)
                 : role === 'volunteer' ? () => openMission(listing) : () => openRoute('/surplus/history')}
             />
@@ -257,8 +260,8 @@ function DonationImpact() {
   );
 }
 
-function ListingCard({ listing, role, withoutPet, onPress }: {
-  listing: (typeof listings)[number]; role: Role; withoutPet: boolean; onPress?: () => void;
+function ListingCard({ listing, role, withoutPet, onPress, claimedQuantity }: {
+  listing: (typeof listings)[number]; role: Role; withoutPet: boolean; onPress?: () => void; claimedQuantity?: string;
 }) {
   const { colors, isDark } = useTheme();
   const donor = role === 'donor';
@@ -266,17 +269,16 @@ function ListingCard({ listing, role, withoutPet, onPress }: {
   const compact = donor || withoutPet;
   const imageSize = donor ? 56 : withoutPet ? 52 : 84;
   const details = volunteer ? `To: ${listing.destination}`
-    : donor ? `${listing.quantity} · ${listing.date}` : `${listing.quantity}  ·  Good for ${listing.hours} hrs`;
-  const status = volunteer ? `Due in ${listing.hours} hrs` : donor ? listing.status : 'Available';
+    : donor ? `${listing.quantity} · ${listing.date}` : claimedQuantity ?? `${listing.quantity} · Good for ${listing.hours} hrs`;
+  const status = volunteer ? `Due in ${listing.hours} hrs` : donor ? listing.status : claimedQuantity ? 'Claimed' : 'Available';
   const content = (
     <>
       <Image source={listing.image} resizeMode="cover" style={[styles.foodPhoto, { width: imageSize, height: imageSize }]} />
       <View style={[styles.foodCopy, { gap: donor ? 4 : withoutPet ? 1 : 2 }]}>
         <View style={styles.between}>
           <HomeText size={15} lineHeight={20} weight={700} tone="title" style={styles.flex}>{listing.name}</HomeText>
-          {compact && <HomeText size={11} lineHeight={14} weight={600} tone="secondary">Prepared meals</HomeText>}
         </View>
-        {!compact && <HomeText size={11} lineHeight={14} weight={600} tone="secondary">{volunteer ? `Prepared meals · ${listing.quantity}` : 'Prepared meals'}</HomeText>}
+        <HomeText size={11} lineHeight={14} weight={600} tone="secondary">{volunteer ? `Prepared meals · ${listing.quantity}` : 'Prepared meals'}</HomeText>
         {!donor && (
           <View style={styles.between}>
             <HomeText tone="muted" style={styles.flex}>{volunteer ? `Pickup: ${listing.donor}` : listing.donor + listing.neighbourhood}</HomeText>

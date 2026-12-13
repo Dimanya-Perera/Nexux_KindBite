@@ -1,4 +1,4 @@
-import { useAdoptedPet } from './adoption';
+import { useCompanion } from './adoption';
 import { useRecipientSession } from '@/shared/recipientSession';
 import { themedStyles, useTheme } from '@/ui/ThemeProvider';
 import { AppText, Button } from '@/ui';
@@ -164,9 +164,9 @@ function Confetti() {
   );
 }
 export function PetScreen() {
-  const adopted = useAdoptedPet();
+  const { companion: name, portrait } = useCompanion();
   const { role } = useRecipientSession();
-  const name = role === 'recipient' && adopted ? adopted.companion : 'Milo';
+  const isMilo = name === 'Milo';
   const s = useStyles();
   const { isDark } = useTheme();
   const { onboarding, role: onboardingRole } = useLocalSearchParams<{ onboarding?: string; role?: string }>();
@@ -314,11 +314,12 @@ export function PetScreen() {
             ]}
           >
             <Image
-              source={art.dashboardPastelGreenPetHouse}
+              source={isMilo ? art.dashboardPastelGreenPetHouse : art.foodRoomBackground}
               style={[StyleSheet.absoluteFill, s.full, isDark && s.nightRoom]}
               resizeMode="cover"
             />
             <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+              {!isMilo && <Image source={portrait} accessibilityLabel={name} resizeMode="contain" style={s.roomCompanion} />}
               {decoration && (
                 <Image
                   accessibilityLabel={decoration.name + ' placed'}
@@ -617,6 +618,7 @@ const useStyles = themedStyles((p) =>
     },
     nightRoom: { opacity: 0.58 },
     full: { width: '100%', height: '100%' },
+    roomCompanion: { position: 'absolute', width: '86%', height: '88%', left: '7%', bottom: '6%' },
     roomDecoration: {
       position: 'absolute',
       right: '14%',
