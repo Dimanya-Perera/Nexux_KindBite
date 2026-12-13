@@ -232,7 +232,6 @@ export function AuthActionButton({
   radius = AUTH.buttonRadius,
   style,
 }: ActionButtonProps) {
-  const [focused, setFocused] = useState(false);
   const reduceMotion = useReduceMotion();
   const fill = useRef(new Animated.Value(disabled ? 0 : 1)).current;
   const firstFill = useRef(true);
@@ -264,8 +263,6 @@ export function AuthActionButton({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
       style={({ pressed }) => [
         styles.button,
         {
@@ -275,7 +272,6 @@ export function AuthActionButton({
         },
         !disabled && styles.buttonEnabled,
         Platform.OS === 'web' && !disabled && authWeb.target,
-        Platform.OS === 'web' && focused && authWeb.focusRing,
         pressed && !disabled && styles.pressed,
         style,
       ]}

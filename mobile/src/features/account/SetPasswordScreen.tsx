@@ -143,8 +143,6 @@ export function SetPasswordScreen() {
     onFocus: () => setFocused(key),
     onBlur: () => setFocused(current => (current === key ? null : current)),
   });
-  const focusRing = (key: string) =>
-    Platform.OS === 'web' && focused === key ? authWeb.focusRing : undefined;
 
   return (
     <View style={styles.screen}>
