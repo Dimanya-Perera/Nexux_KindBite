@@ -453,6 +453,7 @@ export function DeliveryScreen() {
       />
     );
   if (claim?.method !== 'delivery') return <Redirect href="/recipient" />;
+  const activeStep = claim.status === 'picked-up' ? 2 : claim.status === 'accepted' ? 0 : -1;
   return (
     <Page>
       <View style={s.note}>
@@ -468,17 +469,16 @@ export function DeliveryScreen() {
         </View>
         <View style={s.steps}>
           <View style={s.line} />
-          {['Accepted', 'Picked up', 'On the way'].map((label, i) => {
-            const activeStep = claim.status === 'picked-up' ? 2 : claim.status === 'accepted' ? 0 : -1;
-            return (
+          {['Accepted', 'Picked up', 'On the way'].map((label, index) => (
             <View style={s.step} key={label}>
               <View style={s.dot}>
-                <AppText tone="inverse">{i < activeStep ? '✓' : i === activeStep ? '●' : '○'}</AppText>
+                <AppText tone="inverse">
+                  {index < activeStep ? '✓' : index === activeStep ? '●' : '○'}
+                </AppText>
               </View>
               <AppText role="caption">{label}</AppText>
             </View>
-            );
-          })}
+          ))}
         </View>
       </View>
       <Image
@@ -502,11 +502,12 @@ export function DeliveryScreen() {
       </View>
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel="Go to QR Code"
         onPress={() => setQr(true)}
         style={s.openCode}
       >
         <Image source={require('./assets/QrIcon.png')} style={s.icon} />
-        <AppText tone="inverse" role="button">
+        <AppText tone="inverse">
           Go to QR Code
         </AppText>
       </Pressable>

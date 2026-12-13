@@ -28,6 +28,7 @@ type Session = {
 const key = 'kindbite.meal-order.v1';
 const roleKey = 'kindbite.preview-role';
 let roleSelected = false;
+let roleWrites = Promise.resolve();
 let session: Session = {
   role: 'recipient',
   verified: false,
@@ -48,7 +49,9 @@ function load() {
   return (loading ??= AsyncStorage.multiGet([key, roleKey])
     .then(([[, value], [, savedRole]]) => {
       publish({
-        ...(!roleSelected && isRole(savedRole) ? { role: savedRole } : {}),
+        ...(!roleSelected && isRole(savedRole)
+          ? { role: savedRole, verified: savedRole === 'recipient' }
+          : {}),
         claim: value ? JSON.parse(value) : null,
         ready: true,
         error: '',
@@ -76,10 +79,17 @@ function update(change: (claim: Claim | null) => Claim | null) {
 }
 // Preview roles share one local order while live account and dispatch services are pending.
 export function enterRolePreview(role: Role) {
-  if (roleSelected && session.role === role) return;
+  if (roleSelected && session.role === role && session.verified === (role === 'recipient')) return;
   roleSelected = true;
   publish({ role, verified: role === 'recipient' });
-  void AsyncStorage.setItem(roleKey, role).catch(() => {});
+  roleWrites = roleWrites.then(() => AsyncStorage.setItem(roleKey, role)).catch(() => {});
+}
+
+export async function leaveRolePreview() {
+  roleSelected = true;
+  publish({ role: 'recipient', verified: false });
+  roleWrites = roleWrites.then(() => AsyncStorage.removeItem(roleKey)).catch(() => {});
+  await roleWrites;
 }
 
 export async function confirmClaim(method: Collection, mealId: MealId) {

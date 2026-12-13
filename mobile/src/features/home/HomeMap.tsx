@@ -113,7 +113,7 @@ function MapArtwork({ variant, expanded = false, onMission }: { variant: HomeMap
             </>
           )}
           {onMission && missions.map((mission, index) => (
-            <Pressable key={mission.id} accessibilityRole="button" accessibilityLabel={mission.name}
+            <Pressable key={mission.id} accessibilityRole="button" accessibilityLabel={'Open map pin for ' + mission.name}
               onPress={() => onMission(mission)} hitSlop={6}
               style={[styles.layer, markerStyle(design.markers[index === 0 ? 1 : 0])]} />
           ))}

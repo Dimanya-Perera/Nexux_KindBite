@@ -1,5 +1,6 @@
-import { acceptDelivery, handoverCode, useRecipientSession, verifyHandover, type Claim } from '@/shared/recipientSession';
+import { useRecipientSession } from '@/shared/recipientSession';
 import { getPreviewMeal } from '@/shared/previewMeals';
+import { NotificationBell } from '@/ui/NotificationBell';
 import { ProfileAvatar } from '@/features/profile/ProfileAvatar';
 import { BackButton } from '@/ui/BackButton';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -31,15 +32,15 @@ export function VolunteerScreen() {
   if (error) return <Label>{error}</Label>;
   if (!ready) return null;
   if (!mission) return <Redirect href="/home/volunteer" />;
-  const order = claim?.method === 'delivery' && getPreviewMeal(claim.mealId).id === mission.id ? claim : null;
-  return <MissionContext.Provider value={mission}><MissionRun key={order?.id ?? mission.id} order={order} /></MissionContext.Provider>;
+  if (claim?.method === 'delivery' && getPreviewMeal(claim.mealId).id === mission.id) {
+    return <Redirect href="/volunteer-handover" />;
+  }
+  return <MissionContext.Provider value={mission}><MissionRun key={mission.id} /></MissionContext.Provider>;
 }
 
-function MissionRun({ order }: { order: Claim | null }) {
+function MissionRun() {
   const mission = useMission();
-  const storageKey = missionRunKey(order?.id ?? mission.id);
-  const [scanError, setScanError] = useState('');
-  const [pending, setPending] = useState(false);
+  const storageKey = missionRunKey(mission.id);
   const [damaged, setDamaged] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [storageError, setStorageError] = useState(false);
@@ -76,18 +77,6 @@ function MissionRun({ order }: { order: Claim | null }) {
           return;
         }
       }
-      if (order?.status === 'delivered') {
-        setHandover('delivery');
-        setVerified('delivery');
-        setScreen('success');
-      } else if (order?.status === 'picked-up') {
-        setVerified('pickup');
-        if (!raw || JSON.parse(raw).verified !== 'pickup') {
-          setScreen('map');
-          setHandover('delivery');
-          setShowInspection(false);
-        }
-      }
       setLoaded(true);
     }).catch(() => { if (active) setStorageError(true); });
     return () => { active = false; };
@@ -118,35 +107,8 @@ function MissionRun({ order }: { order: Claim | null }) {
     setScreen('scanner');
   }
 
-  async function claimMission() {
-    if (pending) return;
-    setPending(true);
-    setScanError('');
-    try {
-      if (order?.status === 'claimed') await acceptDelivery(order.id);
-      setScreen('map');
-    } catch (cause) {
-      setScanError(cause instanceof Error ? cause.message : 'Could not accept delivery.');
-    } finally {
-      setPending(false);
-    }
-  }
-
-  async function readSample(valid: boolean) {
-    if (pending) return;
+  function readSample(valid: boolean) {
     if (screen !== 'scanner' || (pickup && !inspected) || currentHandoverVerified) return;
-    setScanError('');
-    if (valid && order) {
-      setPending(true);
-      try {
-        await verifyHandover(order.id, handover, handoverCode(order, handover), inspected);
-      } catch (cause) {
-        setScanError(cause instanceof Error ? cause.message : 'Could not confirm handover.');
-        return;
-      } finally {
-        setPending(false);
-      }
-    }
     setScannedAt(new Date());
     if (valid) setVerified(handover);
     setScreen(valid ? 'success' : 'failed');
@@ -158,7 +120,7 @@ function MissionRun({ order }: { order: Claim | null }) {
       setHandover('delivery');
       setScreen('map');
     } else if (confirmed) {
-      router.push({ pathname: '/completion', params: { role: 'volunteer', order: order?.id ?? mission.id } });
+      router.push({ pathname: '/completion', params: { role: 'volunteer', order: mission.id } });
     }
   }
 
@@ -217,14 +179,13 @@ function MissionRun({ order }: { order: Claim | null }) {
             </Label>
           </View>
           <View style={styles.headerActions}>
-            <Glyph source={require('./assets/1-NotificationBell.png')} size={32} />
+            <NotificationBell source={require('./assets/1-NotificationBell.png')} size={32} />
             <ProfileAvatar onPress={() => router.push('/profile')} />
           </View>
         </View>
       )}
       <ScrollView key={screen} contentContainerStyle={[styles.body, screen === 'map' && styles.mapBody, result && styles.resultBody]}>
-        {!!scanError && <Label>{scanError}</Label>}
-        {screen === 'mission' && <Mission onClaim={claimMission} />}
+        {screen === 'mission' && <Mission onClaim={() => setScreen('map')} />}
         {screen === 'map' && (
           <Delivery
             pickup={pickup}

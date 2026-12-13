@@ -1,3 +1,4 @@
+import { leaveRolePreview } from '@/shared/recipientSession';
 import { usePreviewName } from '@/shared/previewIdentity';
 import { useRecipientSession } from '@/shared/recipientSession';
 import { roleLabels } from '@/shared/roles';
@@ -155,7 +156,10 @@ export function SideNavigation({ onClose, onNavigate }: SideNavigationProps) {
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() => router.replace('/account')}
+                  onPress={async () => {
+                    await leaveRolePreview();
+                    router.replace('/account');
+                  }}
                   style={[styles.dialogAction, styles.confirm]}
                 >
                   <Text style={[styles.dialogActionLabel, styles.confirmLabel]}>Yes, Log Out</Text>
