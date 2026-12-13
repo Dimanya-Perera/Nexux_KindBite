@@ -48,7 +48,9 @@ function load() {
   return (loading ??= AsyncStorage.multiGet([key, roleKey])
     .then(([[, value], [, savedRole]]) => {
       publish({
-        ...(!roleSelected && isRole(savedRole) ? { role: savedRole } : {}),
+        ...(!roleSelected && isRole(savedRole)
+          ? { role: savedRole, verified: savedRole === 'recipient' }
+          : {}),
         claim: value ? JSON.parse(value) : null,
         ready: true,
         error: '',

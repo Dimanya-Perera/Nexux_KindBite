@@ -1,6 +1,7 @@
 import { acceptDelivery, handoverCode, useRecipientSession, verifyHandover, type Claim } from '@/shared/recipientSession';
 import { getPreviewMeal } from '@/shared/previewMeals';
 import { ProfileAvatar } from '@/features/profile/ProfileAvatar';
+import { ProfileFooter } from '@/features/profile/ProfileFooter';
 import { BackButton } from '@/ui/BackButton';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MissionContext, missions, missionRunKey, useMission } from './missions';
@@ -253,6 +254,9 @@ function MissionRun({ order }: { order: Claim | null }) {
           />
         )}
       </ScrollView>
+      <View style={{ backgroundColor: colors.surface }}>
+        <ProfileFooter onHomePress={volunteerHome} />
+      </View>
       {showInspection && (
         <Modal visible transparent animationType="fade" onRequestClose={() => setShowInspection(false)}>
           <View style={styles.scrim}>

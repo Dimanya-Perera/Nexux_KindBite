@@ -9,9 +9,10 @@ const tabs = [
   { label: 'Leaderboard', href: '/community/leaderboard', icon: require('./assets/profile/LeaderboardTab.png'), size: 15 },
 ] as const;
 
-export function ProfileFooter({ activeTab = '/home', onHomePress }: {
+export function ProfileFooter({ activeTab = '/home', onHomePress, onPetPress }: {
   activeTab?: '/home' | '/pet' | '/community/leaderboard';
   onHomePress: () => void;
+  onPetPress?: () => void;
 }) {
   const router = useRouter();
   const { isDark, colors } = useTheme();
@@ -19,9 +20,12 @@ export function ProfileFooter({ activeTab = '/home', onHomePress }: {
     <View accessibilityRole="tablist" style={[styles.bar, isDark && { backgroundColor: colors.navSurface, borderColor: colors.chromeBorder }]}>
       {tabs.map(({ label, href, icon, size }) => {
         const active = href === activeTab;
+        const onPress = href === '/home' ? onHomePress
+          : href === '/pet' && onPetPress ? onPetPress
+          : () => router.navigate(href);
         return (
           <Pressable key={href} accessibilityRole="tab" accessibilityLabel={label}
-            accessibilityState={{ selected: active }} onPress={href === '/home' ? onHomePress : () => router.navigate(href)}
+            accessibilityState={{ selected: active }} aria-selected={active} onPress={onPress}
             style={[styles.tab, active && styles.activeTab]}>
             <Image source={icon} style={{ width: size, height: size, tintColor: active ? palette.white : colors.captionSlate }} resizeMode="contain" />
             <Text style={[styles.label, { color: colors.captionSlate }, active && styles.activeLabel]}>{label}</Text>

@@ -1,5 +1,5 @@
 import { ProfileAvatar } from '@/features/profile/ProfileAvatar';
-import { enterRolePreview } from '@/shared/recipientSession';
+import { enterRolePreview, useRecipientSession } from '@/shared/recipientSession';
 import { ThemeSwitch } from '@/ui/ThemeSwitch';
 import { NotificationBell } from '@/ui/NotificationBell';
 import { BackButton } from '@/ui/BackButton';
@@ -10,23 +10,18 @@ import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SideNavigation } from '@/features/profile/MenuScreen';
 import { ProfileFooter } from '@/features/profile/ProfileFooter';
-import { RoleHomeFooter, RoleHomeHeader } from '@/features/home/RoleHomeChrome';
-import { isRole, type Role } from '@/shared/roles';
+import { RoleHomeHeader } from '@/features/home/RoleHomeChrome';
+import { isRole } from '@/shared/roles';
 import { AppText } from '@/ui';
 import { layout } from '@/ui/theme';
-
-const tabs = [
-  { href: '/home', label: 'Home' },
-  { href: '/pet', label: 'Pet' },
-  { href: '/community/leaderboard', label: 'Leaderboard' },
-] as const;
 
 export function AppShell() {
   const styles = useStyles();
   const { isDark, colors } = useTheme();
   const pathname = usePathname();
-  const { pet } = useGlobalSearchParams<{ pet?: string }>();
+  const { pet, adopt } = useGlobalSearchParams<{ pet?: string; adopt?: string }>();
   const router = useRouter();
+  const { role, ready } = useRecipientSession();
   const [menuOpen, setMenuOpen] = useState(false);
   const isProfile = pathname === '/profile';
   const isPet = pathname === '/pet' || pathname === '/pet/shop';
@@ -35,33 +30,47 @@ export function AppShell() {
   const isSettings = pathname === '/community/settings';
   const isCompletion = pathname === '/completion';
   const isRecipient = pathname === '/recipient' || pathname.startsWith('/recipient/');
-  const inHome = pathname === '/home' || pathname.startsWith('/home/');
-  const role = pathname.startsWith('/home/') ? pathname.slice('/home/'.length) : null;
-  const isRoleHome = isRole(role);
-  const withoutPet = role === 'recipient' && pet === 'none';
-  const [lastRoleHome, setLastRoleHome] = useState<{ role: Role; withoutPet: boolean } | null>(null);
+  const roleFromPath = pathname.startsWith('/home/') ? pathname.slice('/home/'.length) : null;
+  const isRoleHome = isRole(roleFromPath);
+  const withoutPet = roleFromPath === 'recipient' && pet === 'none';
+  const choosingPet = withoutPet && adopt === '1';
+  const [returnToNoPetHome, setReturnToNoPetHome] = useState(false);
   useEffect(() => {
-    if (isRole(role)) {
-      enterRolePreview(role);
-      setLastRoleHome({ role, withoutPet });
+    if (isRole(roleFromPath)) {
+      enterRolePreview(roleFromPath);
+      setReturnToNoPetHome(withoutPet);
     }
-  }, [role, withoutPet]);
+  }, [roleFromPath, withoutPet]);
 
   function openHome() {
-    if (inHome) return;
-    if (!lastRoleHome) {
+    if (choosingPet) {
+      router.setParams({ adopt: '' });
+      return;
+    }
+    if (isRoleHome || pathname === '/home') return;
+    if (!ready) {
       router.navigate('/home');
       return;
     }
     router.dismissTo({
       pathname: '/home/[role]',
       params: {
-        role: lastRoleHome.role,
-        ...(lastRoleHome.withoutPet ? { pet: 'none' } : {}),
+        role,
+        ...(role === 'recipient' && returnToNoPetHome ? { pet: 'none' } : {}),
       },
     });
   }
-  const showTabs = inHome || tabs.some(({ href }) => href === pathname);
+
+  function openPetAdoption() {
+    if (withoutPet) {
+      router.setParams({ adopt: '1' });
+      return;
+    }
+    router.navigate({
+      pathname: '/home/[role]',
+      params: { role: 'recipient', pet: 'none', adopt: '1' },
+    });
+  }
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/home'));
 
   return (
@@ -72,7 +81,7 @@ export function AppShell() {
             <RoleHomeHeader onHome={openHome} onMenu={() => setMenuOpen(true)} onProfile={() => router.navigate('/profile')} />
           ) : (
             <View style={styles.headerRow}>
-              {(showTabs || isPet || isRecipient || isCompletion)
+              {(pathname === '/home' || isLeaderboard || isPet || isRecipient || isCompletion)
                 ? (
                   <Pressable accessibilityRole="button" accessibilityLabel="Open menu"
                     onPress={() => setMenuOpen(true)} style={styles.action}>
@@ -106,35 +115,11 @@ export function AppShell() {
         <Stack screenOptions={{ headerShown: false, contentStyle: styles.frame }} />
       </View>
       <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.footer}>
-        {(pathname === '/profile' || isRecipient || isCompletion) && <ProfileFooter onHomePress={openHome} />}
-        {(isPet || isLeaderboard) && (
-          <ProfileFooter
-            activeTab={isLeaderboard ? '/community/leaderboard' : '/pet'}
-            onHomePress={openHome}
-          />
-        )}
-        {isRoleHome && <RoleHomeFooter withoutPet={withoutPet} />}
-        {showTabs && !isPet && !isRoleHome && !isLeaderboard && (
-          <View style={styles.tabRow} accessibilityRole="tablist">
-            {tabs.map(({ href, label }) => {
-              const selected = href === '/home' ? inHome : pathname === href;
-              return (
-                <Pressable
-                  key={href}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected }}
-                  onPress={() => {
-                    if (href === '/home') openHome();
-                    else if (!selected) router.replace(href);
-                  }}
-                  style={[styles.tab, selected && styles.selectedTab]}
-                >
-                  <AppText role="navigation" tone={selected ? 'inverse' : 'default'}>{label}</AppText>
-                </Pressable>
-              );
-            })}
-          </View>
-        )}
+        <ProfileFooter
+          activeTab={isLeaderboard ? '/community/leaderboard' : isPet || choosingPet ? '/pet' : '/home'}
+          onHomePress={openHome}
+          onPetPress={withoutPet || (role === 'recipient' && returnToNoPetHome) ? openPetAdoption : undefined}
+        />
       </SafeAreaView>
       {menuOpen && (
         <SideNavigation
@@ -166,15 +151,4 @@ const useStyles = themedStyles(palette => StyleSheet.create({
   headerActions: { flexShrink: 0, flexDirection: 'row', alignItems: 'center' },
   menuIcon: { width: 20, height: 20 },
   footer: { backgroundColor: palette.surface },
-  tabRow: {
-    flexDirection: 'row', backgroundColor: palette.navSurface, borderRadius: layout.cardRadius,
-    marginHorizontal: layout.screenSideMargin, marginBottom: layout.spacing[1],
-    padding: layout.spacing[0], gap: layout.spacing[0],
-  },
-  tab: {
-    flex: 1, alignItems: 'center', justifyContent: 'center',
-    minHeight: layout.minimumTouchTarget, borderRadius: layout.buttonRadius,
-    paddingVertical: layout.spacing[0],
-  },
-  selectedTab: { backgroundColor: palette.forest },
 }));
