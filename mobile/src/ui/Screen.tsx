@@ -3,11 +3,13 @@ import type { PropsWithChildren } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { layout } from './theme';
+import { ScreenBackdrop } from './ScreenBackdrop';
 
 export function Screen({ children }: PropsWithChildren) {
   const styles = useStyles();
   return (
     <SafeAreaView style={styles.screen} edges={['left', 'right']}>
+      <ScreenBackdrop />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>

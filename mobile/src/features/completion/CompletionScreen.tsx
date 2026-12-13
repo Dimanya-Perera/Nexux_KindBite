@@ -5,10 +5,10 @@ import {
   Image,
   Modal,
   Pressable,
-  ScrollView,
   TextInput,
   View,
 } from 'react-native';
+import { BackdropScrollView } from '@/ui/ScreenBackdrop';
 import { AppText, Button } from '@/ui';
 import { themedStyles, useTheme } from '@/ui/ThemeProvider';
 import { fontKey } from '@/ui/theme';
@@ -296,7 +296,7 @@ function Receipt({ role, order, rewardEligible = false, delivery = false }: {
     />
   );
   return (
-    <ScrollView style={s.page} contentContainerStyle={s.content}>
+    <BackdropScrollView style={s.page} contentContainerStyle={s.content}>
       <View style={s.between}>
         <View style={s.status}>
           <Image
@@ -538,7 +538,7 @@ function Receipt({ role, order, rewardEligible = false, delivery = false }: {
           </View>
         </View>
       </Modal>
-    </ScrollView>
+    </BackdropScrollView>
   );
 }
 const useStyles = themedStyles(

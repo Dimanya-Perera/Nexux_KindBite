@@ -9,11 +9,11 @@ import {
   Image,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   View,
   useWindowDimensions,
 } from 'react-native';
+import { BackdropScrollView } from '@/ui/ScreenBackdrop';
 import { careForPet, finishCelebration, useWallet } from '@/shared/wallet';
 import { palette as p } from '@/ui/theme';
 import { art, type Artwork } from './art';
@@ -234,7 +234,7 @@ export function PetScreen() {
     }
   }
   return (
-    <ScrollView contentContainerStyle={s.content}>
+    <BackdropScrollView style={s.screen} contentContainerStyle={s.content}>
       <View style={{ width, gap: wallet.celebrating ? 18 : 8, flexGrow: 1 }}>
         <View style={s.heading}>
           <View>
@@ -521,15 +521,15 @@ export function PetScreen() {
           <Caption color={p.danger}>{error || wallet.error}</Caption>
         )}
       </View>
-    </ScrollView>
+    </BackdropScrollView>
   );
 }
 const useStyles = themedStyles((p) =>
   StyleSheet.create({
+    screen: { backgroundColor: p.surface },
     content: {
       alignItems: 'center',
       paddingVertical: 8,
-      backgroundColor: p.surface,
       flexGrow: 1,
     },
     wideLayout: {

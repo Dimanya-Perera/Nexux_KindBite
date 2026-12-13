@@ -4,6 +4,7 @@ import { missions, type Mission } from '../volunteer/missions';
 import { useState } from 'react';
 import { Image, Modal, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScreenBackdrop } from '@/ui/ScreenBackdrop';
 import { Button } from '@/ui';
 import { fontKey } from '@/ui/theme';
 
@@ -136,6 +137,7 @@ export function ExpandedHomeMap({ variant, onClose, onMission }: { variant: Home
   return (
     <Modal visible animationType="none" presentationStyle="fullScreen" onRequestClose={onClose}>
       <SafeAreaView style={[styles.fullScreen, { backgroundColor: colors.surface }]} accessibilityViewIsModal>
+        <ScreenBackdrop />
         <View style={[styles.toolbar, { backgroundColor: colors.surface }]}>
           <BackButton onPress={onClose} />
         </View>
