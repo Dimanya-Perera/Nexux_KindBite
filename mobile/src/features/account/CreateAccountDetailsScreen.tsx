@@ -174,7 +174,7 @@ export function CreateAccountDetailsScreen() {
     if (!canContinue || !role) return;
     const currentDraft = getRegistrationDraft();
     saveRegistrationDraft({
-      role,
+      role: role ?? 'recipient',
       fullName: fullName.trim(),
       email: email.trim(),
       countryCode: COUNTRY_CODE,
@@ -193,7 +193,7 @@ export function CreateAccountDetailsScreen() {
 
   const openProvider = (provider: 'google' | 'apple') => {
     saveRegistrationDraft({
-      role,
+      role: role ?? 'recipient',
       fullName: fullName.trim(),
       email: email.trim(),
       countryCode: COUNTRY_CODE,
