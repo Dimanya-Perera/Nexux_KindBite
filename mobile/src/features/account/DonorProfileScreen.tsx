@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fontKey } from '@/ui/theme';
-import { AuthBackButton, authWeb, useAuthScale } from './AuthFlow';
+import { AuthBackButton, useAuthScale } from './AuthFlow';
 import {
   getRegistrationDraft,
   saveDonorProfileDraft,
@@ -308,9 +308,6 @@ export function DonorProfileScreen() {
     setFoodTypes(nextFoodTypes);
     saveDonorProfileDraft({ ...profile, foodTypes: nextFoodTypes });
   };
-
-  const focusRing = (key: string) =>
-    Platform.OS === 'web' && focused === key ? authWeb.focusRing : undefined;
 
   if (!hasDonorDraft) return null;
 
@@ -788,13 +785,8 @@ export function DonorProfileScreen() {
               backgroundColor: canContinue ? colors.brand : colors.buttonDisabled,
             },
             Platform.OS === 'web' && styles.webTarget,
-            focused === 'continue' && Platform.OS === 'web'
-              ? authWeb.focusRing
-              : undefined,
             pressed && canContinue && styles.pressed,
           ]}
-          onFocus={() => setFocused('continue')}
-          onBlur={() => setFocused(null)}
         >
           <Text
             style={[

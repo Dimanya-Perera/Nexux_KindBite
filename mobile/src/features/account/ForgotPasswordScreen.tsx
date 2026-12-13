@@ -99,8 +99,6 @@ export function ForgotPasswordScreen() {
     onFocus: () => setFocused(key),
     onBlur: () => setFocused(current => (current === key ? null : current)),
   });
-  const focusRing = (key: string) =>
-    Platform.OS === 'web' && focused === key ? authWeb.focusRing : undefined;
 
   return (
     <View style={styles.screen}>
@@ -227,10 +225,8 @@ export function ForgotPasswordScreen() {
             accessibilityLabel="Back to log in"
             hitSlop={{ top: 13, bottom: 13, left: 6, right: 6 }}
             onPress={goLogin}
-            {...focusProps('login')}
             style={({ pressed }) => [
               Platform.OS === 'web' && authWeb.target,
-              focusRing('login'),
               pressed && styles.pressed,
             ]}
           >

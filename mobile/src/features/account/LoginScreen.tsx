@@ -18,6 +18,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fontKey, palette } from '@/ui/theme';
 import { useReduceMotion } from './AuthFlow';
+import { clearRegistrationDraft } from './registrationDraft';
 
 // Design units from the 440 x 956 login frames (04A email, 04B phone).
 const DESIGN = {
@@ -209,7 +210,11 @@ export function LoginScreen() {
   const segmentThumbWidth = Math.max((trackWidth - segmentPad * 2) / 2, 0);
   const segmentThumbRadius = (DESIGN.segmentRadius - DESIGN.segmentPadding - 1) * scale;
 
-  const logIn = () => router.replace('/home');
+  const logIn = () => {
+    // Drop any half-finished registration so it cannot prefill a later sign-up.
+    clearRegistrationDraft();
+    router.replace('/home');
+  };
   const openProvider = (provider: 'google' | 'apple') =>
     router.push(`/sign-in?provider=${provider}`);
 
@@ -217,11 +222,6 @@ export function LoginScreen() {
     onFocus: () => setFocused(key),
     onBlur: () => setFocused(current => (current === key ? null : current)),
   });
-
-  // Focus is shown by the field border to avoid a second outline.
-  const focusRing = (key: string) => (
-    Platform.OS === 'web' && focused === key ? styles.webFocused : undefined
-  );
 
   const fieldLabelStyle = [
     styles.label,
@@ -357,11 +357,9 @@ export function LoginScreen() {
                 accessibilityState={{ selected: active }}
                 aria-selected={active}
                 onPress={() => setMode(option)}
-                {...focusProps(`segment-${option}`)}
                 style={({ pressed }) => [
                   styles.segmentButton,
                   Platform.OS === 'web' && styles.webTarget,
-                  focusRing(`segment-${option}`),
                   pressed && styles.pressed,
                 ]}
               >
@@ -522,7 +520,6 @@ export function LoginScreen() {
               accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
               accessibilityState={{ expanded: showPassword }}
               onPress={() => setShowPassword(current => !current)}
-              {...focusProps('show')}
               style={({ pressed }) => [
                 styles.show,
                 {
@@ -531,7 +528,6 @@ export function LoginScreen() {
                   right: 6 * scale,
                 },
                 Platform.OS === 'web' && styles.webTarget,
-                focusRing('show'),
                 pressed && styles.pressed,
               ]}
             >
@@ -557,10 +553,8 @@ export function LoginScreen() {
               pathname: '/forgot-password',
               params: { identifier: (mode === 'email' ? email : phone).trim() },
             })}
-            {...focusProps('forgot')}
             style={({ pressed }) => [
               Platform.OS === 'web' && styles.webTarget,
-              focusRing('forgot'),
               pressed && styles.pressed,
             ]}
           >
@@ -580,7 +574,6 @@ export function LoginScreen() {
           accessibilityRole="button"
           accessibilityLabel="Log in"
           onPress={logIn}
-          {...focusProps('login')}
           style={({ pressed }) => [
             styles.button,
             {
@@ -589,7 +582,6 @@ export function LoginScreen() {
               borderRadius: DESIGN.buttonRadius * scale,
             },
             Platform.OS === 'web' && styles.webTarget,
-            focusRing('login'),
             pressed && styles.pressed,
           ]}
         >
@@ -714,10 +706,8 @@ export function LoginScreen() {
             accessibilityLabel="Create account"
             hitSlop={{ top: 13, bottom: 13, left: 4, right: 4 }}
             onPress={() => router.push('/account')}
-            {...focusProps('create')}
             style={({ pressed }) => [
               Platform.OS === 'web' && styles.webTarget,
-              focusRing('create'),
               pressed && styles.pressed,
             ]}
           >
@@ -881,10 +871,4 @@ const styles = StyleSheet.create({
   },
   webTarget: { cursor: 'pointer' },
   pressed: { opacity: 0.65 },
-  webFocused: {
-    outlineStyle: 'solid',
-    outlineWidth: 2,
-    outlineColor: colors.focused,
-    outlineOffset: 2,
-  },
 });

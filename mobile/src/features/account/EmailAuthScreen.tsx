@@ -220,13 +220,10 @@ export function EmailAuthScreen() {
           accessibilityLabel="Change email address"
           hitSlop={{ top: 14, bottom: 14, left: 8, right: 8 }}
           onPress={changeEmail}
-          onFocus={() => setFocused('change')}
-          onBlur={() => setFocused(current => (current === 'change' ? null : current))}
           style={({ pressed }) => [
             styles.change,
             { marginTop: DESIGN.linkTop * scale },
             Platform.OS === 'web' && authWeb.target,
-            Platform.OS === 'web' && focused === 'change' && authWeb.focusRing,
             pressed && styles.pressed,
           ]}
         >

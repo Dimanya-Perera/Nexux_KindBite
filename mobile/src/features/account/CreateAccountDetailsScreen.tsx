@@ -203,8 +203,6 @@ export function CreateAccountDetailsScreen() {
     onFocus: () => setFocused(key),
     onBlur: () => setFocused(current => (current === key ? null : current)),
   });
-  const focusRing = (key: string) =>
-    Platform.OS === 'web' && focused === key ? authWeb.focusRing : undefined;
 
   const renderLabel = (label: string, id: string, marginTop = 0) => (
     <Text
@@ -582,8 +580,6 @@ export function CreateAccountDetailsScreen() {
           accessibilityState={{ disabled: !canContinue }}
           disabled={!canContinue}
           onPress={continueRegistration}
-          onFocus={() => setFocused('continue')}
-          onBlur={() => setFocused(current => (current === 'continue' ? null : current))}
           style={({ pressed }) => [
             styles.continueButton,
             {
@@ -593,7 +589,6 @@ export function CreateAccountDetailsScreen() {
               backgroundColor: canContinue ? colors.button : colors.buttonDisabled,
             },
             Platform.OS === 'web' && styles.webTarget,
-            focusRing('continue'),
             pressed && canContinue && styles.pressed,
           ]}
         >
@@ -679,8 +674,6 @@ export function CreateAccountDetailsScreen() {
           accessibilityRole="button"
           accessibilityLabel="Continue with Apple"
           onPress={() => openProvider('apple')}
-          onFocus={() => setFocused('apple')}
-          onBlur={() => setFocused(current => (current === 'apple' ? null : current))}
           style={({ pressed }) => [
             styles.appleButton,
             {
@@ -689,7 +682,6 @@ export function CreateAccountDetailsScreen() {
               borderRadius: DESIGN.socialRadius * scale,
             },
             Platform.OS === 'web' && styles.webTarget,
-            focusRing('apple'),
             pressed && styles.pressed,
           ]}
         >
@@ -723,11 +715,8 @@ export function CreateAccountDetailsScreen() {
             accessibilityRole="link"
             accessibilityLabel="Log in"
             onPress={openLogin}
-            onFocus={() => setFocused('login')}
-            onBlur={() => setFocused(current => (current === 'login' ? null : current))}
             style={({ pressed }) => [
               Platform.OS === 'web' && styles.webTarget,
-              focusRing('login'),
               pressed && styles.pressed,
             ]}
           >

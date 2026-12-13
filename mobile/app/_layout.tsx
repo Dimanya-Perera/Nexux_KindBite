@@ -29,7 +29,18 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider>
-      <Stack screenOptions={{ headerShown: false }} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          animation: 'slide_from_right',
+        }}
+      >
+        {/* The splash flow replaces each entry screen, so it reads as one scene. */}
+        <Stack.Screen name="index" options={{ animation: 'none' }} />
+        <Stack.Screen name="language" options={{ animation: 'fade' }} />
+        <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
+        <Stack.Screen name="login" options={{ animation: 'fade' }} />
+      </Stack>
     </ThemeProvider>
   );
 }

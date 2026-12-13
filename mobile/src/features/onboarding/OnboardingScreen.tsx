@@ -118,7 +118,6 @@ export function OnboardingScreen() {
   const [language, setLanguage] = useState<LanguageCode>('en');
   const [reduceMotion, setReduceMotion] = useState<boolean | null>(null);
   const [screenReader, setScreenReader] = useState(false);
-  const [focused, setFocused] = useState<string | null>(null);
 
   const trackX = useRef(new Animated.Value(0)).current;
   const copyOpacity = useRef(new Animated.Value(0)).current;
@@ -391,8 +390,6 @@ export function OnboardingScreen() {
               stopAutoAdvance();
               router.replace('/language');
             }}
-            onFocus={() => setFocused('language')}
-            onBlur={() => setFocused(current => current === 'language' ? null : current)}
             style={({ pressed }) => [
               styles.chip,
               {
@@ -401,7 +398,6 @@ export function OnboardingScreen() {
                 borderRadius: DESIGN.chipRadius * scale,
               },
               Platform.OS === 'web' && styles.webTarget,
-              Platform.OS === 'web' && focused === 'language' && styles.focused,
               pressed && { opacity: 0.7 },
             ]}
           >
@@ -424,8 +420,6 @@ export function OnboardingScreen() {
             accessibilityRole="button"
             accessibilityLabel="Skip onboarding"
             onPress={finish}
-            onFocus={() => setFocused('skip')}
-            onBlur={() => setFocused(current => current === 'skip' ? null : current)}
             style={({ pressed }) => [
               styles.skipTarget,
               {
@@ -433,7 +427,6 @@ export function OnboardingScreen() {
                 opacity: pressed ? 0.7 : 1,
               },
               Platform.OS === 'web' && styles.webTarget,
-              Platform.OS === 'web' && focused === 'skip' && styles.focused,
             ]}
           >
             <Text
@@ -512,8 +505,6 @@ export function OnboardingScreen() {
                 accessibilityState={{ selected: active }}
                 aria-selected={active}
                 onPress={() => handlePillPress(pillIndex)}
-                onFocus={() => setFocused(`pill-${pillIndex}`)}
-                onBlur={() => setFocused(current => current === `pill-${pillIndex}` ? null : current)}
                 style={({ pressed }) => [
                   styles.pillTarget,
                   {
@@ -522,7 +513,6 @@ export function OnboardingScreen() {
                     opacity: pressed ? 0.7 : 1,
                   },
                   Platform.OS === 'web' && styles.webTarget,
-                  Platform.OS === 'web' && focused === `pill-${pillIndex}` && styles.focused,
                 ]}
               >
                 <View
@@ -594,8 +584,6 @@ export function OnboardingScreen() {
           accessibilityRole="button"
           accessibilityLabel="Get started"
           onPress={finish}
-          onFocus={() => setFocused('start')}
-          onBlur={() => setFocused(current => current === 'start' ? null : current)}
           style={({ pressed }) => [
             styles.button,
             {
@@ -604,7 +592,6 @@ export function OnboardingScreen() {
               opacity: pressed ? 0.85 : 1,
             },
             Platform.OS === 'web' && styles.webTarget,
-            Platform.OS === 'web' && focused === 'start' && styles.focused,
           ]}
         >
           <Text
@@ -682,11 +669,5 @@ const styles = StyleSheet.create({
   },
   webTarget: {
     cursor: 'pointer',
-  },
-  focused: {
-    outlineStyle: 'solid',
-    outlineWidth: 2,
-    outlineColor: colors.button,
-    outlineOffset: 2,
   },
 });

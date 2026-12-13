@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fontKey } from '@/ui/theme';
-import { AuthBackButton, authWeb, useAuthScale } from './AuthFlow';
+import { AuthBackButton, useAuthScale } from './AuthFlow';
 import {
   clearRegistrationDraft,
   getRegistrationDraft,
@@ -195,9 +195,6 @@ export function DonorFoodSafetyScreen() {
     clearRegistrationDraft();
     router.dismissTo({ pathname: '/home/[role]', params: { role: 'donor' } });
   };
-
-  const focusRing = (key: string) =>
-    Platform.OS === 'web' && focused === key ? authWeb.focusRing : undefined;
 
   if (!hasDonorDraft) return null;
 
@@ -570,8 +567,6 @@ export function DonorFoodSafetyScreen() {
           accessibilityState={{ disabled: !canComplete }}
           disabled={!canComplete}
           onPress={completeRegistration}
-          onFocus={() => setFocused('complete')}
-          onBlur={() => setFocused(null)}
           style={({ pressed }) => [
             styles.primaryButton,
             {
@@ -582,7 +577,6 @@ export function DonorFoodSafetyScreen() {
                 : colors.buttonDisabled,
             },
             Platform.OS === 'web' && styles.webTarget,
-            focusRing('complete'),
             pressed && canComplete && styles.pressed,
           ]}
         >
