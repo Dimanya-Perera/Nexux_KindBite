@@ -1,4 +1,5 @@
 import { ScreenBackdrop } from '@/ui/ScreenBackdrop';
+import { CountryCodeInput } from './CountryCodeInput';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as DocumentPicker from 'expo-document-picker';
@@ -44,10 +45,10 @@ const colors = {
 };
 
 const VEHICLES: Array<{ id: VehicleType; title: string; subtitle: string; symbol: string }> = [
-  { id: 'motorbike', title: 'Motorbike', subtitle: 'Scooter', symbol: 'MB' },
-  { id: 'bicycle', title: 'Bicycle', subtitle: 'E-Bike', symbol: 'BE' },
-  { id: 'car', title: 'Car', subtitle: 'Sedan', symbol: 'CS' },
-  { id: 'van', title: 'Van', subtitle: 'Mini Van', symbol: 'VN' },
+  { id: 'motorbike', title: 'Motorbike', subtitle: 'Scooter', symbol: '🛵' },
+  { id: 'bicycle', title: 'Bicycle', subtitle: 'E-Bike', symbol: '🚲' },
+  { id: 'car', title: 'Car', subtitle: 'Sedan', symbol: '🚗' },
+  { id: 'van', title: 'Van', subtitle: 'Mini Van', symbol: '🚐' },
 ];
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -68,7 +69,17 @@ export function VolunteerDetailsScreen() {
   const [shift, setShift] = useState<PreferredShift | null>(saved.preferredShift);
   const [customStart, setCustomStart] = useState(saved.customShiftStart);
   const [customEnd, setCustomEnd] = useState(saved.customShiftEnd);
+  const [customStartPeriod, setCustomStartPeriod] = useState<'AM' | 'PM'>('AM');
+  const [customEndPeriod, setCustomEndPeriod] = useState<'AM' | 'PM'>('PM');
+  const [openPeriodMenu, setOpenPeriodMenu] = useState<'start' | 'end' | null>(null);
+  const [sliderWidth, setSliderWidth] = useState(0);
   const [focused, setFocused] = useState<string | null>(null);
+
+  const updateRadiusFromX = (locationX: number) => {
+    if (sliderWidth <= 0) return;
+    const ratio = Math.max(0, Math.min(1, locationX / sliderWidth));
+    setRadius(Math.max(1, Math.min(20, Math.round(ratio * 19) + 1)));
+  };
 
   const topInset = Math.max(insets.top, 58 * scale);
   const bottomInset = Math.max(24 * scale, insets.bottom + 10 * scale);
@@ -164,7 +175,11 @@ export function VolunteerDetailsScreen() {
         </Text>
 
         <Text style={[styles.sectionLabel, { marginTop: 26 * scale }]}>Vehicle Type</Text>
-        <View style={[styles.vehicleRow, { marginTop: 10 * scale }]}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={[styles.vehicleRow, { marginTop: 10 * scale, paddingRight: 8 * scale }]}
+        >
           {VEHICLES.map(option => {
             const selected = vehicle === option.id;
             return (
@@ -201,7 +216,7 @@ export function VolunteerDetailsScreen() {
               </Pressable>
             );
           })}
-        </View>
+        </ScrollView>
 
         <Text style={[styles.sectionLabel, { marginTop: 24 * scale }]}>Operating Radius</Text>
         <View style={[styles.radiusCard, { marginTop: 10 * scale }]}>
@@ -209,27 +224,20 @@ export function VolunteerDetailsScreen() {
             <Text style={styles.radiusLocation}>Colombo 3</Text>
             <Text style={[styles.radiusValue, { color: colors.brand }]}>{radius} km</Text>
           </View>
-          <View style={styles.sliderTrack}>
-            <View style={[styles.sliderFill, { width: `${Math.min(100, radius * 5)}%` }]} />
+          <View
+            style={styles.sliderTrack}
+            onLayout={event => setSliderWidth(event.nativeEvent.layout.width)}
+            onStartShouldSetResponder={() => true}
+            onMoveShouldSetResponder={() => true}
+            onResponderGrant={event => updateRadiusFromX(event.nativeEvent.locationX)}
+            onResponderMove={event => updateRadiusFromX(event.nativeEvent.locationX)}
+          >
+            <View style={[styles.sliderFill, { width: `${Math.min(100, ((radius - 1) / 19) * 100)}%` }]} />
             <View
               accessibilityRole="adjustable"
               accessibilityLabel="Operating radius"
               accessibilityValue={{ text: `${radius} km` }}
-              style={[styles.sliderThumb, { left: `${Math.min(94, radius * 5)}%` }]}
-            >
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Decrease operating radius"
-                hitSlop={8}
-                onPress={() => setRadius(current => Math.max(1, current - 1))}
-                style={styles.sliderHiddenButton}
-              />
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Increase operating radius"
-              onPress={() => setRadius(current => Math.min(20, current + 1))}
-              style={StyleSheet.absoluteFill}
+              style={[styles.sliderThumb, { left: `${Math.min(96, ((radius - 1) / 19) * 100)}%` }]}
             />
           </View>
         </View>
@@ -273,7 +281,7 @@ export function VolunteerDetailsScreen() {
               </Pressable>
             );
           })}
-        </View>
+        </ScrollView>
 
         <Text style={[styles.sectionLabel, { marginTop: 24 * scale }]}>Preferred Shifts</Text>
         <View style={[styles.shiftRow, { marginTop: 10 * scale }]}>
@@ -316,7 +324,7 @@ export function VolunteerDetailsScreen() {
           >
             {shift === 'custom' ? <Text style={styles.checkMark}>✓</Text> : null}
             <Text style={[styles.shiftText, shift === 'custom' && { color: colors.brand }]}>
-              Custom
+              + Custom
             </Text>
           </Pressable>
           <Text style={[styles.customHint, { fontSize: 12 * scale }]}>
@@ -326,26 +334,53 @@ export function VolunteerDetailsScreen() {
 
         {shift === 'custom' ? (
           <View style={styles.customInputs}>
-            <TextInput
-              accessibilityLabel="Custom shift start time"
-              placeholder="Start time"
-              placeholderTextColor={colors.muted}
-              value={customStart}
-              onChangeText={setCustomStart}
-              underlineColorAndroid="transparent"
-              style={styles.timeInput}
-              {...focusProps('customStart')}
-            />
-            <TextInput
-              accessibilityLabel="Custom shift end time"
-              placeholder="End time"
-              placeholderTextColor={colors.muted}
-              value={customEnd}
-              onChangeText={setCustomEnd}
-              underlineColorAndroid="transparent"
-              style={styles.timeInput}
-              {...focusProps('customEnd')}
-            />
+            {([
+              ['start', 'Start time', customStart, setCustomStart, customStartPeriod, setCustomStartPeriod],
+              ['end', 'End time', customEnd, setCustomEnd, customEndPeriod, setCustomEndPeriod],
+            ] as const).map(([key, placeholder, val, setVal, period, setPeriod]) => (
+              <View key={key} style={{ flex: 1 }}>
+                <View style={styles.timeBox}>
+                  <TextInput
+                    accessibilityLabel={`Custom shift ${placeholder.toLowerCase()}`}
+                    placeholder={placeholder}
+                    placeholderTextColor={colors.muted}
+                    value={val}
+                    onChangeText={setVal}
+                    underlineColorAndroid="transparent"
+                    style={styles.timeBoxInput}
+                    {...focusProps(key === 'start' ? 'customStart' : 'customEnd')}
+                  />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${placeholder} AM or PM`}
+                    onPress={() => setOpenPeriodMenu(current => (current === key ? null : key))}
+                    style={styles.periodButton}
+                  >
+                    <Text style={styles.periodText}>{period} ▾</Text>
+                  </Pressable>
+                </View>
+                {openPeriodMenu === key ? (
+                  <View style={styles.periodDropdown}>
+                    {(['AM', 'PM'] as const).map(option => (
+                      <Pressable
+                        key={option}
+                        accessibilityRole="button"
+                        onPress={() => {
+                          setPeriod(option);
+                          setOpenPeriodMenu(null);
+                        }}
+                        style={[
+                          styles.periodOption,
+                          period === option && { backgroundColor: '#EEF4F0' },
+                        ]}
+                      >
+                        <Text style={styles.periodOptionText}>{option}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+            ))}
           </View>
         ) : null}
 
@@ -392,6 +427,7 @@ export function VolunteerSafetyScreen() {
   const emergencyInput = useRef<TextInputInstance | null>(null);
   const [nic, setNic] = useState(saved.nicOrPassport);
   const [emergencyMobile, setEmergencyMobile] = useState(saved.emergencyMobile);
+  const [countryCode, setCountryCode] = useState('94');
   const [relation, setRelation] = useState(saved.emergencyRelation);
   const [frontName, setFrontName] = useState(saved.licenseFrontName);
   const [backName, setBackName] = useState(saved.licenseBackName);
@@ -571,10 +607,11 @@ export function VolunteerSafetyScreen() {
 
         <Text style={[styles.sectionLabel, { marginTop: 22 * scale }]}>Emergency Contact</Text>
         <View style={[styles.emergencyRow, { marginTop: 8 * scale }]}>
-          <View style={styles.countryCode}>
-            <Text style={styles.countryFlag}>LK</Text>
-            <Text style={styles.countryText}>+94</Text>
-          </View>
+          <CountryCodeInput
+            value={countryCode}
+            onChange={setCountryCode}
+            style={styles.countryCode}
+          />
           <TextInput
             ref={emergencyInput}
             accessibilityLabel="Emergency contact mobile number"
@@ -711,6 +748,13 @@ const styles = StyleSheet.create({
   customHint: { flex: 1, fontFamily: fontKey('Playpen Sans', 400), color: colors.body },
   customInputs: { flexDirection: 'row', gap: 10, marginTop: 10 },
   timeInput: { flex: 1, height: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.field, paddingHorizontal: 12, fontFamily: fontKey('Playpen Sans', 400) },
+  timeBox: { flexDirection: 'row', alignItems: 'center', height: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.field, paddingLeft: 12, paddingRight: 6 },
+  timeBoxInput: { flex: 1, fontFamily: fontKey('Playpen Sans', 400), color: colors.label, fontSize: 13 },
+  periodButton: { paddingHorizontal: 8, paddingVertical: 6, borderRadius: 8, backgroundColor: '#EEF4F0' },
+  periodText: { fontFamily: fontKey('Playpen Sans', 600), fontSize: 12, color: colors.brand },
+  periodDropdown: { marginTop: 4, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.field, overflow: 'hidden' },
+  periodOption: { paddingVertical: 8, paddingHorizontal: 12 },
+  periodOptionText: { fontFamily: fontKey('Playpen Sans', 600), fontSize: 12, color: colors.label },
   continueButton: { height: 58, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   continueLabel: { fontFamily: fontKey('Playpen Sans', 700), fontSize: 16, includeFontPadding: false },
   pressed: { opacity: 0.75 },
