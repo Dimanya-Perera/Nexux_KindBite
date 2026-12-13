@@ -281,7 +281,7 @@ export function VolunteerDetailsScreen() {
               </Pressable>
             );
           })}
-        </ScrollView>
+        </View>
 
         <Text style={[styles.sectionLabel, { marginTop: 24 * scale }]}>Preferred Shifts</Text>
         <View style={[styles.shiftRow, { marginTop: 10 * scale }]}>
