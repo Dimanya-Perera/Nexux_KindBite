@@ -7,7 +7,7 @@ import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-route
 import { useState, type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, type ImageSourcePropType, type TextProps } from 'react-native';
 import { enterRolePreview, useRecipientSession } from '@/shared/recipientSession';
-import { isRole, type Role } from '@/shared/roles';
+import { isRole, roleLabels, roles, type Role } from '@/shared/roles';
 import { Button, Card } from '@/ui';
 import { ScreenHeading } from '@/ui/ScreenHeading';
 import { useTheme } from '@/ui/ThemeProvider';
@@ -34,9 +34,27 @@ const homeContent = {
 };
 
 export function HomeScreen() {
-  const { role, ready, error } = useRecipientSession();
-  if (!ready && !error) return null;
-  return <Redirect href={{ pathname: '/home/[role]', params: { role } }} />;
+  const router = useRouter();
+
+  function openRole(role: Role, withoutPet = false) {
+    enterRolePreview(role);
+    router.push({
+      pathname: '/home/[role]',
+      params: { role, ...(withoutPet ? { pet: 'none' } : {}) },
+    });
+  }
+
+  return (
+    <ScreenHeading title="Preview a role">
+      <Card tone="warm">
+        {roles.map(role => (
+          <Button key={role} variant="outlined" onPress={() => openRole(role)}>{roleLabels[role]}</Button>
+        ))}
+        <Button variant="outlined" onPress={() => openRole('recipient', true)}>Home without pet</Button>
+      </Card>
+      <Button variant="ghost" onPress={() => router.push('/account')}>Onboarding preview</Button>
+    </ScreenHeading>
+  );
 }
 
 export function RoleHomeScreen() {
