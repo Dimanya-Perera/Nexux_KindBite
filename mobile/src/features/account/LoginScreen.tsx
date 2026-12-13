@@ -1,4 +1,5 @@
 import { ScreenBackdrop } from '@/ui/ScreenBackdrop';
+import { CountryCodeInput } from './CountryCodeInput';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -129,6 +130,7 @@ export function LoginScreen() {
   const [mode, setMode] = useState<Mode>('email');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [countryCode, setCountryCode] = useState('94');
   // The approved frames show a filled password field, so the demo starts with
   // eight masked characters.
   const [password, setPassword] = useState('password');
@@ -435,7 +437,10 @@ export function LoginScreen() {
               >
                 Country
               </Text>
-              <View
+              <CountryCodeInput
+                value={countryCode}
+                onChange={setCountryCode}
+                fontSize={DESIGN.labelSize * scale}
                 style={[
                   styles.inputShell,
                   styles.country,
@@ -443,32 +448,9 @@ export function LoginScreen() {
                     height: DESIGN.inputTallHeight * scale,
                     borderRadius: DESIGN.inputRadius * scale,
                     borderColor: colors.inputBorder,
-                    paddingHorizontal: 12 * scale,
-                    gap: 5 * scale,
                   },
                 ]}
-              >
-                <Image
-                  accessible={false}
-                  source={require('./assets/flag-lk.png')}
-                  style={{ width: 15 * scale, height: 11 * scale }}
-                />
-                <Text
-                  maxFontSizeMultiplier={1.3}
-                  numberOfLines={1}
-                  style={[
-                    styles.countryCode,
-                    { fontSize: DESIGN.labelSize * scale, lineHeight: DESIGN.labelSize * scale * 1.3 },
-                  ]}
-                >
-                  +94
-                </Text>
-                <Image
-                  accessible={false}
-                  source={require('./assets/chevron-down.png')}
-                  style={{ width: 10 * scale, height: 11 * scale, marginLeft: 'auto' }}
-                />
-              </View>
+              />
             </View>
 
             <View style={{ flex: 1, gap: DESIGN.labelToInput * scale }}>

@@ -1,4 +1,5 @@
 import { ScreenBackdrop } from '@/ui/ScreenBackdrop';
+import { CountryCodeInput } from './CountryCodeInput';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -139,6 +140,7 @@ export function CreateAccountDetailsScreen() {
   const [fullName, setFullName] = useState(draft?.role === role ? draft.fullName : '');
   const [email, setEmail] = useState(draft?.role === role ? draft.email : '');
   const [mobileNumber, setMobileNumber] = useState(draft?.role === role ? draft.mobileNumber : '');
+  const [countryCode, setCountryCode] = useState('94');
   const [password, setPassword] = useState(draft?.role === role ? draft.password : '');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -404,37 +406,19 @@ export function CreateAccountDetailsScreen() {
         >
           <View style={{ width: DESIGN.countryWidth * scale }}>
             {renderLabel('Country', countryLabelId)}
-            <View
-              accessible
-              accessibilityRole="text"
-              accessibilityLabel="Country, Sri Lanka, +94"
+            <CountryCodeInput
+              value={countryCode}
+              onChange={setCountryCode}
+              fontSize={14 * scale}
               style={[
                 styles.countryField,
                 {
                   marginTop: DESIGN.labelToInput * scale,
                   height: DESIGN.inputHeight * scale,
                   borderRadius: DESIGN.inputRadius * scale,
-                  paddingHorizontal: 10 * scale,
                 },
               ]}
-            >
-              <Image
-                accessible={false}
-                source={require('./assets/flag-lk.png')}
-                style={{ width: 14 * scale, height: 10 * scale }}
-              />
-              <Text
-                maxFontSizeMultiplier={1.3}
-                style={[styles.countryCode, { fontSize: 14 * scale }]}
-              >
-                +94
-              </Text>
-              <Image
-                accessible={false}
-                source={require('./assets/chevron-down.png')}
-                style={{ width: 10 * scale, height: 11 * scale, marginLeft: 'auto' }}
-              />
-            </View>
+            />
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
             {renderLabel('Mobile Number', mobileLabelId)}
