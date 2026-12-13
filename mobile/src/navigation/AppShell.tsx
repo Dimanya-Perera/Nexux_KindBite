@@ -47,7 +47,7 @@ export function AppShell() {
       router.setParams({ adopt: '' });
       return;
     }
-    if (isRoleHome || pathname === '/home') return;
+    if (isRoleHome) return;
     if (!ready) {
       router.navigate('/home');
       return;
