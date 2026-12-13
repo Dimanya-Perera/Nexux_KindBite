@@ -218,11 +218,6 @@ export function LoginScreen() {
     onBlur: () => setFocused(current => (current === key ? null : current)),
   });
 
-  // Focus is shown by the field border to avoid a second outline.
-  const focusRing = (key: string) => (
-    Platform.OS === 'web' && focused === key ? styles.webFocused : undefined
-  );
-
   const fieldLabelStyle = [
     styles.label,
     { fontSize: DESIGN.labelSize * scale, lineHeight: DESIGN.labelLineHeight * scale },
@@ -357,11 +352,9 @@ export function LoginScreen() {
                 accessibilityState={{ selected: active }}
                 aria-selected={active}
                 onPress={() => setMode(option)}
-                {...focusProps(`segment-${option}`)}
                 style={({ pressed }) => [
                   styles.segmentButton,
                   Platform.OS === 'web' && styles.webTarget,
-                  focusRing(`segment-${option}`),
                   pressed && styles.pressed,
                 ]}
               >
@@ -522,7 +515,6 @@ export function LoginScreen() {
               accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
               accessibilityState={{ expanded: showPassword }}
               onPress={() => setShowPassword(current => !current)}
-              {...focusProps('show')}
               style={({ pressed }) => [
                 styles.show,
                 {
@@ -531,7 +523,6 @@ export function LoginScreen() {
                   right: 6 * scale,
                 },
                 Platform.OS === 'web' && styles.webTarget,
-                focusRing('show'),
                 pressed && styles.pressed,
               ]}
             >
@@ -557,10 +548,8 @@ export function LoginScreen() {
               pathname: '/forgot-password',
               params: { identifier: (mode === 'email' ? email : phone).trim() },
             })}
-            {...focusProps('forgot')}
             style={({ pressed }) => [
               Platform.OS === 'web' && styles.webTarget,
-              focusRing('forgot'),
               pressed && styles.pressed,
             ]}
           >
@@ -580,7 +569,6 @@ export function LoginScreen() {
           accessibilityRole="button"
           accessibilityLabel="Log in"
           onPress={logIn}
-          {...focusProps('login')}
           style={({ pressed }) => [
             styles.button,
             {
@@ -589,7 +577,6 @@ export function LoginScreen() {
               borderRadius: DESIGN.buttonRadius * scale,
             },
             Platform.OS === 'web' && styles.webTarget,
-            focusRing('login'),
             pressed && styles.pressed,
           ]}
         >
@@ -714,10 +701,8 @@ export function LoginScreen() {
             accessibilityLabel="Create account"
             hitSlop={{ top: 13, bottom: 13, left: 4, right: 4 }}
             onPress={() => router.push('/account')}
-            {...focusProps('create')}
             style={({ pressed }) => [
               Platform.OS === 'web' && styles.webTarget,
-              focusRing('create'),
               pressed && styles.pressed,
             ]}
           >
@@ -881,10 +866,4 @@ const styles = StyleSheet.create({
   },
   webTarget: { cursor: 'pointer' },
   pressed: { opacity: 0.65 },
-  webFocused: {
-    outlineStyle: 'solid',
-    outlineWidth: 2,
-    outlineColor: colors.focused,
-    outlineOffset: 2,
-  },
 });
