@@ -22,6 +22,10 @@ Use the same app installation or browser profile when switching preview roles. O
 
 On the recipient’s delivery status screen, **Simulate successful delivery** opens the recipient receipt. Write a custom thank-you or send a demo coin gift, then use **Preview order receipts** to see the donor and volunteer receipts for the same simulated delivery. **Simulate failed QR code** shows the retry message. The order and wallet stay available for QR verification.
 
+On recipient Home, **Explore Food** opens the searchable map. Use **Explore map** to see the places on the current map view and **More places** to browse the rest. Map locations and distances are illustrative.
+
+On donor Home, open **Add Surplus Food** and complete the manual fields or use **Record voice** for a sample transcript. **Review and save listing** opens the simulated quality check. Try **Simulate pass** or **Simulate fail**, then review and save the listing. Saved listings appear on the food map and in **Donation History**.
+
 ## Repository guide
 
 | File | Purpose |

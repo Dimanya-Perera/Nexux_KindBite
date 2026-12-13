@@ -9,18 +9,43 @@ export type Donation = {
   quantity: string;
   location: string;
   until: string;
+  preparedAt?: string;
+  description?: string;
+  storageNotes?: string;
   photo?: string;
   date: string;
 };
 const key = 'kindbite.donor.listings.v1';
+type StoredDonation = Donation & { photoKey?: string };
+let writes = Promise.resolve();
 
-async function readDonations(): Promise<Donation[]> {
+async function readRows(): Promise<StoredDonation[]> {
   return JSON.parse((await AsyncStorage.getItem(key)) ?? '[]');
 }
 
-export async function publishDonation(item: Donation) {
-  const rows = await readDonations();
-  await AsyncStorage.setItem(key, JSON.stringify([item, ...rows.filter(row => row.id !== item.id)]));
+async function readDonations(): Promise<Donation[]> {
+  const rows = await readRows();
+  return Promise.all(rows.map(async ({ photoKey, ...row }) => ({
+    ...row,
+    photo: photoKey ? (await AsyncStorage.getItem(photoKey).catch(() => null)) ?? row.photo : row.photo,
+  })));
+}
+
+export function publishDonation({ photo, ...item }: Donation) {
+  const task = writes.then(async () => {
+    const rows = await readRows();
+    if (rows.some(row => row.id === item.id)) return;
+    const photoKey = photo ? key + '.photo.' + item.id : undefined;
+    if (photo && photoKey) await AsyncStorage.setItem(photoKey, photo);
+    try {
+      await AsyncStorage.setItem(key, JSON.stringify([{ ...item, photoKey }, ...rows]));
+    } catch (error) {
+      if (photoKey) await AsyncStorage.removeItem(photoKey).catch(() => {});
+      throw error;
+    }
+  });
+  writes = task.catch(() => {});
+  return task;
 }
 
 export function useDonations() {
