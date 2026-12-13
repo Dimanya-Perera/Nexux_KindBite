@@ -14,7 +14,12 @@ import {
   type Stage,
 } from '@/shared/recipientSession';
 
-import { getPreviewMeal } from '@/shared/previewMeals';
+import { formatMealQuantity, getPreviewMeal } from '@/shared/previewMeals';
+
+function OrderMeal({ claim }: { claim: Claim }) {
+  const meal = getPreviewMeal(claim.mealId);
+  return <AppText role="subheading">{meal.name} · {formatMealQuantity(meal, claim.quantity)}</AppText>;
+}
 
 const inspections = [
   'Packaging is intact',
@@ -32,7 +37,7 @@ export function OrderHandoverScreen() {
       {ready && claim?.method === 'delivery' && claim.status !== 'delivered' ? (
         claim.status === 'claimed' ? (
           <>
-            <AppText role="subheading">{getPreviewMeal(claim.mealId).name}</AppText>
+            <OrderMeal claim={claim} />
             <AppText>Order {claim.id} is waiting for a volunteer.</AppText>
             <Button disabled={accepting} onPress={async () => {
               setAccepting(true);
@@ -87,6 +92,7 @@ export function DonorHandoverScreen() {
           <Scanner key={claim.id} claim={claim} stage="pickup" />
         ) : (
           <>
+            <OrderMeal claim={claim} />
             <AppText>
               Show this pickup code to the volunteer for order {claim.id}.
             </AppText>
@@ -149,6 +155,7 @@ function Scanner({
   }
   return (
     <>
+      <OrderMeal claim={claim} />
       <AppText>
         Order {claim.id} ·{' '}
         {stage === 'pickup' ? 'Confirm pickup' : 'Confirm delivery'}

@@ -1,5 +1,5 @@
 import { acceptDelivery, handoverCode, useRecipientSession, verifyHandover, type Claim } from '@/shared/recipientSession';
-import { getPreviewMeal } from '@/shared/previewMeals';
+import { formatMealQuantity, getPreviewMeal } from '@/shared/previewMeals';
 import { ProfileAvatar } from '@/features/profile/ProfileAvatar';
 import { ProfileFooter } from '@/features/profile/ProfileFooter';
 import { BackButton } from '@/ui/BackButton';
@@ -34,7 +34,8 @@ export function VolunteerScreen() {
   if (!ready) return null;
   if (!mission) return <Redirect href="/home/volunteer" />;
   const order = claim?.method === 'delivery' && getPreviewMeal(claim.mealId).id === mission.id ? claim : null;
-  return <MissionContext.Provider value={mission}><MissionRun key={order?.id ?? mission.id} order={order} /></MissionContext.Provider>;
+  const assignedMission = order ? { ...mission, quantity: formatMealQuantity(mission, order.quantity) } : mission;
+  return <MissionContext.Provider value={assignedMission}><MissionRun key={order?.id ?? mission.id} order={order} /></MissionContext.Provider>;
 }
 
 function MissionRun({ order }: { order: Claim | null }) {
