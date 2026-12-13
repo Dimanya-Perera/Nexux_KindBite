@@ -76,11 +76,11 @@ export function AppShell() {
     <View style={styles.frame}>
       {!isSettings && (
         <SafeAreaView edges={['top', 'left', 'right']} style={styles.header}>
-          {isRoleHome ? (
+          {isRoleHome || isCompletion ? (
             <RoleHomeHeader onHome={openHome} onMenu={() => setMenuOpen(true)} onProfile={() => router.navigate('/profile')} />
           ) : (
             <View style={styles.headerRow}>
-              {(pathname === '/home' || isLeaderboard || isPet || isRecipient || isCompletion)
+              {(pathname === '/home' || isLeaderboard || isPet || isRecipient)
                 ? (
                   <Pressable accessibilityRole="button" accessibilityLabel="Open menu"
                     onPress={() => setMenuOpen(true)} style={styles.action}>

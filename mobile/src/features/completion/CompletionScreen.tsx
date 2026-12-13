@@ -5,6 +5,8 @@ import {
   Image,
   Modal,
   Pressable,
+  ScrollView,
+  Text,
   TextInput,
   View,
 } from 'react-native';
@@ -42,12 +44,6 @@ type Feedback = {
 const feedbackKey = (order: string, role: Role, demo: boolean) =>
   'kindbite.completion.' + (demo ? 'demo.' : '') + order + '.' + role;
 
-const receiptHeadlines = {
-  recipient: 'Your meal has arrived!',
-  donor: 'Your donation reached its recipient!',
-  volunteer: 'Delivery complete!',
-};
-
 function Panel({
   children,
   warm = false,
@@ -55,23 +51,22 @@ function Panel({
   const s = useStyles();
   return <View style={[s.card, warm && s.warm]}>{children}</View>;
 }
-function Coins({ credited }: { credited: boolean }) {
+function Coins({ title, description }: { title: string; description: string }) {
   const s = useStyles();
   return (
     <View style={s.coins}>
       <Image source={require('./assets/GoldCoinImage.png')} style={s.coin} />
       <View style={s.flex}>
-        <AppText role="subheading" tone="brand">
-          {credited ? '+' + handoverReward + ' coins' : 'Reward pending'}
-        </AppText>
-        <AppText role="caption" tone="muted">
-          {credited
-            ? 'Added to your Kindness Coins balance.'
-            : 'The wallet reward is being processed.'}
-        </AppText>
+        <Text style={s.coinAmount}>{title}</Text>
+        <AppText role="caption" tone="muted">{description}</AppText>
       </View>
     </View>
   );
+}
+
+function ReceiptHeading({ children }: { children: string }) {
+  const s = useStyles();
+  return <Text accessibilityRole="header" style={s.sectionTitle}>{children}</Text>;
 }
 function Stars({
   label,
@@ -87,7 +82,7 @@ function Stars({
   const s = useStyles();
   return (
     <View style={s.stack}>
-      <AppText>{label}</AppText>
+      <Text style={s.ratingLabel}>{label}</Text>
       <View style={s.starRow}>
         {[1, 2, 3, 4, 5].map((n) => (
           <Pressable
@@ -342,6 +337,7 @@ function Receipt({ role, order, rewardEligible = false, delivery = false, demoCl
     [note, setNote] = useState(''),
     [stars, setStars] = useState(4),
     [second, setSecond] = useState(0);
+  const [ratingEdited, setRatingEdited] = useState(false);
   const [saving, setSaving] = useState(false),
     [error, setError] = useState(''),
     [reviewOpen, setReviewOpen] = useState(false),
@@ -398,29 +394,28 @@ function Receipt({ role, order, rewardEligible = false, delivery = false, demoCl
     value: string,
     onChange: (v: string) => void,
     disabled = false,
+    kind: 'custom' | 'note' | 'feedback' = 'feedback',
   ) => (
     <TextInput
       multiline
       accessibilityLabel={label}
       placeholder={label}
-      placeholderTextColor={colors.captionSlate}
+      placeholderTextColor={colors.placeholder}
       value={value}
       onChangeText={onChange}
       editable={!disabled}
-      style={s.input}
+      style={[s.input, kind === 'custom' && s.customInput, kind === 'note' && s.noteInput]}
     />
   );
   return (
-    <BackdropScrollView style={s.page} contentContainerStyle={s.content}>
+    <ScrollView style={s.page} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
       <View style={s.between}>
         <View style={s.status}>
           <Image
             source={require('./assets/CompletedIcon.png')}
             style={s.small}
           />
-          <AppText role="caption" tone="brand">
-            {demo ? 'Delivery preview' : 'Order Completed'}
-          </AppText>
+          <Text style={s.statusLabel}>Order Completed</Text>
         </View>
         <Pressable
           accessibilityRole="button"
@@ -428,49 +423,40 @@ function Receipt({ role, order, rewardEligible = false, delivery = false, demoCl
           onPress={home}
           style={s.skip}
         >
-          <AppText tone="muted">Skip &gt;&gt;</AppText>
+          <Text style={s.skipLabel}>Skip &gt;&gt;</Text>
         </Pressable>
       </View>
       <View style={s.hero}>
         <View style={s.heroRow}>
-          <Image
-            source={heroes[role]}
-            resizeMode="contain"
-            style={[s.pet, !recipient && s.petCircle]}
-          />
-          {!recipient && !privateRecipient && (
-            <Image source={avatar} style={s.avatar} />
+          {recipient ? (
+            <Image source={heroes.recipient} resizeMode="contain" style={s.puppy} />
+          ) : (
+            <>
+              <View style={s.petCircle}>
+                <Image source={heroes[role]} resizeMode="contain" style={s.petArtwork} />
+              </View>
+              {!privateRecipient && (
+                <View style={s.avatar}><Image source={avatar} style={s.heroAvatarArt} /></View>
+              )}
+            </>
           )}
         </View>
-        <AppText role="pageHeading" tone="brand" accessibilityRole="header">
-          {receiptHeadlines[role]}
-        </AppText>
-        <AppText role="subheading">
-          {role === 'recipient'
-            ? 'Delivered safely, shared with kindness. 💚'
-            : role === 'donor' ? 'Thank you for sharing your surplus. 💚' : 'Thank you for bringing a meal to someone who needed it. 💚'}
-        </AppText>
-        {recipient && (
-          <AppText role="secondaryBody" tone="muted">
-            We hope you enjoy your meal. Someone made this possible through a
-            little act of kindness.
-          </AppText>
-        )}
-        {demoMeal && demoClaim && (
-          <AppText role="secondaryBody" tone="muted">
-            {demoMeal.name} · {formatMealQuantity(demoMeal, demoClaim.quantity)}
-          </AppText>
-        )}
+        <Text accessibilityRole="header" style={s.heroTitle}>Your meal has arrived!</Text>
+        <Text style={s.heroSubtitle}>Delivered safely, shared with kindness. 💚</Text>
+        <Text style={s.heroDescription}>
+          We hope you enjoy your meal. Someone made this possible through a little act of kindness.
+        </Text>
       </View>
-      <AppText role="caption">Order {order}</AppText>
       <Panel warm>
-        <AppText role="subheading" tone="brand">
-          Your kindness rewards
-        </AppText>
-        {rewardEligible ? <Coins credited={credited} /> : (
-          <AppText>
-            {demo ? 'Wallet rewards are available after QR-confirmed handover.' : 'This practice mission is complete.'}
-          </AppText>
+        <Text style={s.rewardHeading}>Your kindness rewards</Text>
+        {rewardEligible || demo ? (
+          <Coins
+            title={credited || demo ? '+' + handoverReward + ' coins' : 'Reward pending'}
+            description={demo ? 'Reward preview for a confirmed handover.' : credited
+              ? 'Coins earned for completing your food request.' : 'The wallet reward is being processed.'}
+          />
+        ) : (
+          <AppText role="secondaryBody">This practice mission is complete.</AppText>
         )}
         {rewardError && (
           <Button
@@ -484,29 +470,20 @@ function Receipt({ role, order, rewardEligible = false, delivery = false, demoCl
           </Button>
         )}
       </Panel>
-      {recipient && (rewardEligible || demo) && (
-        <GiftPanel
-          order={order}
-          delivery={delivery}
-          demo={demo ? {
-            ready: ready && !saving,
-            gifts: saved.demoGifts,
-            send: (to, coins) => save({ demoGifts: { ...saved.demoGifts, [to]: coins } }),
-          } : undefined}
-        />
-      )}
       {recipient ? (
         <Panel>
-          <AppText role="sectionHeading">Send a little appreciation</AppText>
-          <AppText tone="muted">
-            Thank {thankYouAudience} for making this meal possible.
-          </AppText>
+          <View style={s.stack}>
+            <ReceiptHeading>Send a little appreciation</ReceiptHeading>
+            <AppText role="secondaryBody" tone="muted">
+              {delivery ? 'Thank the people who helped make this delivery possible.' : 'Thank your donor for sharing this meal.'}
+            </AppText>
+          </View>
           <View style={s.mint}>
             <AppText role="subheading" tone="brand">
               Send a thank-you
             </AppText>
-            <AppText role="caption">
-              Choose a message or write a kind note to {thankYouAudience}.
+            <AppText role="caption" tone="muted">
+              Choose a message or send a kind note to {thankYouAudience}.
             </AppText>
             {saved.message ? (
               <AppText>{saved.message}</AppText>
@@ -519,27 +496,24 @@ function Receipt({ role, order, rewardEligible = false, delivery = false, demoCl
                       accessibilityRole="button"
                       accessibilityState={{ selected: v === choice }}
                       onPress={() => setChoice(v)}
-                      style={[s.chip, v === choice && s.selected]}
+                      style={[s.chip, v === choices[3] && s.customChip, v === choice && s.selected]}
                     >
-                      <AppText
-                        role="caption"
-                        tone={v === choice ? 'inverse' : 'default'}
-                      >
+                      {v === choices[3] && <Text style={[s.chipLabel, v === choice ? s.selectedLabel : s.customLabel]}>✎</Text>}
+                      <Text style={[s.chipLabel, v === choices[3] && s.customLabel, v === choice && s.selectedLabel]}>
                         {v}
-                      </AppText>
+                      </Text>
                     </Pressable>
                   ))}
                 </View>
-                {choice === choices[3] &&
-                  input(
-                    'Write your custom thank-you message…',
-                    custom,
-                    setCustom,
-                  )}
+                {input('Write your custom thank-you message…', custom, (value) => {
+                  setCustom(value);
+                  setChoice(choices[3]);
+                }, saving, 'custom')}
               </>
             )}
             <Button
               variant="forest"
+              leadingIcon={require('./assets/SendIcon.png')}
               disabled={!ready || saving || !!saved.message || !message}
               onPress={() => save({ message })}
             >
@@ -549,7 +523,7 @@ function Receipt({ role, order, rewardEligible = false, delivery = false, demoCl
           <Stars
             label="How was your experience?"
             value={stars}
-            onChange={setStars}
+            onChange={(value) => { setStars(value); setRatingEdited(true); }}
             disabled={!!saved.stars}
           />
           {input(
@@ -557,59 +531,69 @@ function Receipt({ role, order, rewardEligible = false, delivery = false, demoCl
             note,
             setNote,
             !!saved.stars,
+            'note',
           )}
-          <Button
-            disabled={!ready || saving || !!saved.stars}
-            onPress={() => save({ stars, note })}
-          >
-            {saved.stars ? 'Rating submitted' : 'Submit Rating'}
-          </Button>
+          {(ratingEdited || note.trim() || saved.stars) ? (
+            <Button
+              disabled={!ready || saving || !!saved.stars}
+              onPress={() => save({ stars, note })}
+            >
+              {saved.stars ? 'Rating submitted' : 'Submit Rating'}
+            </Button>
+          ) : null}
         </Panel>
       ) : (
         <>
           <Panel>
-            <AppText role="sectionHeading">They appreciate you!</AppText>
-            <AppText tone="muted">
-              Thank-you messages from the recipient for{' '}
-              {role === 'donor'
-                ? 'your generous donation.'
-                : 'delivering their meal.'}
-            </AppText>
+            <View style={s.stack}>
+              <ReceiptHeading>They appreciate you!</ReceiptHeading>
+              <AppText role="secondaryBody" tone="muted">
+                {fromRecipient.message && receivedCoins
+                  ? 'The recipient sent a thank-you note and reward for '
+                  : 'Thank-you messages from the recipient for '}
+                {role === 'donor' ? 'your generous donation.' : 'delivering their meal.'}
+              </AppText>
+            </View>
             <View style={s.mint}>
               <View style={s.row}>
                 {!privateRecipient && (
                   <Image source={avatar} style={s.smallAvatar} />
                 )}
                 <View style={s.flex}>
-                  <AppText tone="brand">Message from your recipient</AppText>
-                  <AppText role="caption">{demo ? 'Simulated handover' : 'Handover confirmed'}</AppText>
+                  <Text style={s.messageTitle}>Message from your recipient</Text>
+                  <AppText role="caption" tone="muted">Delivered safely{demo ? ' • Preview' : ''}</AppText>
                 </View>
               </View>
               <View style={s.quote}>
-                <AppText>
-                  {fromRecipient.message ?? 'No thank-you message yet.'}
-                </AppText>
+                <Text style={s.quoteText}>
+                  {fromRecipient.message ? `"${fromRecipient.message}"` : 'No thank-you message yet.'}
+                </Text>
               </View>
               {!!fromRecipient.note && <AppText>{fromRecipient.note}</AppText>}
               {!!receivedCoins && (
-                <AppText role="subheading" tone="brand">
-                  +{receivedCoins} {demo ? 'demo coins' : 'Kindness Coins'} gifted by your recipient
-                </AppText>
+                <Coins title={'+' + receivedCoins + ' bonus coins'} description={demo ? 'They sent you this preview reward' : 'They sent you this reward'} />
               )}
               {role === 'donor' &&
                 !privateRecipient &&
                 fromRecipient.review && (
-                  <AppText>★ {fromRecipient.review}</AppText>
+                  <View style={s.reviewFlag}>
+                    <Image source={require('./assets/Star1.png')} style={s.reviewStar} />
+                    <View style={s.flex}>
+                      <Text style={s.reviewFlagTitle}>They added a review for your donation!</Text>
+                    </View>
+                  </View>
                 )}
             </View>
           </Panel>
           <Panel>
-            <AppText role="sectionHeading">How was your experience?</AppText>
-            <AppText tone="muted">
-              {role === 'donor'
-                ? delivery ? 'Rate the volunteer who completed this delivery.' : 'Rate how the pickup went.'
-                : 'Rate your experience with the donor and recipient.'}
-            </AppText>
+            <View style={s.stack}>
+              <ReceiptHeading>How was your experience?</ReceiptHeading>
+              <AppText role="secondaryBody" tone="muted">
+                {role === 'donor'
+                  ? delivery ? 'Rate the volunteer who completed this delivery.' : 'Rate how the pickup went.'
+                  : 'Rate your experience with the donor and recipient.'}
+              </AppText>
+            </View>
             <View style={s.rating}>
               <Stars
                 label={
@@ -647,17 +631,33 @@ function Receipt({ role, order, rewardEligible = false, delivery = false, demoCl
       )}
       {recipient && ready && !privateRecipient && (
         <Panel warm>
-          <AppText>
-            Appreciate the donation? Share your experience with the donor shop.
-          </AppText>
-          <Button onPress={() => setReviewOpen(true)}>
-            {saved.review ? 'View review' : '☆ Review'}
+          <Text style={s.reviewText}>
+            Appreciate the donation? Return a favour by sharing the good for everyone to see in a review.
+          </Text>
+          <Button leadingIcon={require('./assets/ReviewIcon.png')} onPress={() => setReviewOpen(true)}>
+            {saved.review ? 'View review' : 'Review'}
           </Button>
         </Panel>
       )}
+      {recipient && (rewardEligible || demo) && (
+        <GiftPanel
+          order={order}
+          delivery={delivery}
+          demo={demo ? {
+            ready: ready && !saving,
+            gifts: saved.demoGifts,
+            send: (to, coins) => save({ demoGifts: { ...saved.demoGifts, [to]: coins } }),
+          } : undefined}
+        />
+      )}
       {demo && (
         <Panel>
-          <AppText role="sectionHeading">Preview order receipts</AppText>
+          <ReceiptHeading>Preview order receipts</ReceiptHeading>
+          {demoMeal && demoClaim && (
+            <AppText role="secondaryBody" tone="muted">
+              {demoMeal.name} · {formatMealQuantity(demoMeal, demoClaim.quantity)}
+            </AppText>
+          )}
           {(['recipient', 'donor', 'volunteer'] as const).filter(previewRole => previewRole !== role).map(previewRole => (
             <Button
               key={previewRole}
@@ -696,14 +696,14 @@ function Receipt({ role, order, rewardEligible = false, delivery = false, demoCl
           </View>
         </View>
       </Modal>
-    </BackdropScrollView>
+    </ScrollView>
   );
 }
 const useStyles = themedStyles(
   (c) =>
     ({
       page: { flex: 1, backgroundColor: c.surface },
-      content: { padding: 20, gap: 20 },
+      content: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 24, gap: 20 },
       donationContent: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 24, gap: 16 },
       donationHero: {
         height: 210, alignItems: 'center', justifyContent: 'center', position: 'relative',
@@ -746,32 +746,48 @@ const useStyles = themedStyles(
         borderColor: c.mintBorder,
         backgroundColor: c.mint,
         borderRadius: 20,
-        paddingHorizontal: 12,
-        paddingVertical: 6,
+        paddingHorizontal: 10,
+        minHeight: 30,
       },
-      small: { width: 16, height: 16 },
-      skip: { minHeight: 44, justifyContent: 'center' },
-      hero: { alignItems: 'center', gap: 8 },
-      heroRow: { flexDirection: 'row', alignItems: 'center' },
-      pet: { width: 170, height: 180 },
+      small: { width: 14, height: 14 },
+      statusLabel: { color: c.primaryText, fontFamily: fontKey('Playpen Sans', 600), fontSize: 12 },
+      skip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 10 },
+      skipLabel: { color: c.mutedOlive, fontFamily: fontKey('Playpen Sans', 600), fontSize: 14 },
+      hero: { alignItems: 'center', gap: 5 },
+      heroRow: { flexDirection: 'row', alignItems: 'center', marginTop: -4, marginBottom: 12 },
+      puppy: { width: 260, height: 184 },
       petCircle: {
-        width: 164,
-        height: 164,
-        borderRadius: 82,
-        backgroundColor: c.navSurface,
+        width: 172,
+        height: 172,
+        borderRadius: 86,
+        backgroundColor: c.surface === c.white ? '#E0E0E0' : c.navSurface,
+        alignItems: 'center',
+        justifyContent: 'center',
+        overflow: 'hidden',
       },
+      petArtwork: { width: 288, height: 160 },
       avatar: {
-        width: 96,
-        height: 96,
-        borderWidth: 4,
+        width: 102,
+        height: 102,
+        borderWidth: 3,
         borderColor: c.surface,
-        borderRadius: 48,
-        marginLeft: -18,
+        borderRadius: 51,
+        marginLeft: -26,
+        alignItems: 'center',
+        justifyContent: 'center',
+        overflow: 'hidden',
+        boxShadow: '0px 3px 6px #00000029',
       },
+      heroAvatarArt: { width: 110, height: 110 },
       smallAvatar: { width: 40, height: 40, borderRadius: 20 },
+      heroTitle: { color: c.primaryText, fontFamily: fontKey('Playpen Sans', 700), fontSize: 28, lineHeight: 38, textAlign: 'center' },
+      heroSubtitle: { color: c.tealInk, fontFamily: fontKey('Playpen Sans', 600), fontSize: 16, lineHeight: 22, textAlign: 'center' },
+      heroDescription: { color: c.mutedOlive, fontFamily: fontKey('Playpen Sans', 400), fontSize: 14, lineHeight: 20, textAlign: 'center' },
+      sectionTitle: { color: c.surface === c.white ? c.charcoal : c.tealInk, fontFamily: fontKey('Playpen Sans', 600), fontSize: 22, lineHeight: 30 },
+      rewardHeading: { color: c.primaryText, fontFamily: fontKey('Playpen Sans', 600), fontSize: 18, lineHeight: 24 },
       card: {
         padding: 16,
-        gap: 12,
+        gap: 14,
         borderColor: c.cardBorder,
         borderWidth: 1,
         borderRadius: 16,
@@ -781,15 +797,19 @@ const useStyles = themedStyles(
       coins: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 12,
-        padding: 14,
-        backgroundColor: c.petSage,
+        gap: 10,
+        paddingHorizontal: 16,
+        paddingVertical: 10,
+        minHeight: 68,
+        backgroundColor: c.surface === c.white ? c.coinPill : c.petSage,
         borderRadius: 12,
       },
       coin: { width: 34, height: 34 },
+      coinAmount: { color: c.primaryText, fontFamily: fontKey('Playpen Sans', 700), fontSize: 22, lineHeight: 27 },
       stack: { gap: 4 },
+      ratingLabel: { color: c.tealInk, fontFamily: fontKey('Playpen Sans', 600), fontSize: 16, lineHeight: 22 },
       starRow: { flexDirection: 'row' },
-      starTarget: { width: 40, minHeight: 44, justifyContent: 'center' },
+      starTarget: { width: 36, minHeight: 34, justifyContent: 'center' },
       star: { width: 28, height: 28 },
       mint: {
         backgroundColor: c.mint,
@@ -803,14 +823,27 @@ const useStyles = themedStyles(
       chip: {
         justifyContent: 'center',
         paddingHorizontal: 10,
-        minHeight: 38,
+        minHeight: 29,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
         borderColor: c.mintBorder,
         borderWidth: 1,
         borderRadius: 9,
         backgroundColor: c.surface,
       },
-      selected: { backgroundColor: c.forest },
-      quote: { padding: 12, borderRadius: 12, backgroundColor: c.surface },
+      selected: { backgroundColor: c.vibrant, borderColor: c.vibrant },
+      chipLabel: { color: c.tealInk, fontFamily: fontKey('Playpen Sans', 500), fontSize: 12, lineHeight: 16 },
+      selectedLabel: { color: c.white },
+      customChip: { backgroundColor: c.cream, borderColor: c.primaryText },
+      customLabel: { color: c.primaryText, fontFamily: fontKey('Playpen Sans', 600) },
+      quote: { padding: 12, borderRadius: 12, borderWidth: 1, borderColor: c.mintBorder, backgroundColor: c.surface },
+      quoteText: { color: c.tealInk, fontFamily: fontKey('Playpen Sans', 500), fontSize: 14, lineHeight: 21 },
+      messageTitle: { color: c.primaryText, fontFamily: fontKey('Playpen Sans', 600), fontSize: 14, lineHeight: 20 },
+      reviewFlag: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 10, backgroundColor: c.cream },
+      reviewStar: { width: 20, height: 20 },
+      reviewFlagTitle: { color: c.primaryText, fontFamily: fontKey('Playpen Sans', 600), fontSize: 13, lineHeight: 19 },
+      reviewText: { color: c.tealInk, fontFamily: fontKey('Playpen Sans', 500), fontSize: 14, lineHeight: 20, textAlign: 'center' },
       rating: {
         backgroundColor: c.softNeutral,
         borderColor: c.cardBorder,
@@ -826,10 +859,12 @@ const useStyles = themedStyles(
         color: c.tealInk,
         fontFamily: fontKey('Playpen Sans', 400),
         fontSize: 14,
-        minHeight: 68,
+        minHeight: 60,
         padding: 12,
         textAlignVertical: 'top',
       },
+      customInput: { backgroundColor: c.surface, borderColor: c.mintBorder, minHeight: 72 },
+      noteInput: { minHeight: 92, borderColor: c.warmBorder },
       scrim: {
         flex: 1,
         backgroundColor: '#0008',
