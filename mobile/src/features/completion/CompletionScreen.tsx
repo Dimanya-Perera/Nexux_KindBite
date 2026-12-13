@@ -6,6 +6,7 @@ import {
   Modal,
   Pressable,
   ScrollView,
+  StyleSheet,
   TextInput,
   View,
 } from 'react-native';
@@ -106,10 +107,23 @@ function Stars({
   );
 }
 export function CompletionScreen() {
-  const { role, order } = useLocalSearchParams<{
+  const { role, order, donation, name, quantity, type } = useLocalSearchParams<{
     role?: string;
     order?: string;
+    donation?: string;
+    name?: string;
+    quantity?: string;
+    type?: string;
   }>();
+  if (donation) {
+    return (
+      <DonationSuccess
+        name={Array.isArray(name) ? name[0] : name}
+        quantity={Array.isArray(quantity) ? quantity[0] : quantity}
+        type={Array.isArray(type) ? type[0] : type}
+      />
+    );
+  }
   const { claim, ready, error } = useRecipientSession();
   if (role === 'volunteer' && order && missions.some(mission => mission.id === order))
     return <MissionReceipt key={order} order={order} />;
@@ -124,6 +138,106 @@ export function CompletionScreen() {
     return <Redirect href="/home" />;
   return <Receipt key={claim.id + role} role={role} order={claim.id} rewardEligible />;
 }
+
+function DonationSuccess({
+  name,
+  quantity,
+  type,
+}: {
+  name?: string;
+  quantity?: string;
+  type?: string;
+}) {
+  const router = useRouter();
+  const s = useStyles();
+
+  return (
+    <ScrollView style={s.page} contentContainerStyle={s.donationContent}>
+      <View style={s.donationHero}>
+        <View style={s.donationConfetti} accessible={false}>
+          <View style={[s.confettiDot, s.confettiOne]} />
+          <View style={[s.confettiDot, s.confettiTwo]} />
+          <View style={[s.confettiDot, s.confettiThree]} />
+          <View style={[s.confettiDot, s.confettiFour]} />
+          <View style={[s.confettiDot, s.confettiFive]} />
+        </View>
+        <View style={s.donationPetFrame}>
+          <Image
+            source={heroes.donor}
+            resizeMode="contain"
+            style={s.donationPet}
+            accessibilityLabel="Happy penguin"
+          />
+        </View>
+      </View>
+
+      <AppText role="pageHeading" tone="brand">
+        Congratulations!
+      </AppText>
+      <AppText role="secondaryBody" tone="muted">
+        Your donation has made a difference. Thank you for sharing kindness!
+      </AppText>
+
+      <View style={s.donationSummary}>
+        <View style={s.donationSummaryHeader}>
+          <AppText role="subheading">Donation summary</AppText>
+          <View style={s.confirmedBadge}>
+            <AppText role="caption" tone="brand">Successfully Confirmed</AppText>
+          </View>
+        </View>
+        <View style={s.donationSummaryRow}>
+          <View style={s.flex}>
+            <AppText role="secondaryBody" tone="brand">{name || 'Canned chickpeas'}</AppText>
+            <AppText role="caption" tone="muted">{type === 'prepared' ? 'Prepared Food' : 'Packaged Food'}</AppText>
+          </View>
+          <View style={s.donationQuantity}>
+            <AppText role="caption" tone="muted">Quantity donated</AppText>
+            <AppText role="secondaryBody" tone="brand">{quantity || '12 cans'}</AppText>
+          </View>
+        </View>
+      </View>
+
+      <AppText role="subheading" tone="brand">Your Rewards</AppText>
+      <View style={s.rewardGrid}>
+        <View style={s.rewardCard}>
+          <Image source={require('./assets/GoldCoinImage.png')} style={s.rewardCoin} />
+          <AppText role="subheading" tone="brand">+20</AppText>
+          <AppText role="caption" tone="muted">KindBite Coins</AppText>
+        </View>
+        <View style={s.rewardCard}>
+          <Image source={heroes.volunteer} resizeMode="contain" style={s.rewardPet} />
+          <AppText role="subheading" tone="brand">+10</AppText>
+          <AppText role="caption" tone="muted">Pet XP</AppText>
+        </View>
+        <View style={s.rewardCard}>
+          <Image source={require('./assets/GoldCoinImage.png')} style={s.rewardCoin} />
+          <AppText role="subheading" tone="brand">+5</AppText>
+          <AppText role="caption" tone="muted">Bonus Coins</AppText>
+        </View>
+      </View>
+
+      <Button onPress={() => router.push('/profile')}>
+        Total Earned: 25 Coins + 10 Pet XP
+      </Button>
+
+      <View style={s.petProgressCard}>
+        <Image source={heroes.donor} resizeMode="contain" style={s.progressPet} />
+        <View style={s.flex}>
+          <AppText role="secondaryBody" tone="brand">Pengu is happy!</AppText>
+          <AppText role="caption" tone="muted">Happiness increased · +10 Pet XP</AppText>
+          <View style={s.progressTrack}>
+            <View style={s.progressFill} />
+          </View>
+          <AppText role="caption" tone="muted">370 / 500 XP</AppText>
+        </View>
+      </View>
+
+      <Button onPress={() => router.replace('/food-map')}>Back to Map</Button>
+      <Button variant="outlined" onPress={() => router.push('/profile')}>View My Rewards</Button>
+    </ScrollView>
+  );
+}
+
 function MissionReceipt({ order }: { order: string }) {
   const [confirmed, setConfirmed] = useState<boolean | null>(null);
   useEffect(() => {
@@ -482,6 +596,52 @@ const useStyles = themedStyles(
     ({
       page: { flex: 1, backgroundColor: c.surface },
       content: { padding: 20, gap: 20 },
+      donationContent: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 24, gap: 16 },
+      donationHero: {
+        height: 210, alignItems: 'center', justifyContent: 'center', position: 'relative',
+      },
+      donationPetFrame: {
+        width: 180, height: 180, borderRadius: 90, backgroundColor: c.softNeutral,
+        alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
+      },
+      donationPet: { width: 170, height: 170 },
+      donationConfetti: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
+      confettiDot: { position: 'absolute', width: 8, height: 20, borderRadius: 4 },
+      confettiOne: { left: 26, top: 62, backgroundColor: '#F59E0B', transform: [{ rotate: '-35deg' }] },
+      confettiTwo: { left: 54, top: 112, backgroundColor: '#728C14', transform: [{ rotate: '30deg' }] },
+      confettiThree: { right: 58, top: 52, backgroundColor: '#F59E0B', transform: [{ rotate: '35deg' }] },
+      confettiFour: { right: 26, top: 112, backgroundColor: '#F59E0B', transform: [{ rotate: '-25deg' }] },
+      confettiFive: { left: 92, top: 20, backgroundColor: '#16A34A', transform: [{ rotate: '45deg' }] },
+      donationSummary: {
+        borderWidth: 1, borderColor: c.cardBorder, borderRadius: 16,
+        backgroundColor: c.mint, padding: 16, gap: 12,
+      },
+      donationSummaryHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+      confirmedBadge: {
+        backgroundColor: c.petSage, borderRadius: 100,
+        paddingHorizontal: 8, paddingVertical: 6,
+      },
+      donationSummaryRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+      donationQuantity: { alignItems: 'flex-end' },
+      rewardGrid: { flexDirection: 'row', gap: 10 },
+      rewardCard: {
+        flex: 1, height: 112, borderWidth: 1, borderColor: c.cardBorder,
+        borderRadius: 14, backgroundColor: c.cream,
+        alignItems: 'center', justifyContent: 'center', gap: 2,
+      },
+      rewardCoin: { width: 38, height: 38, marginBottom: 2 },
+      rewardPet: { width: 42, height: 42, marginBottom: 2 },
+      petProgressCard: {
+        flexDirection: 'row', alignItems: 'center', gap: 12,
+        borderWidth: 1, borderColor: c.cardBorder, borderRadius: 16,
+        backgroundColor: c.cream, padding: 12,
+      },
+      progressPet: { width: 82, height: 82 },
+      progressTrack: {
+        height: 8, borderRadius: 4, backgroundColor: c.chromeBorder,
+        marginTop: 6, overflow: 'hidden',
+      },
+      progressFill: { width: '74%', height: '100%', backgroundColor: c.vibrant },
       between: {
         flexDirection: 'row',
         alignItems: 'center',
