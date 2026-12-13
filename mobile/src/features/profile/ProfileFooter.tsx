@@ -10,7 +10,7 @@ const tabs = [
 ] as const;
 
 export function ProfileFooter({ activeTab = '/home', onHomePress }: {
-  activeTab?: '/home' | '/pet';
+  activeTab?: '/home' | '/pet' | '/community/leaderboard';
   onHomePress: () => void;
 }) {
   const router = useRouter();
