@@ -106,6 +106,13 @@ const colors = {
 
 type Mode = 'email' | 'phone';
 
+function formatLoginPhone(value: string): string {
+  const digits = value.replace(/\D/g, '').slice(0, 10);
+  if (digits.length <= 3) return digits;
+  if (digits.length <= 6) return `${digits.slice(0, 3)} ${digits.slice(3)}`;
+  return `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`;
+}
+
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
 export function LoginScreen() {
@@ -480,7 +487,7 @@ export function LoginScreen() {
                   inputMode="tel"
                   keyboardType="phone-pad"
                   maxFontSizeMultiplier={1.3}
-                  onChangeText={setPhone}
+                  onChangeText={text => setPhone(formatLoginPhone(text))}
                   placeholder="77 123 4567"
                   placeholderTextColor={colors.placeholder}
                   style={inputTextStyle}
