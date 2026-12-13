@@ -1,5 +1,5 @@
 import { useTheme } from './ThemeProvider';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import { resolveButton, type ButtonVariant } from './styles';
 import { fontKey, layout, tokens } from './theme';
 
@@ -9,10 +9,11 @@ interface Props {
   variant?: ButtonVariant;
   disabled?: boolean;
   accessibilityLabel?: string;
+  leadingIcon?: ImageSourcePropType;
 }
 
 export function Button({
-  children, onPress, variant = 'vibrant', disabled = false, accessibilityLabel,
+  children, onPress, variant = 'vibrant', disabled = false, accessibilityLabel, leadingIcon,
 }: Props) {
   const style = resolveButton(tokens, variant);
   const { isDark, colors } = useTheme();
@@ -41,6 +42,7 @@ export function Button({
     >
       <View style={[
         styles.surface,
+        !!leadingIcon && styles.withIcon,
         {
           backgroundColor: appearance.fill ?? 'transparent',
           borderColor: appearance.border ?? 'transparent',
@@ -49,8 +51,12 @@ export function Button({
           minHeight: style.height,
         },
       ]}>
+        {!!leadingIcon && (
+          <Image source={leadingIcon} resizeMode="contain" style={[styles.icon, { tintColor: appearance.text ?? undefined }]} />
+        )}
         <Text style={[
           styles.label,
+          !!leadingIcon && styles.iconLabel,
           {
             color: appearance.text ?? undefined,
             fontFamily: fontKey(style.label.family, style.label.weight),
@@ -71,5 +77,8 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     paddingHorizontal: layout.cardPadding, paddingVertical: layout.spacing[1],
   },
+  withIcon: { flexDirection: 'row', gap: 8 },
+  icon: { width: 16, height: 16 },
+  iconLabel: { flexShrink: 1 },
   label: { textAlign: 'center' },
 });
