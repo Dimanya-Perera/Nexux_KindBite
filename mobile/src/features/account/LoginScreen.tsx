@@ -214,7 +214,7 @@ export function LoginScreen() {
   const logIn = () => {
     // Drop any half-finished registration so it cannot prefill a later sign-up.
     clearRegistrationDraft();
-    router.replace('/home');
+    router.replace('/home/recipient');
   };
   const openProvider = (provider: 'google' | 'apple') =>
     router.push(`/sign-in?provider=${provider}`);
