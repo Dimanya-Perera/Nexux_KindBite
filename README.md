@@ -91,4 +91,10 @@ python scripts/check_ui.py mobile/ui-observations.json
 
 The starter applies the approved light-theme tokens with bundled Playpen Sans weights and Inter available for system UI. Dark and disabled-state colours are open design decisions. The button’s preview disabled state uses reduced opacity and prevents presses.
 
+## Deploy the web preview to Vercel
+
+Import this GitHub repository in Vercel and leave **Root Directory** blank to use the repository root. The Expo app reads shared design tokens from `design/`, and the root [Vercel configuration](vercel.json) tells Vercel how to build and publish the app from `mobile/dist`.
+
+Use Node.js **24.x** and `main` as the production branch. For an existing project, save the root directory setting and create a deployment from `main` once it includes the configuration.
+
 **Team NMDD** · Dimanya Perera, Neleesha Peiris, Methoo Gunathilake, and Dasun Jayasanka
