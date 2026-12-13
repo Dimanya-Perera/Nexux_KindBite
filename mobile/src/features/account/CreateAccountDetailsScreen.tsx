@@ -192,6 +192,14 @@ export function CreateAccountDetailsScreen() {
   };
 
   const openProvider = (provider: 'google' | 'apple') => {
+    saveRegistrationDraft({
+      role,
+      fullName: fullName.trim(),
+      email: email.trim(),
+      countryCode: COUNTRY_CODE,
+      mobileNumber: mobileNumber.trim(),
+      password,
+    });
     router.push({ pathname: '/sign-in', params: { provider, intent: 'registration' } });
   };
 
