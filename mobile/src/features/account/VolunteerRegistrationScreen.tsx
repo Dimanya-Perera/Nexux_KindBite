@@ -436,7 +436,7 @@ export function VolunteerSafetyScreen() {
     if (!canComplete) return;
     persist();
     clearRegistrationDraft();
-    router.dismissTo({ pathname: '/home/[role]', params: { role: 'volunteer' } });
+    router.replace({ pathname: '/pet', params: { onboarding: '1', role: 'volunteer' } });
   };
 
   const pickLicense = async (side: 'front' | 'back') => {

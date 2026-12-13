@@ -194,7 +194,7 @@ export function DonorFoodSafetyScreen() {
     if (!canComplete) return;
     saveDonorFoodSafetyDraft(foodSafety);
     clearRegistrationDraft();
-    router.dismissTo({ pathname: '/home/[role]', params: { role: 'donor' } });
+    router.replace({ pathname: '/pet', params: { onboarding: '1', role: 'donor' } });
   };
 
   if (!hasDonorDraft) return null;

@@ -597,7 +597,7 @@ export function RecipientLocationScreen() {
     setCompleteError(false);
     saveRecipientLocationDraft(location);
     clearRegistrationDraft();
-    router.dismissTo({ pathname: '/home/[role]', params: { role: 'recipient' } });
+    router.replace({ pathname: '/pet', params: { onboarding: '1', role: 'recipient' } });
   };
 
   if (!registration) return null;

@@ -1,7 +1,7 @@
 import { useAdoptedPet } from './adoption';
 import { useRecipientSession } from '@/shared/recipientSession';
 import { themedStyles, useTheme } from '@/ui/ThemeProvider';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   Animated,
@@ -168,6 +168,9 @@ export function PetScreen() {
   const name = role === 'recipient' && adopted ? adopted.companion : 'Milo';
   const s = useStyles();
   const { isDark } = useTheme();
+  const { onboarding, role: onboardingRole } = useLocalSearchParams<{ onboarding?: string; role?: string }>();
+  const isRegistrationFlow = onboarding === '1';
+  const targetRole = onboardingRole || role || 'recipient';
   const router = useRouter(),
     wallet = useWallet();
   const [petting, setPetting] = useState(false),
@@ -252,6 +255,19 @@ export function PetScreen() {
             </Caption>
           </View>
         </View>
+        {isRegistrationFlow ? (
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 10 }}>
+            <Action
+              label="Skip for now"
+              variant="ghost"
+              onPress={() => router.replace({ pathname: '/home/[role]', params: { role: targetRole, pet: 'none' } })}
+            />
+            <Action
+              label="Continue to Home"
+              onPress={() => router.replace({ pathname: '/home/[role]', params: { role: targetRole } })}
+            />
+          </View>
+        ) : null}
         <View style={wideLayout ? s.wideLayout : s.stackedLayout}>
           <View
             onLayout={(event) => setRoomHeight(event.nativeEvent.layout.height)}
