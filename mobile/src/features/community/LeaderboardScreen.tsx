@@ -8,12 +8,12 @@ import {
   Animated,
   Easing,
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
   View,
   useWindowDimensions,
 } from 'react-native';
+import { BackdropScrollView } from '@/ui/ScreenBackdrop';
 import {
   formatXp,
   league,
@@ -176,7 +176,7 @@ export function LeaderboardScreen() {
   );
 
   return (
-    <ScrollView
+    <BackdropScrollView
       style={styles.screen}
       contentContainerStyle={{
         alignItems: 'center',
@@ -326,7 +326,7 @@ export function LeaderboardScreen() {
           </>
         ) : null}
       </View>
-    </ScrollView>
+    </BackdropScrollView>
   );
 }
 

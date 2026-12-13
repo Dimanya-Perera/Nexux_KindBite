@@ -1,3 +1,4 @@
+import { ScreenBackdrop } from '@/ui/ScreenBackdrop';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -250,6 +251,7 @@ export function LoginScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <ScreenBackdrop lightSurface />
       <StatusBar style="dark" />
       <ScrollView
         style={styles.scroll}

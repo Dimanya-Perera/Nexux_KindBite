@@ -8,6 +8,7 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { BackHandler, Image, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScreenBackdrop } from '@/ui/ScreenBackdrop';
 import { RoleHomeHeader } from '@/features/home/RoleHomeChrome';
 import { SideNavigation } from '@/features/profile/MenuScreen';
 import { useTheme } from '@/ui/ThemeProvider';
@@ -184,16 +185,24 @@ function MissionRun({ order }: { order: Claim | null }) {
   }
 
   if (damaged) return (
-    <SafeAreaView>
+    <SafeAreaView style={[styles.root, { backgroundColor: colors.surface }]}>
+      <ScreenBackdrop />
       <Label>{storageError ? 'Could not restart this mission. Please try again.' : 'Could not access saved mission progress.'}</Label>
       <Action label="Restart mission" onPress={restartMission} />
       <BackButton label="Back to Volunteer Home" onPress={volunteerHome} />
     </SafeAreaView>
   );
-  if (storageError) return <SafeAreaView><Label>Could not access saved mission progress.</Label><BackButton label="Back to Volunteer Home" onPress={volunteerHome} /></SafeAreaView>;
+  if (storageError) return (
+    <SafeAreaView style={[styles.root, { backgroundColor: colors.surface }]}>
+      <ScreenBackdrop />
+      <Label>Could not access saved mission progress.</Label>
+      <BackButton label="Back to Volunteer Home" onPress={volunteerHome} />
+    </SafeAreaView>
+  );
   if (!loaded) return null;
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.surface }]}>
+      <ScreenBackdrop />
       {result ? (
         <RoleHomeHeader
           onHome={volunteerHome}

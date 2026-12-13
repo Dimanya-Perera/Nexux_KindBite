@@ -3,6 +3,7 @@ import { useRecipientSession } from '@/shared/recipientSession';
 import { roleLabels } from '@/shared/roles';
 import { themedStyles } from '@/ui/ThemeProvider';
 import { useRouter } from 'expo-router';
+import { ScreenBackdrop } from '@/ui/ScreenBackdrop';
 import { useEffect, useState } from 'react';
 import { Animated, Easing, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -75,6 +76,7 @@ export function SideNavigation({ onClose, onNavigate }: SideNavigationProps) {
           importantForAccessibility={confirmingLogout ? 'no-hide-descendants' : 'auto'}
           style={[styles.drawer, { transform: [{ translateX: drawerOffset }] }]}
         >
+          <ScreenBackdrop />
           <ScrollView
             contentContainerStyle={[
               styles.drawerContent,

@@ -1,4 +1,5 @@
 import { BackButton } from '@/ui/BackButton';
+import { ScreenBackdrop } from '@/ui/ScreenBackdrop';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState, type PropsWithChildren } from 'react';
 import {
@@ -64,7 +65,8 @@ function Page({
   }, [cancellation]);
   return (
     <View style={s.page}>
-      <ScrollView style={s.page} contentContainerStyle={s.content}>
+      <ScreenBackdrop />
+      <ScrollView contentContainerStyle={s.content}>
         {children}
       </ScrollView>
       {cancellation != null && (
@@ -522,6 +524,7 @@ export function DeliveryScreen() {
           onPress={() => setQr(false)}
           style={s.qrOnly}
         >
+          <ScreenBackdrop lightSurface />
           <HandoverQr code={handoverCode(claim, 'delivery')} size={246} />
         </Pressable>
       </Modal>

@@ -1,6 +1,7 @@
 import { adopt, pets, useAdoptedPet } from '../pet/adoption';
 import { useDonations } from '../surplus/donations';
 import { usePreviewName } from '@/shared/previewIdentity';
+import { ScreenBackdrop } from '@/ui/ScreenBackdrop';
 import { missions as listings, type Mission } from '../volunteer/missions';
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
@@ -105,8 +106,9 @@ function RoleHome({ role, withoutPet }: { role: Role; withoutPet: boolean }) {
   );
 
   return (
-    <View style={styles.dashboard}>
-      <ScrollView contentContainerStyle={styles.content} style={{ backgroundColor: colors.surface }}>
+    <View style={[styles.dashboard, { backgroundColor: colors.surface }]}>
+      <ScreenBackdrop />
+      <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.welcome}>
           <HomeText size={28} lineHeight={34} weight={700} accessibilityRole="header">{content.greeting(name)}</HomeText>
           <HomeText size={14} lineHeight={20} tone="muted">{withoutPet ? 'A little kindness goes a long way.' : content.subtitle}</HomeText>
