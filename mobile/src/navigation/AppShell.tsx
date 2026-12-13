@@ -1,6 +1,7 @@
 import { ProfileAvatar } from '@/features/profile/ProfileAvatar';
 import { enterRolePreview } from '@/shared/recipientSession';
 import { ThemeSwitch } from '@/ui/ThemeSwitch';
+import { NotificationBell } from '@/ui/NotificationBell';
 import { BackButton } from '@/ui/BackButton';
 import { themedStyles, useTheme } from '@/ui/ThemeProvider';
 import { Stack, useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
@@ -91,9 +92,7 @@ export function AppShell() {
             )}
             <View style={styles.headerActions}>
               <ThemeSwitch />
-              <View accessible accessibilityRole="image" accessibilityLabel="Notifications" style={styles.bellSlot}>
-                <Image source={require('./bell.png')} style={[styles.bell, isDark && { tintColor: colors.tealInk }]} />
-              </View>
+              <NotificationBell source={require('./bell.png')} size={22} />
               {!isProfile && <ProfileAvatar onPress={() => router.navigate('/profile')} />}
             </View>
           </View>
@@ -161,8 +160,6 @@ const useStyles = themedStyles(palette => StyleSheet.create({
   },
   brand: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', minHeight: 44 },
   headerActions: { flexShrink: 0, flexDirection: 'row', alignItems: 'center' },
-  bellSlot: { width: 32, alignItems: 'center' },
-  bell: { width: 22, height: 22, resizeMode: 'contain' },
   menuIcon: { width: 20, height: 20 },
   footer: { backgroundColor: palette.surface },
   tabRow: {

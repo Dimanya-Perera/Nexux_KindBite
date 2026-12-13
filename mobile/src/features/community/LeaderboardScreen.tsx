@@ -975,5 +975,4 @@ const useStyles = themedStyles((colors) => {
       overflow: 'hidden',
     },
     fill: { height: '100%', backgroundColor: dark ? '#9CE3AC' : '#236A4D' },
-  });
-});
+  });});

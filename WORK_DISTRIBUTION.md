@@ -74,4 +74,4 @@ See the [mobile folder and route map](README.md#run-the-mobile-app) for the impl
 | Neleesha's mission and QR screens | Dimanya's delivery and receipt screens | Claim status, pickup confirmation, delivery confirmation, and reward eligibility |
 | Dimanya's app shell | Neleesha's home and Dasun's leaderboard, settings, and support | Navigation destinations and active role |
 
-The design PDF assigns the Donation History entry point to the donor home. It leaves ownership of the destination screen open.
+Neleesha owns Donation History and its donor home entry point. Methoo’s confirmed surplus listings feed this history (issue #58).
