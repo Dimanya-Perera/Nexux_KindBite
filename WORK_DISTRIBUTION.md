@@ -72,6 +72,7 @@ See the [mobile folder and route map](README.md#run-the-mobile-app) for the impl
 | Neleesha's role homes | Methoo's map and Add Surplus | Role and the originating home action |
 | Methoo's listing and map | Dimanya's food details and Neleesha's mission details | Listing, food type, quantity, location, expiry or usable window, and advisory check result |
 | Neleesha's mission and QR screens | Dimanya's delivery and receipt screens | Claim status, pickup confirmation, delivery confirmation, and reward eligibility |
+| Dimanya's recipient claim | Donor and volunteer handover screens | Meal ID and claimed quantity |
 | Dimanya's app shell | Neleesha's home and Dasun's leaderboard, settings, and support | Navigation destinations and active role |
 
 Neleesha owns Donation History and its donor home entry point. Methoo’s confirmed surplus listings feed this history (issue #58).

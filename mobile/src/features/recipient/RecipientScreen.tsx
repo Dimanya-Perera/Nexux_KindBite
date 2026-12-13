@@ -1,10 +1,14 @@
 import { BackButton } from '@/ui/BackButton';
 import { ScreenBackdrop } from '@/ui/ScreenBackdrop';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState, type PropsWithChildren } from 'react';
+import { useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
   Image,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -20,10 +24,11 @@ import {
   dismissCancellation,
   handoverCode,
   useRecipientSession,
+  type Claim,
   type Collection,
 } from '@/shared/recipientSession';
 
-import { getPreviewMeal } from '@/shared/previewMeals';
+import { formatMealQuantity, getPreviewMeal } from '@/shared/previewMeals';
 
 const photo = require('./assets/Image4.png');
 const options = {
@@ -33,12 +38,12 @@ const options = {
     icon: require('./assets/VolunteerDeliveryIcon.png'),
   },
 };
-function orderDetails(id?: string) {
-  const meal = getPreviewMeal(id);
+function orderDetails(claim: Claim) {
+  const meal = getPreviewMeal(claim.mealId);
   return [
     ['Food type', meal.foodType],
     ['Food', meal.name],
-    ['Quantity', meal.quantity],
+    ['Quantity', formatMealQuantity(meal, claim.quantity)],
     ['Collection location', meal.donor],
     ['Collection time', 'Before ' + meal.collectBy + ' today'],
   ];
@@ -128,7 +133,7 @@ export function RecipientScreen() {
     ['Preparation time', 'Prepared today at ' + meal.prepared, require('./assets/PreparationTimeIcon.png')],
     ['Location', meal.donor + ' (' + meal.distance + ')', require('./assets/LocationIcon.png')],
     ['Good for time', 'Until ' + meal.collectBy + ' today (' + meal.hours + ' hrs left)', require('./assets/GoodForTimeIcon.png')],
-    ['Quantity', meal.quantity, require('./assets/QuantityIcon.png')],
+    ['Quantity', formatMealQuantity(meal, current?.quantity), require('./assets/QuantityIcon.png')],
   ] as const;
   const photoWidth = Math.min(
     400,
@@ -138,6 +143,7 @@ export function RecipientScreen() {
     [popup, setPopup] = useState(false);
   const [claimError, setClaimError] = useState('');
   const [claiming, setClaiming] = useState(false);
+  const [quantity, setQuantity] = useState(1);
   const selected = current?.method ?? choice;
   return (
     <Page cancellation={cancelledAt}>
@@ -238,7 +244,11 @@ export function RecipientScreen() {
         </>
       ) : (
         <>
-          <Button disabled={!verified || !ready || !!claim} onPress={() => setPopup(true)}>
+          <Button disabled={!verified || !ready || !!claim} onPress={() => {
+            setQuantity(1);
+            setClaimError('');
+            setPopup(true);
+          }}>
             Claim Food
           </Button>
           {claim && <AppText role="secondaryBody">You already have an order in this preview.</AppText>}
@@ -256,9 +266,30 @@ export function RecipientScreen() {
           <View style={s.dialog} accessibilityViewIsModal>
             <AppText role="sectionHeading">Confirm claim</AppText>
             <AppText>
-              Claim {meal.quantity} of {meal.name} for{' '}
+              Claim {formatMealQuantity(meal, quantity)} of {meal.name} for{' '}
               {options[selected].label.toLowerCase()}?
             </AppText>
+            <AppText role="secondaryBody">Quantity to claim</AppText>
+            <View style={s.quantityStepper}>
+              <Button
+                variant="outlined"
+                accessibilityLabel="Decrease quantity"
+                disabled={claiming || quantity <= 1}
+                onPress={() => setQuantity((value) => Math.max(1, value - 1))}
+              >
+                −
+              </Button>
+              <AppText role="subheading" accessibilityLiveRegion="polite">{quantity}</AppText>
+              <Button
+                variant="outlined"
+                accessibilityLabel="Increase quantity"
+                disabled={claiming || quantity >= meal.stock}
+                onPress={() => setQuantity((value) => Math.min(meal.stock, value + 1))}
+              >
+                +
+              </Button>
+            </View>
+            <AppText role="caption" tone="muted">{meal.quantity} available</AppText>
             {claimError ? <AppText tone="danger">{claimError}</AppText> : null}
             <Button
               disabled={claiming}
@@ -266,7 +297,7 @@ export function RecipientScreen() {
                 setClaiming(true);
                 setClaimError('');
                 try {
-                  await confirmClaim(selected, meal.id);
+                  await confirmClaim(selected, meal.id, quantity);
                   setPopup(false);
                 } catch (cause) {
                   setClaimError(
@@ -357,7 +388,7 @@ export function AcceptedScreen() {
       </View>
       <AppText role="sectionHeading">Your meal details</AppText>
       <View style={s.card}>
-        {orderDetails(claim.mealId).map(([label, value]) => (
+        {orderDetails(claim).map(([label, value]) => (
           <Detail key={label} label={label} value={value} />
         ))}
       </View>
@@ -427,10 +458,51 @@ export function AcceptedScreen() {
     </Page>
   );
 }
+function PickupPulse() {
+  const s = useStyles();
+  const progress = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    let mounted = true;
+    let preferenceChanged = false;
+    const pulse = Animated.loop(Animated.timing(progress, {
+      toValue: 1,
+      duration: 1300,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: Platform.OS !== 'web',
+    }));
+    function applyMotionPreference(reduced: boolean) {
+      if (!mounted) return;
+      pulse.stop();
+      progress.setValue(0);
+      if (!reduced) pulse.start();
+    }
+    void AccessibilityInfo.isReduceMotionEnabled().then((reduced) => {
+      if (!preferenceChanged) applyMotionPreference(reduced);
+    }).catch(() => {});
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', (reduced) => {
+      preferenceChanged = true;
+      applyMotionPreference(reduced);
+    });
+    return () => {
+      mounted = false;
+      pulse.stop();
+      subscription.remove();
+    };
+  }, [progress]);
+
+  return <Animated.View pointerEvents="none" style={[s.pulse, {
+    opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [0.8, 0] }),
+    transform: [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [1.05, 1.55] }) }],
+  }]} />;
+}
+
 export function DeliveryScreen() {
+  const router = useRouter();
   const s = useStyles(),
     { claim, ready, error } = useRecipientSession(),
     [qr, setQr] = useState(false);
+  const [failedScan, setFailedScan] = useState(false);
   const [now, setNow] = useState(Date.now);
   const etaAt = claim?.etaAt;
   useEffect(() => {
@@ -455,30 +527,37 @@ export function DeliveryScreen() {
       />
     );
   if (claim?.method !== 'delivery') return <Redirect href="/recipient" />;
+  const pickedUp = claim.status === 'picked-up';
   return (
     <Page>
+      <BackButton label="Back to order" onPress={() => router.dismissTo('/recipient/accepted')} />
       <View style={s.note}>
         <View style={s.between}>
-          <AppText role="sectionHeading" tone="brand">
-            Delivery status
-          </AppText>
-          <View style={s.badge}>
-            <AppText role="caption">
-              {deliveryStatus(claim.status)}
-            </AppText>
+          <View style={s.statusHeading}>
+            <AppText role="sectionHeading" tone="brand">Delivery status</AppText>
           </View>
+          {claim.status !== 'claimed' && <View style={s.badge}>
+            <AppText role="caption">{deliveryStatus(claim.status)}</AppText>
+          </View>}
         </View>
-        <View style={s.steps}>
+        <View
+          style={s.steps}
+          accessible
+          accessibilityLabel={pickedUp ? 'Meal picked up and on the way' : 'Pickup pending'}
+          accessibilityLiveRegion="polite"
+        >
           <View style={s.line} />
           {['Accepted', 'Picked up', 'On the way'].map((label, i) => {
-            const activeStep = claim.status === 'picked-up' ? 2 : claim.status === 'accepted' ? 0 : -1;
+            const done = i === 0 ? claim.status !== 'claimed' : i === 1 && pickedUp;
+            const current = i === 1 || (i === 2 && pickedUp);
             return (
-            <View style={s.step} key={label}>
-              <View style={s.dot}>
-                <AppText tone="inverse">{i < activeStep ? '✓' : i === activeStep ? '●' : '○'}</AppText>
+              <View style={s.step} key={label}>
+                <View style={s.dot}>
+                  {i === 1 && <PickupPulse />}
+                  <AppText tone="inverse">{done ? '✓' : current ? '●' : '○'}</AppText>
+                </View>
+                <AppText role="caption">{label}</AppText>
               </View>
-              <AppText role="caption">{label}</AppText>
-            </View>
             );
           })}
         </View>
@@ -488,30 +567,47 @@ export function DeliveryScreen() {
         accessibilityLabel="Illustrative delivery map"
         style={s.map}
       />
-      <View style={[s.between, s.eta]}>
+      {claim.status !== 'claimed' && <View style={[s.between, s.eta]}>
         <Image source={require('./assets/ClockIcon.png')} style={s.icon} />
         <View style={{ flex: 1 }}>
           <AppText tone="brand">
-            {claim.status === 'claimed'
-              ? 'ETA available after a volunteer accepts'
-              : etaAt !== undefined
+            {etaAt !== undefined
                 ? now >= etaAt
                   ? 'Scheduled arrival time reached'
                   : 'Estimated arrival in ' + Math.ceil((etaAt - now) / 60_000) + ' min'
                 : 'Estimated arrival in ' + getPreviewMeal(claim.mealId).minutes + ' min'}
           </AppText>
         </View>
-      </View>
+      </View>}
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel="Go to QR Code"
         onPress={() => setQr(true)}
         style={s.openCode}
       >
         <Image source={require('./assets/QrIcon.png')} style={s.icon} />
-        <AppText tone="inverse" role="button">
+        <AppText tone="inverse">
           Go to QR Code
         </AppText>
       </Pressable>
+      <Button variant="outlined" onPress={() => router.push({
+        pathname: '/completion',
+        params: { role: 'recipient', order: claim.id, demo: 'delivery' },
+      })}>
+        Simulate successful delivery
+      </Button>
+      <Button variant="outlined" onPress={() => setFailedScan(true)}>
+        Simulate failed QR code
+      </Button>
+      <Modal transparent visible={failedScan} onRequestClose={() => setFailedScan(false)}>
+        <View style={s.scrim}>
+          <View style={s.dialog} accessibilityViewIsModal>
+            <AppText role="sectionHeading" tone="danger">QR code verification failed</AppText>
+            <AppText>The code could not be verified. Show the delivery QR code and try again.</AppText>
+            <Button onPress={() => setFailedScan(false)}>Try again</Button>
+          </View>
+        </View>
+      </Modal>
       <Modal
         visible={qr}
         presentationStyle="fullScreen"
@@ -604,6 +700,7 @@ const useStyles = themedStyles((c) =>
       borderColor: c.warmBorder,
     },
     row: { flexDirection: 'row', gap: 10 },
+    quantityStepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20 },
     option: {
       flex: 1,
       flexDirection: 'row',
@@ -648,6 +745,7 @@ const useStyles = themedStyles((c) =>
       borderRadius: 16,
     },
     steps: { flexDirection: 'row', position: 'relative', paddingTop: 8 },
+    statusHeading: { flexShrink: 1 },
     line: {
       position: 'absolute',
       height: 3,
@@ -664,6 +762,12 @@ const useStyles = themedStyles((c) =>
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: c.vibrant,
+    },
+    pulse: {
+      ...StyleSheet.absoluteFill,
+      borderWidth: 2,
+      borderColor: c.primaryText,
+      borderRadius: 16,
     },
     eta: { backgroundColor: c.mint, padding: 14, borderRadius: 16 },
     openCode: {

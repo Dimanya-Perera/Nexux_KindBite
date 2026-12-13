@@ -11,6 +11,7 @@ export type Claim = {
   id: string;
   method: Collection;
   mealId?: MealId;
+  quantity?: number;
   etaAt?: number;
   cancelUntil: number;
   status: 'claimed' | 'accepted' | 'picked-up' | 'delivered';
@@ -84,14 +85,19 @@ export function enterRolePreview(role: Role) {
   void AsyncStorage.setItem(roleKey, role).catch(() => {});
 }
 
-export async function confirmClaim(method: Collection, mealId: MealId) {
+export async function confirmClaim(method: Collection, mealId: MealId, quantity: number) {
   await update((claim) => {
     if (!session.verified || claim) throw Error('This meal cannot be claimed.');
+    const { stock } = getPreviewMeal(mealId);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > stock) {
+      throw Error('Choose a quantity between 1 and ' + stock + '.');
+    }
     const id = randomUUID();
     return {
       id: 'KB-' + id.slice(0, 8).toUpperCase(),
       method,
       mealId,
+      quantity,
       status: 'claimed',
       cancelUntil: Date.now() + 180_000,
       pickupCode: randomUUID(),

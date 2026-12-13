@@ -10,12 +10,13 @@ import {
 } from 'react-native';
 import { BackdropScrollView } from '@/ui/ScreenBackdrop';
 import { AppText, Button } from '@/ui';
+import { getPreviewMeal, formatMealQuantity } from '@/shared/previewMeals';
 import { themedStyles, useTheme } from '@/ui/ThemeProvider';
 import { fontKey } from '@/ui/theme';
 import { missions, missionRunKey } from '../volunteer/missions';
 import { isRole, type Role } from '@/shared/roles';
 
-import { sendOrderGift, useRecipientSession } from '@/shared/recipientSession';
+import { sendOrderGift, useRecipientSession, type Claim } from '@/shared/recipientSession';
 import { creditHandoverReward, giftAmounts, handoverReward, useWallet, type GiftRole } from '@/shared/wallet';
 
 const heroes = {
@@ -106,15 +107,16 @@ function Stars({
   );
 }
 export function CompletionScreen() {
-  const { role, order, donation, name, quantity, type } = useLocalSearchParams<{
+  const { role, order, donation, name, quantity, type, demo } = useLocalSearchParams<{
     role?: string;
     order?: string;
     donation?: string;
     name?: string;
     quantity?: string;
     type?: string;
+    demo?: string;
   }>();
-  const { claim, ready, error } = useRecipientSession();
+  const { claim, ready, error, role: activeRole } = useRecipientSession();
   if (role === 'donor' && donation === 'confirmed' && name && quantity) {
     return (
       <DonationSuccess
@@ -127,6 +129,10 @@ export function CompletionScreen() {
   if (role === 'volunteer' && order && missions.some(mission => mission.id === order))
     return <MissionReceipt key={order} order={order} />;
   if (!ready) return <AppText>{error || 'Loading order…'}</AppText>;
+  if (demo === 'delivery' && role === 'recipient' && activeRole === 'recipient' &&
+      claim?.method === 'delivery' && claim.id === order && claim.status !== 'delivered') {
+    return <DeliveryDemoSuccess claim={claim} />;
+  }
   if (
     !isRole(role) ||
     !claim ||
@@ -136,6 +142,24 @@ export function CompletionScreen() {
   )
     return <Redirect href="/home" />;
   return <Receipt key={claim.id + role} role={role} order={claim.id} rewardEligible delivery={claim.method === 'delivery'} />;
+}
+
+function DeliveryDemoSuccess({ claim }: { claim: Claim }) {
+  const router = useRouter();
+  const s = useStyles();
+  const meal = getPreviewMeal(claim.mealId);
+  return (
+    <BackdropScrollView style={s.page} contentContainerStyle={s.content}>
+      <View style={s.hero}>
+        <Image source={heroes.recipient} resizeMode="contain" style={s.pet} />
+        <AppText role="pageHeading" tone="brand" accessibilityRole="header">Thank you!</AppText>
+        <AppText role="subheading">Demo delivery complete</AppText>
+        <AppText tone="muted">{meal.name} · {formatMealQuantity(meal, claim.quantity)}</AppText>
+      </View>
+      <Button onPress={() => router.dismissTo('/home/recipient')}>Back to Home</Button>
+      <Button variant="outlined" onPress={() => router.dismissTo('/recipient/delivery')}>Back to delivery status</Button>
+    </BackdropScrollView>
+  );
 }
 
 function DonationSuccess({
