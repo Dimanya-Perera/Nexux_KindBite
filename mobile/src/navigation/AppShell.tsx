@@ -1,6 +1,5 @@
 import { ProfileAvatar } from '@/features/profile/ProfileAvatar';
 import { enterRolePreview, useRecipientSession } from '@/shared/recipientSession';
-import { ThemeSwitch } from '@/ui/ThemeSwitch';
 import { NotificationBell } from '@/ui/NotificationBell';
 import { BackButton } from '@/ui/BackButton';
 import { themedStyles, useTheme } from '@/ui/ThemeProvider';
@@ -103,7 +102,6 @@ export function AppShell() {
                 </Pressable>
               )}
               <View style={styles.headerActions}>
-                <ThemeSwitch />
                 <NotificationBell source={require('./bell.png')} size={22} />
                 {!isProfile && <ProfileAvatar onPress={() => router.navigate('/profile')} />}
               </View>
