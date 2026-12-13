@@ -1080,7 +1080,7 @@ function ThemePickerDialog({
   onSelect: (value: ThemePreference) => void;
 }) {
   return (
-    <View style={[styles.dialogOverlay, { backgroundColor: colors.overlay }]}>
+    <View style={[styles.dialogOverlay, { backgroundColor: colors.scrim }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Dismiss theme selector"
@@ -1095,7 +1095,7 @@ function ThemePickerDialog({
           padding: 22 * scale,
           backgroundColor: colors.card,
           borderWidth: 1,
-          borderColor: colors.cardBorder,
+          borderColor: colors.border,
         }}
       >
         <Text
@@ -1124,8 +1124,8 @@ function ThemePickerDialog({
                     paddingVertical: 12 * scale,
                     borderRadius: 14 * scale,
                     borderWidth: 1.5,
-                    borderColor: active ? colors.accent : colors.cardBorder,
-                    backgroundColor: active ? colors.accentSoft : colors.card,
+                    borderColor: active ? colors.accent : colors.border,
+                    backgroundColor: active ? colors.profile : colors.card,
                   },
                   pressed && styles.pressedControl,
                 ]}
@@ -1145,7 +1145,7 @@ function ThemePickerDialog({
                     marginTop: 2 * scale,
                     fontFamily: REGULAR,
                     fontSize: 13 * scale,
-                    color: colors.muted,
+                    color: colors.soft,
                     includeFontPadding: false,
                   }}
                 >
@@ -1165,7 +1165,7 @@ function ThemePickerDialog({
               alignItems: 'center',
               justifyContent: 'center',
               borderRadius: 12 * scale,
-              backgroundColor: colors.pill,
+              backgroundColor: colors.toggleOff,
             },
             pressed && styles.pressedControl,
           ]}
