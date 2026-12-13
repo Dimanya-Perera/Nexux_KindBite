@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { BackButton } from '@/ui/BackButton';
-import { AppText, Button, Card, Screen } from '@/ui';
+import { AppText, Screen } from '@/ui';
 import { themedStyles } from '@/ui/ThemeProvider';
 
 export function SurplusScreen() {
@@ -24,8 +24,8 @@ export function SurplusScreen() {
           style={s.choice}
         >
           <View style={s.packagedArt}>
-            <Image source={require('../../pet/assets/foodMilkBottle.png')} resizeMode="contain" style={s.packagedImage} />
-            <Image source={require('../../pet/assets/foodCookie.png')} resizeMode="contain" style={s.cookieImage} />
+            <Image source={require('../pet/assets/foodMilkBottle.png')} resizeMode="contain" style={s.packagedImage} />
+            <Image source={require('../pet/assets/foodCookie.png')} resizeMode="contain" style={s.cookieImage} />
           </View>
           <View style={s.choiceBody}>
             <View style={s.choiceCopy}>

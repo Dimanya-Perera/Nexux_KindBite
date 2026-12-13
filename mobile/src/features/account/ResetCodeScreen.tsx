@@ -1,3 +1,4 @@
+import { ScreenBackdrop } from '@/ui/ScreenBackdrop';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
@@ -46,6 +47,7 @@ const DESIGN = {
   resendTop: 50,
   resendSize: 14,
   resendLineHeight: 18,
+  errorTop: 12,
   resendMuted: '#5A6860',
   buttonTop: 11,
   buttonRadius: 16,
@@ -56,6 +58,8 @@ const DESIGN = {
 const CODE_LENGTH = 6;
 const RESEND_SECONDS = 30;
 const FALLBACK_IDENTIFIER = 'supan.perera@gmail.com';
+// Matches the preview code used on the email verification screen.
+const PREVIEW_VALID_CODE = '123456';
 
 export function ResetCodeScreen() {
   const router = useRouter();
@@ -70,6 +74,7 @@ export function ResetCodeScreen() {
   const [digits, setDigits] = useState<string[]>(Array.from({ length: CODE_LENGTH }, () => ''));
   const [focused, setFocused] = useState<string | null>(null);
   const [seconds, setSeconds] = useState(RESEND_SECONDS);
+  const [error, setError] = useState<string | null>(null);
   const inputs = useRef<Array<TextInputInstance | null>>([]);
 
   const topInset = insets.top > 0 ? insets.top : AUTH.statusBarHeight * scale;
@@ -105,6 +110,7 @@ export function ResetCodeScreen() {
   };
 
   const changeDigit = (index: number, value: string) => {
+    setError(null);
     const cleaned = value.replace(/\D/g, '');
     if (cleaned.length === 0) {
       setDigitAt(index, '');
@@ -137,6 +143,12 @@ export function ResetCodeScreen() {
 
   const verify = () => {
     if (!canVerify) return;
+    if (code !== PREVIEW_VALID_CODE) {
+      setError('That code is not valid. Check the code and try again.');
+      focusBox(0);
+      return;
+    }
+    setError(null);
     router.push({ pathname: '/set-password', params: { identifier } });
   };
 
@@ -148,12 +160,14 @@ export function ResetCodeScreen() {
   const resend = () => {
     if (seconds > 0) return;
     setSeconds(RESEND_SECONDS);
+    setError(null);
     setDigits(Array.from({ length: CODE_LENGTH }, () => ''));
     focusBox(0);
   };
 
   return (
     <View style={styles.screen}>
+      <ScreenBackdrop lightSurface />
       <StatusBar style="dark" />
       <ScrollView
         style={styles.scroll}
@@ -195,13 +209,10 @@ export function ResetCodeScreen() {
           accessibilityLabel="Change phone or email"
           hitSlop={{ top: 14, bottom: 14, left: 8, right: 8 }}
           onPress={changeIdentifier}
-          onFocus={() => setFocused('change')}
-          onBlur={() => setFocused(current => (current === 'change' ? null : current))}
           style={({ pressed }) => [
             styles.change,
             { marginTop: DESIGN.linkTop * scale },
             Platform.OS === 'web' && authWeb.target,
-            Platform.OS === 'web' && focused === 'change' && authWeb.focusRing,
             pressed && styles.pressed,
           ]}
         >
@@ -256,7 +267,26 @@ export function ResetCodeScreen() {
           })}
         </View>
 
-        <View style={[styles.resendRow, { marginTop: DESIGN.resendTop * scale }]}>
+        {error ? (
+          <Text
+            accessibilityRole="alert"
+            maxFontSizeMultiplier={1.3}
+            style={[styles.error, { marginTop: DESIGN.errorTop * scale }]}
+          >
+            {error}
+          </Text>
+        ) : null}
+
+        <View
+          style={[
+            styles.resendRow,
+            {
+              marginTop: error
+                ? DESIGN.resendTop * 0.5 * scale
+                : DESIGN.resendTop * scale,
+            },
+          ]}
+        >
           {seconds > 0 ? (
             <Text
               accessibilityLabel={`Resend code in 00:${String(seconds).padStart(2, '0')}`}
@@ -331,6 +361,15 @@ const styles = StyleSheet.create({
     fontFamily: fontKey('Playpen Sans', 600),
     color: authColors.heading,
     includeFontPadding: false,
+  },
+  error: {
+    alignSelf: 'center',
+    maxWidth: 360,
+    fontFamily: fontKey('Playpen Sans', 400),
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#B42318',
+    textAlign: 'center',
   },
   resendRow: { alignItems: 'center' },
   resend: {

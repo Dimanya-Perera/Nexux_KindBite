@@ -1,3 +1,4 @@
+import { ScreenBackdrop } from '@/ui/ScreenBackdrop';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useId, useState } from 'react';
@@ -134,20 +135,22 @@ export function SetPasswordScreen() {
     if (!canSave) return;
     const identifier =
       typeof params.identifier === 'string' ? params.identifier.trim() : '';
-    router.replace(
-      identifier ? { pathname: '/login', params: { identifier } } : '/login',
-    );
+    // Return to the existing login screen and drop the reset steps from history.
+    if (identifier) {
+      router.dismissTo({ pathname: '/login', params: { identifier } });
+    } else {
+      router.dismissTo('/login');
+    }
   };
 
   const focusProps = (key: string) => ({
     onFocus: () => setFocused(key),
     onBlur: () => setFocused(current => (current === key ? null : current)),
   });
-  const focusRing = (key: string) =>
-    Platform.OS === 'web' && focused === key ? authWeb.focusRing : undefined;
 
   return (
     <View style={styles.screen}>
+      <ScreenBackdrop lightSurface />
       <StatusBar style="dark" />
       <ScrollView
         style={styles.scroll}

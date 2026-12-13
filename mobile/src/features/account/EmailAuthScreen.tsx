@@ -1,3 +1,4 @@
+import { ScreenBackdrop } from '@/ui/ScreenBackdrop';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
@@ -179,6 +180,7 @@ export function EmailAuthScreen() {
 
   return (
     <View style={styles.screen}>
+      <ScreenBackdrop lightSurface />
       <StatusBar style="dark" />
       <ScrollView
         style={styles.scroll}
@@ -220,13 +222,10 @@ export function EmailAuthScreen() {
           accessibilityLabel="Change email address"
           hitSlop={{ top: 14, bottom: 14, left: 8, right: 8 }}
           onPress={changeEmail}
-          onFocus={() => setFocused('change')}
-          onBlur={() => setFocused(current => (current === 'change' ? null : current))}
           style={({ pressed }) => [
             styles.change,
             { marginTop: DESIGN.linkTop * scale },
             Platform.OS === 'web' && authWeb.target,
-            Platform.OS === 'web' && focused === 'change' && authWeb.focusRing,
             pressed && styles.pressed,
           ]}
         >

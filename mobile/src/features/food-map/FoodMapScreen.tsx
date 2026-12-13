@@ -1,22 +1,36 @@
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { previewMeals, type PreviewMeal } from '@/shared/previewMeals';
+import { useRecipientSession } from '@/shared/recipientSession';
 import { BackButton } from '@/ui/BackButton';
 import { AppText, Button, Card, Field } from '@/ui';
+import { BackdropScrollView } from '@/ui/ScreenBackdrop';
 import { themedStyles, useTheme } from '@/ui/ThemeProvider';
 import { layout } from '@/ui/theme';
-import { getSurplusListings, type SurplusListing } from '../surplus/listingStore';
+import { useDonations } from '../surplus/donations';
+
+type SurplusListing = {
+  id: string;
+  name: string;
+  type: 'packaged' | 'prepared';
+  quantity: string;
+  location: string;
+  timeLabel: string;
+  meal?: PreviewMeal;
+  photo?: string;
+};
 
 const baseListings: SurplusListing[] = [
-  {
-    id: 'meal-1',
-    name: 'Rice & Curry Packs',
+  ...previewMeals.map((meal): SurplusListing => ({
+    id: meal.id,
+    name: meal.name,
     type: 'prepared',
-    quantity: '15 packs',
-    location: 'Colombo 7 Café',
-    timeLabel: '3 hours',
-    advisory: 'AI check is advisory only.',
-  },
+    quantity: meal.quantity,
+    location: meal.donor,
+    timeLabel: `Good for ${meal.hours} hours`,
+    meal,
+  })),
   {
     id: 'bread-1',
     name: 'Packaged Bread and Buns',
@@ -24,16 +38,6 @@ const baseListings: SurplusListing[] = [
     quantity: '10 portions',
     location: 'Borella Community Shop',
     timeLabel: 'Expires 18 Dec',
-    advisory: 'AI check is advisory only.',
-  },
-  {
-    id: 'rice-1',
-    name: 'Vegetarian Rice',
-    type: 'prepared',
-    quantity: '4 portions',
-    location: 'Cinnamon Gardens',
-    timeLabel: 'Good for 3 hours',
-    advisory: 'AI check is advisory only.',
   },
 ];
 
@@ -49,31 +53,49 @@ export function FoodMapScreen() {
   const router = useRouter();
   const s = useStyles();
   const { colors } = useTheme();
+  const { role } = useRecipientSession();
+  const { rows, error } = useDonations();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [selectedId, setSelectedId] = useState(baseListings[0].id);
-  const listings = useMemo(() => [...getSurplusListings(), ...baseListings], [search, filter]);
+  const [expandedId, setExpandedId] = useState<string>();
+  const listings = [
+    ...rows.map((row): SurplusListing => ({
+      id: row.id,
+      name: row.name,
+      type: row.kind === 'Packaged food' ? 'packaged' : 'prepared',
+      quantity: row.quantity,
+      location: row.location,
+      timeLabel: row.kind === 'Packaged food' ? `Expires ${row.until}` : row.until,
+      photo: row.photo,
+    })),
+    ...baseListings,
+  ];
+  const query = search.trim().toLowerCase();
   const matches = listings.filter(listing => {
-    const matchesSearch = !search.trim()
-      || listing.name.toLowerCase().includes(search.toLowerCase())
-      || listing.location.toLowerCase().includes(search.toLowerCase());
+    const matchesSearch = listing.name.toLowerCase().includes(query)
+      || listing.location.toLowerCase().includes(query);
     const matchesFilter = filter === 'all' || listing.type === filter;
     return matchesSearch && matchesFilter;
   });
 
   function openListing(listing: SurplusListing) {
-    router.push({
-      pathname: '/recipient',
-      params: { listing: listing.id, name: listing.name },
-    });
+    if (listing.meal && role === 'volunteer') {
+      router.push({ pathname: '/volunteer', params: { mission: listing.meal.id } });
+    } else if (listing.meal && role === 'recipient') {
+      router.push({ pathname: '/recipient', params: { meal: listing.meal.id } });
+    } else {
+      setExpandedId(expandedId === listing.id ? undefined : listing.id);
+    }
   }
 
   return (
-    <ScrollView style={[s.page, { backgroundColor: colors.surface }]} contentContainerStyle={s.content}>
+    <BackdropScrollView style={[s.page, { backgroundColor: colors.surface }]} contentContainerStyle={s.content}>
       <View style={s.header}>
         <BackButton onPress={() => router.canGoBack() ? router.back() : router.replace('/home')} />
         <AppText role="pageHeading" tone="brand" accessibilityRole="header">Food map</AppText>
       </View>
+      {!!error && <AppText tone="danger">Could not load saved listings.</AppText>}
       <View style={s.controls}>
         <Field label="Search available food" value={search} onChangeText={setSearch} placeholder="Search available food" />
         <View style={s.filters}>
@@ -153,7 +175,7 @@ export function FoodMapScreen() {
                     <AppText role="subheading" tone="brand">{listing.name}</AppText>
                     <AppText role="secondaryBody" tone="muted">{listing.location}</AppText>
                   </View>
-                  <AppText role="secondaryBody" tone="brand">1.4 km away</AppText>
+                  {listing.meal && <AppText role="secondaryBody" tone="brand">{listing.meal.distance} away</AppText>}
                 </View>
                 <View style={s.metrics}>
                   <View style={s.metric}>
@@ -161,17 +183,25 @@ export function FoodMapScreen() {
                     <AppText role="secondaryBody" tone="brand">{listing.quantity}</AppText>
                   </View>
                   <View style={s.metric}>
-                    <AppText role="caption" tone="muted">Good for</AppText>
+                    <AppText role="caption" tone="muted">{listing.type === 'packaged' ? 'Expiry' : 'Pickup window'}</AppText>
                     <AppText role="secondaryBody" tone="brand">{listing.timeLabel}</AppText>
                   </View>
                 </View>
-                <Button onPress={() => openListing(listing)}>View food details</Button>
+                {expandedId === listing.id && (
+                  <View style={s.listingCopy}>
+                    {!!listing.photo && <Image source={{ uri: listing.photo }} style={s.listingPhoto} resizeMode="cover" />}
+                    <AppText role="secondaryBody" tone="muted">Any AI check is advisory. Check the food before collection.</AppText>
+                  </View>
+                )}
+                <Button onPress={() => openListing(listing)}>
+                  {listing.meal && role === 'volunteer' ? 'View mission' : expandedId === listing.id ? 'Hide food details' : 'View food details'}
+                </Button>
               </Card>
             );
           })()}
         </View>
       )}
-    </ScrollView>
+    </BackdropScrollView>
   );
 }
 
@@ -227,6 +257,7 @@ const useStyles = themedStyles(palette => StyleSheet.create({
   listings: { gap: 12 },
   listingRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   listingCopy: { flex: 1, gap: 4 },
+  listingPhoto: { width: '100%', height: 144, borderRadius: 12 },
   metrics: { flexDirection: 'row', gap: 12 },
   metric: {
     flex: 1, minHeight: 64, borderRadius: 12, borderWidth: 1,

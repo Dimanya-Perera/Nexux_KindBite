@@ -1,3 +1,4 @@
+import { ScreenBackdrop } from '@/ui/ScreenBackdrop';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
@@ -12,7 +13,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fontKey } from '@/ui/theme';
-import { AuthBackButton, authWeb, useAuthScale } from './AuthFlow';
+import { AuthBackButton, useAuthScale } from './AuthFlow';
+import { clearRegistrationDraft } from './registrationDraft';
 
 const DESIGN = {
   width: 440,
@@ -138,12 +140,14 @@ export function AccountScreen() {
     router.push({ pathname: '/account/details', params: { role: selectedRole } });
   };
 
-  const openLogin = () => router.replace('/login');
-  const focusRing = (key: string) =>
-    Platform.OS === 'web' && focused === key ? authWeb.focusRing : undefined;
+  const openLogin = () => {
+    clearRegistrationDraft();
+    router.replace('/login');
+  };
 
   return (
     <View style={styles.screen}>
+      <ScreenBackdrop lightSurface />
       <StatusBar style="dark" />
       <ScrollView
         style={styles.scroll}
@@ -394,8 +398,6 @@ export function AccountScreen() {
           accessibilityState={{ disabled: !canContinue }}
           disabled={!canContinue}
           onPress={continueRegistration}
-          onFocus={() => setFocused('continue')}
-          onBlur={() => setFocused(current => current === 'continue' ? null : current)}
           style={({ pressed }) => [
             styles.continueButton,
             {
@@ -404,7 +406,6 @@ export function AccountScreen() {
               backgroundColor: canContinue ? colors.continueEnabled : colors.continueDisabled,
             },
             Platform.OS === 'web' && styles.webTarget,
-            Platform.OS === 'web' && focused === 'continue' && authWeb.focusRing,
             pressed && canContinue && styles.pressed,
           ]}
         >
@@ -446,11 +447,8 @@ export function AccountScreen() {
             accessibilityLabel="Log in"
             hitSlop={{ top: 10, bottom: 10, left: 4, right: 4 }}
             onPress={openLogin}
-            onFocus={() => setFocused('login')}
-            onBlur={() => setFocused(current => current === 'login' ? null : current)}
             style={({ pressed }) => [
               Platform.OS === 'web' && styles.webTarget,
-              Platform.OS === 'web' && focused === 'login' && authWeb.focusRing,
               pressed && styles.pressed,
             ]}
           >

@@ -1,3 +1,4 @@
+import { ScreenBackdrop } from '@/ui/ScreenBackdrop';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -187,6 +188,7 @@ export function LanguageSelectScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <ScreenBackdrop lightSurface />
       <StatusBar style="dark" />
       <ScrollView
         style={styles.scroll}
@@ -279,12 +281,12 @@ export function LanguageSelectScreen() {
                       paddingHorizontal: DESIGN.cardPadding * scale,
                       paddingVertical: (DESIGN.cardPadding * 0.75) * scale,
                       borderWidth: (selected ? 1.5 : 1) * scale,
-                      borderColor: selected ? colors.brand : colors.cardBorder,
+                      borderColor:
+                        selected || focused === option.code ? colors.brand : colors.cardBorder,
                       backgroundColor: selected ? colors.selectedSurface : colors.card,
                       opacity: pressed ? 0.85 : 1,
                     },
                     Platform.OS === 'web' && styles.webCard,
-                    Platform.OS === 'web' && focused === option.code && styles.focused,
                   ]}
                 >
                   <View style={styles.cardCopy}>
@@ -358,8 +360,6 @@ export function LanguageSelectScreen() {
             accessibilityState={{ disabled: saving }}
             disabled={saving}
             onPress={handleContinue}
-            onFocus={() => setFocused('continue')}
-            onBlur={() => setFocused(current => current === 'continue' ? null : current)}
             style={({ pressed }) => [
               styles.button,
               {
@@ -368,7 +368,6 @@ export function LanguageSelectScreen() {
                 opacity: pressed || saving ? 0.85 : 1,
               },
               Platform.OS === 'web' && styles.webCard,
-              Platform.OS === 'web' && focused === 'continue' && styles.focused,
             ]}
           >
             <Text
@@ -440,11 +439,5 @@ const styles = StyleSheet.create({
   },
   webCard: {
     cursor: 'pointer',
-  },
-  focused: {
-    outlineStyle: 'solid',
-    outlineWidth: 2,
-    outlineColor: colors.brand,
-    outlineOffset: 2,
   },
 });

@@ -1,4 +1,5 @@
 import { BackButton } from '@/ui/BackButton';
+import { ScreenBackdrop } from '@/ui/ScreenBackdrop';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import {
@@ -104,6 +105,7 @@ export function ShopScreen() {
 
   return (
     <View style={[s.screen, { backgroundColor: colors.surface }]}>
+      <ScreenBackdrop />
       <View
         onLayout={(event) => setStageHeight(event.nativeEvent.layout.height)}
         style={{ width: 440 * unit, flex: 1, overflow: 'hidden' }}

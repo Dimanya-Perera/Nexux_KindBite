@@ -1,7 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useSyncExternalStore } from 'react';
 
+export type GiftRole = 'donor' | 'volunteer';
+type CoinGift = { orderId: string; to: GiftRole; coins: number };
+export const giftAmounts = [10, 20, 50] as const;
+
 type Wallet = {
+  coinGifts?: CoinGift[];
   coins: number;
   owned: string[];
   level: number;
@@ -95,6 +100,15 @@ export const creditHandoverReward = (orderId: string) =>
       rewardedOrders: [...rewardedOrders, orderId],
     };
   });
+export const recordCoinGift = (orderId: string, to: GiftRole, coins: number) =>
+  update((w) => {
+    const coinGifts = w.coinGifts ?? [];
+    if (coinGifts.some((gift) => gift.orderId === orderId && gift.to === to)) return w;
+    if (!giftAmounts.some((amount) => amount === coins)) throw Error('Choose a gift amount.');
+    if (w.coins < coins) throw Error('Not enough Kindness Coins.');
+    return { ...w, coins: w.coins - coins, coinGifts: [...coinGifts, { orderId, to, coins }] };
+  });
+
 export const purchase = (id: string, price: number) =>
   update((w) => {
     if (w.owned.includes(id)) return w;

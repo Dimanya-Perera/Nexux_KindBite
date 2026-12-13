@@ -1,3 +1,4 @@
+import { ScreenBackdrop } from '@/ui/ScreenBackdrop';
 import * as DocumentPicker from 'expo-document-picker';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -128,6 +129,7 @@ function PageFrame({
 
   return (
     <View style={styles.screen}>
+      <ScreenBackdrop lightSurface />
       <StatusBar style="dark" />
       <ScrollView
         style={styles.scroll}
@@ -237,9 +239,6 @@ export function RecipientDetailsScreen() {
       : [...selected, preference];
     updateDetails({ dietaryPreferences: next });
   };
-
-  const focusRing = (key: string) =>
-    Platform.OS === 'web' && focused === key ? authWeb.focusRing : undefined;
 
   if (!registration) return null;
 
@@ -464,12 +463,9 @@ export function RecipientDetailsScreen() {
         accessibilityLabel="Continue"
         accessibilityState={{ disabled: false }}
         onPress={continueToLocation}
-        onFocus={() => setFocused('continue')}
-        onBlur={() => setFocused(current => (current === 'continue' ? null : current))}
         style={({ pressed }) => [
           styles.primaryButton,
           { marginTop: 17 * scale },
-          Platform.OS === 'web' && focusRing('continue'),
           pressed && styles.pressed,
         ]}
       >
@@ -650,12 +646,7 @@ export function RecipientLocationScreen() {
           accessibilityLabel="Pin on Map"
           hitSlop={4}
           onPress={pinOnMap}
-          onFocus={() => setFocused('pin')}
-          onBlur={() => setFocused(null)}
-          style={[
-            styles.pinButton,
-            Platform.OS === 'web' && focused === 'pin' && authWeb.focusRing,
-          ]}
+          style={styles.pinButton}
         >
           <Text style={styles.pinGlyph}>⌖</Text>
           <Text style={styles.pinText}>Pin on Map</Text>
@@ -803,15 +794,12 @@ export function RecipientLocationScreen() {
         accessibilityLabel="Complete Registration"
         accessibilityState={{ disabled: false }}
         onPress={completeRegistration}
-        onFocus={() => setFocused('complete')}
-        onBlur={() => setFocused(null)}
         style={({ pressed }) => [
           styles.primaryButton,
           styles.completeButton,
           {
             backgroundColor: canComplete ? colors.brand : colors.disabled,
           },
-          Platform.OS === 'web' && focused === 'complete' && authWeb.focusRing,
           pressed && styles.pressed,
         ]}
       >
@@ -839,20 +827,13 @@ function Commitment({
   onPress: () => void;
   scale: number;
 }) {
-  const [focused, setFocused] = useState(false);
   return (
     <Pressable
       accessibilityRole="checkbox"
       accessibilityLabel={label}
       accessibilityState={{ checked: selected }}
       onPress={onPress}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      style={[
-        styles.commitmentRow,
-        { marginTop: 9 * scale },
-        Platform.OS === 'web' && focused && authWeb.focusRing,
-      ]}
+      style={[styles.commitmentRow, { marginTop: 9 * scale }]}
     >
       <View style={[styles.checkbox, selected && styles.checkboxSelected]}>
         {selected ? <Text style={styles.checkboxCheck}>✓</Text> : null}

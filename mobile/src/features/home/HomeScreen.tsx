@@ -1,4 +1,7 @@
+import { adopt, pets, useAdoptedPet } from '../pet/adoption';
+import { useDonations } from '../surplus/donations';
 import { usePreviewName } from '@/shared/previewIdentity';
+import { ScreenBackdrop } from '@/ui/ScreenBackdrop';
 import { missions as listings, type Mission } from '../volunteer/missions';
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
@@ -58,6 +61,9 @@ function RoleHome({ role, withoutPet }: { role: Role; withoutPet: boolean }) {
   const router = useRouter();
   const { colors } = useTheme();
   const [mapOpen, setMapOpen] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const [adoptionError, setAdoptionError] = useState('');
+  const { rows } = useDonations();
   const content = homeContent[role];
   const name = usePreviewName(role).split(/\s+/)[0];
   const { claim } = useRecipientSession();
@@ -69,19 +75,45 @@ function RoleHome({ role, withoutPet }: { role: Role; withoutPet: boolean }) {
     openRoute({ pathname: '/volunteer', params: { mission: mission.id } });
   }
 
+  function openMeal(meal: Mission) {
+    setMapOpen(false);
+    openRoute({ pathname: '/recipient', params: { meal: meal.id } });
+  }
+
   function openRoute(href: Href) {
     enterRolePreview(role);
     router.push(href);
   }
 
+  if (choosing) return (
+    <ScreenHeading title="Create Your Pet">
+      {pets.map(item => (
+        <Card key={item.companion} tone="warm">
+          <Portrait image={item.portrait} name={item.companion} />
+          <Button variant="outlined" onPress={async () => {
+            try {
+              await adopt(item.companion);
+              router.replace('/home/recipient');
+            } catch {
+              setAdoptionError('Could not save your pet. Try again.');
+            }
+          }}>{'Adopt ' + item.companion}</Button>
+        </Card>
+      ))}
+      {!!adoptionError && <HomeText>{adoptionError}</HomeText>}
+      <Button variant="ghost" onPress={() => setChoosing(false)}>Back</Button>
+    </ScreenHeading>
+  );
+
   return (
-    <View style={styles.dashboard}>
-      <ScrollView contentContainerStyle={styles.content} style={{ backgroundColor: colors.surface }}>
+    <View style={[styles.dashboard, { backgroundColor: colors.surface }]}>
+      <ScreenBackdrop />
+      <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.welcome}>
           <HomeText size={28} lineHeight={34} weight={700} accessibilityRole="header">{content.greeting(name)}</HomeText>
           <HomeText size={14} lineHeight={20} tone="muted">{withoutPet ? 'A little kindness goes a long way.' : content.subtitle}</HomeText>
         </View>
-        {withoutPet ? <AdoptionCard onCreate={() => openRoute('/account')} /> : <CompanionCard role={role} onOpen={() => openRoute('/pet')} />}
+        {withoutPet ? <AdoptionCard onCreate={() => setChoosing(true)} /> : <CompanionCard role={role} onOpen={() => openRoute('/pet')} />}
         {role === 'donor' && <DonationImpact />}
         {claim?.status === 'delivered' && (role !== 'volunteer' || claim.method === 'delivery') && (
           <HomeAction onPress={() => openRoute({ pathname: '/completion', params: { role, order: claim.id } })}>View completed order</HomeAction>
@@ -92,7 +124,7 @@ function RoleHome({ role, withoutPet }: { role: Role; withoutPet: boolean }) {
         {claim?.method === 'delivery' && claim.status !== 'delivered' && role === 'volunteer' && (
           <HomeAction onPress={() => openRoute('/volunteer-handover')}>Verify order handover</HomeAction>
         )}
-        {claim?.status === 'claimed' && role === 'donor' && (
+        {(claim?.status === 'claimed' || claim?.status === 'accepted') && role === 'donor' && (
           <HomeAction onPress={() => openRoute('/surplus/handover')}>Order handover</HomeAction>
         )}
         <View style={[styles.mapSection, role === 'volunteer' && styles.volunteerMapSection]}>
@@ -107,26 +139,38 @@ function RoleHome({ role, withoutPet }: { role: Role; withoutPet: boolean }) {
         </View>
         <View style={styles.listings}>
           <Heading lineHeight={32}>{content.listingTitle}</Heading>
-          {listings.map((listing, index) => (
+          {role === 'donor' && (
+            <HomeAction outlined onPress={() => openRoute('/surplus/history')}>Donation History</HomeAction>
+          )}
+          {role === 'donor' && rows.slice(0, 2).map(row => (
+            <Pressable key={row.id} accessibilityRole="button" onPress={() => openRoute('/surplus/history')}>
+              <Card>
+                <HomeText weight={700}>{row.name}</HomeText>
+                <HomeText>{row.quantity} · {row.date} · Listed</HomeText>
+              </Card>
+            </Pressable>
+          ))}
+          {listings.map((listing) => (
             <ListingCard
               key={listing.name}
               listing={listing}
               role={role}
               withoutPet={withoutPet}
-              onPress={role === 'recipient' ? (index === 0 ? openMap : () => openRoute('/recipient'))
-                : role === 'volunteer' ? () => openMission(listing) : undefined}
+              onPress={role === 'recipient' ? () => openMeal(listing)
+                : role === 'volunteer' ? () => openMission(listing) : () => openRoute('/surplus/history')}
             />
           ))}
         </View>
       </ScrollView>
-      {mapOpen && <ExpandedHomeMap onMission={role === 'volunteer' ? openMission : undefined} variant={mapVariant} onClose={() => setMapOpen(false)} />}
+      {mapOpen && <ExpandedHomeMap onMission={role === 'volunteer' ? openMission : role === 'recipient' ? openMeal : undefined} variant={mapVariant} onClose={() => setMapOpen(false)} />}
     </View>
   );
 }
 
 function CompanionCard({ role, onOpen }: { role: Role; onOpen: () => void }) {
   const { colors, isDark } = useTheme();
-  const { companion, portrait } = homeContent[role];
+  const pet = useAdoptedPet();
+  const { companion, portrait } = role === 'recipient' && pet ? pet : homeContent[role];
 
   return (
     <Pressable

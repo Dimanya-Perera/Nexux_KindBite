@@ -1,6 +1,7 @@
 import { ProfileAvatar } from '@/features/profile/ProfileAvatar';
 import { enterRolePreview } from '@/shared/recipientSession';
 import { ThemeSwitch } from '@/ui/ThemeSwitch';
+import { NotificationBell } from '@/ui/NotificationBell';
 import { BackButton } from '@/ui/BackButton';
 import { themedStyles, useTheme } from '@/ui/ThemeProvider';
 import { Stack, useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
@@ -29,6 +30,9 @@ export function AppShell() {
   const [menuOpen, setMenuOpen] = useState(false);
   const isProfile = pathname === '/profile';
   const isPet = pathname === '/pet' || pathname === '/pet/shop';
+  const isLeaderboard = pathname === '/community/leaderboard';
+  // Frame 16 carries its own header, so the shared header steps aside there.
+  const isSettings = pathname === '/community/settings';
   const isCompletion = pathname === '/completion';
   const isRecipient = pathname === '/recipient' || pathname.startsWith('/recipient/');
   const inHome = pathname === '/home' || pathname.startsWith('/home/');
@@ -62,46 +66,55 @@ export function AppShell() {
 
   return (
     <View style={styles.frame}>
-      <SafeAreaView edges={['top', 'left', 'right']} style={styles.header}>
-        {isRoleHome ? (
-          <RoleHomeHeader onHome={openHome} onMenu={() => setMenuOpen(true)} onProfile={() => router.navigate('/profile')} />
-        ) : (
-          <View style={styles.headerRow}>
-            {(showTabs || isPet || isRecipient || isCompletion)
-              ? (
-                <Pressable accessibilityRole="button" accessibilityLabel="Open menu"
-                  onPress={() => setMenuOpen(true)} style={styles.action}>
-                  <Image source={require('@/features/profile/assets/menu.png')} style={[styles.menuIcon, isDark && { tintColor: colors.tealInk }]} />
+      {!isSettings && (
+        <SafeAreaView edges={['top', 'left', 'right']} style={styles.header}>
+          {isRoleHome ? (
+            <RoleHomeHeader onHome={openHome} onMenu={() => setMenuOpen(true)} onProfile={() => router.navigate('/profile')} />
+          ) : (
+            <View style={styles.headerRow}>
+              {(showTabs || isPet || isRecipient || isCompletion)
+                ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel="Open menu"
+                    onPress={() => setMenuOpen(true)} style={styles.action}>
+                    <Image source={require('@/features/profile/assets/menu.png')} style={[styles.menuIcon, isDark && { tintColor: colors.tealInk }]} />
+                  </Pressable>
+                )
+                : <BackButton onPress={goBack} />}
+              {isLeaderboard ? (
+                <View style={styles.titleSlot}>
+                  <AppText role="pageHeading" tone="brand">Leaderboard</AppText>
+                </View>
+              ) : isPet ? (
+                <View style={styles.content}>
+                  <AppText role="subheading" tone="brand">Pet</AppText>
+                </View>
+              ) : (
+                <Pressable accessibilityRole="button" accessibilityLabel="KindBite Home" onPress={openHome} style={styles.brand}>
+                  <AppText numberOfLines={1} role="subheading" tone="brand">KindBite</AppText>
                 </Pressable>
-              )
-              : <BackButton onPress={goBack} />}
-            {isPet ? (
-              <View style={styles.content}>
-                <AppText role="subheading" tone="brand">Pet</AppText>
+              )}
+              <View style={styles.headerActions}>
+                <ThemeSwitch />
+                <NotificationBell source={require('./bell.png')} size={22} />
+                {!isProfile && <ProfileAvatar onPress={() => router.navigate('/profile')} />}
               </View>
-            ) : (
-              <Pressable accessibilityRole="button" accessibilityLabel="KindBite Home" onPress={openHome} style={styles.brand}>
-                <AppText numberOfLines={1} role="subheading" tone="brand">KindBite</AppText>
-              </Pressable>
-            )}
-            <View style={styles.headerActions}>
-              <ThemeSwitch />
-              <View accessible accessibilityRole="image" accessibilityLabel="Notifications" style={styles.bellSlot}>
-                <Image source={require('./bell.png')} style={[styles.bell, isDark && { tintColor: colors.tealInk }]} />
-              </View>
-              {!isProfile && <ProfileAvatar onPress={() => router.navigate('/profile')} />}
             </View>
-          </View>
-        )}
-      </SafeAreaView>
+          )}
+        </SafeAreaView>
+      )}
       <View style={styles.content}>
         <Stack screenOptions={{ headerShown: false, contentStyle: styles.frame }} />
       </View>
       <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.footer}>
         {(pathname === '/profile' || isRecipient || isCompletion) && <ProfileFooter onHomePress={openHome} />}
-        {pathname === '/pet' && <ProfileFooter activeTab="/pet" onHomePress={openHome} />}
+        {(isPet || isLeaderboard) && (
+          <ProfileFooter
+            activeTab={isLeaderboard ? '/community/leaderboard' : '/pet'}
+            onHomePress={openHome}
+          />
+        )}
         {isRoleHome && <RoleHomeFooter withoutPet={withoutPet} />}
-        {showTabs && !isPet && !isRoleHome && (
+        {showTabs && !isPet && !isRoleHome && !isLeaderboard && (
           <View style={styles.tabRow} accessibilityRole="tablist">
             {tabs.map(({ href, label }) => {
               const selected = href === '/home' ? inHome : pathname === href;
@@ -144,14 +157,13 @@ const useStyles = themedStyles(palette => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 12, gap: 6, minHeight: 52,
   },
+  titleSlot: { flex: 1, minWidth: 0, justifyContent: 'center' },
   action: {
     alignItems: 'center', justifyContent: 'center',
     minWidth: layout.minimumTouchTarget, minHeight: layout.minimumTouchTarget,
   },
   brand: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', minHeight: 44 },
   headerActions: { flexShrink: 0, flexDirection: 'row', alignItems: 'center' },
-  bellSlot: { width: 32, alignItems: 'center' },
-  bell: { width: 22, height: 22, resizeMode: 'contain' },
   menuIcon: { width: 20, height: 20 },
   footer: { backgroundColor: palette.surface },
   tabRow: {

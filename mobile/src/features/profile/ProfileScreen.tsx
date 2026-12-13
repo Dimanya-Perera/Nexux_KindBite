@@ -1,4 +1,5 @@
 import { themedStyles, useTheme } from '@/ui/ThemeProvider';
+import { ScreenBackdrop } from '@/ui/ScreenBackdrop';
 import { previewNames, profileStorageKey } from '@/shared/previewIdentity';
 import { useRecipientSession } from '@/shared/recipientSession';
 import { roleLabels, type Role } from '@/shared/roles';
@@ -489,6 +490,7 @@ function RoleProfile({ role }: { role: Role }) {
       collapsable={false}
       style={{ flex: 1, backgroundColor: colors.surface }}
     >
+      <ScreenBackdrop />
       <ScrollView
         ref={scroll}
         scrollEnabled={!flight}

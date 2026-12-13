@@ -1,13 +1,14 @@
+import { randomUUID } from 'expo-crypto';
 import * as Picker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { BackButton } from '@/ui/BackButton';
-import { AppText, Button, Card, Field, Screen } from '@/ui';
+import { AppText, Button, Field, Screen } from '@/ui';
 import { themedStyles, useTheme } from '@/ui/ThemeProvider';
-import { addSurplusListing, type SurplusType } from './listingStore';
+import { publishDonation } from './donations';
 
-export function SurplusFormScreen({ type }: { type: SurplusType }) {
+export function SurplusFormScreen({ type }: { type: 'packaged' | 'prepared' }) {
   const router = useRouter();
   const s = useStyles();
   const { colors } = useTheme();
@@ -22,6 +23,7 @@ export function SurplusFormScreen({ type }: { type: SurplusType }) {
   const [goodFor, setGoodFor] = useState('3 hours');
   const [voicePreview, setVoicePreview] = useState('');
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   async function choosePhoto() {
     try {
@@ -30,8 +32,13 @@ export function SurplusFormScreen({ type }: { type: SurplusType }) {
         allowsEditing: true,
         aspect: [4, 3],
         quality: 0.55,
+        base64: true,
       });
-      if (!result.canceled) setPhotoUri(result.assets[0].uri);
+      if (!result.canceled) {
+        const asset = result.assets[0];
+        setPhotoUri(asset.base64 ? 'data:image/jpeg;base64,' + asset.base64 : asset.uri);
+        setError('');
+      }
     } catch {
       setError('Could not open your photos. Please try again.');
     }
@@ -44,32 +51,34 @@ export function SurplusFormScreen({ type }: { type: SurplusType }) {
     setError('');
   }
 
-  function confirmListing() {
-    const timeValue = prepared ? expiryOrPreparation : expiryOrPreparation;
-    if (!name.trim() || !quantity.trim() || !timeValue.trim()) {
-      setError('Please complete the food name, quantity, and time fields.');
+  async function confirmListing() {
+    if (saving) return;
+    if (![name, quantity, location, expiryOrPreparation].every(value => value.trim())
+        || (prepared && !goodFor.trim())) {
+      setError('Please complete the food name, quantity, pickup location, and time fields.');
       return;
     }
-    addSurplusListing({
-      id: `listing-${Date.now()}`,
-      name: name.trim(),
-      type,
-      quantity: quantity.trim(),
-      location: location.trim() || 'Pickup location to be confirmed',
-      timeLabel: prepared ? `Good for ${goodFor}` : `Expires ${expiryOrPreparation.trim()}`,
-      advisory: 'Pending preliminary check. Review allergens, freshness and packaging before sharing.',
-      photoUri,
-    });
-    router.push({
-      pathname: '/completion',
-      params: {
-        role: 'donor',
-        donation: 'confirmed',
+    setSaving(true);
+    setError('');
+    try {
+      await publishDonation({
+        id: randomUUID(),
         name: name.trim(),
         quantity: quantity.trim(),
-        type,
-      },
-    });
+        kind: prepared ? 'Prepared meals' : 'Packaged food',
+        location: location.trim(),
+        until: prepared ? `Good for ${goodFor.trim()}` : expiryOrPreparation.trim(),
+        photo: photoUri,
+        date: new Date().toLocaleDateString(),
+      });
+      router.replace({
+        pathname: '/completion',
+        params: { role: 'donor', donation: 'confirmed', name: name.trim(), quantity: quantity.trim(), type },
+      });
+    } catch {
+      setError('Could not save the listing. Try again.');
+      setSaving(false);
+    }
   }
 
   return (
@@ -162,6 +171,7 @@ export function SurplusFormScreen({ type }: { type: SurplusType }) {
           placeholder="Keep cool and dry."
         />
       )}
+      <Field label="Pickup location" value={location} onChangeText={setLocation} />
 
       <View style={s.voiceHeading}>
         <AppText role="subheading">♩ Voice input</AppText>
@@ -191,10 +201,10 @@ export function SurplusFormScreen({ type }: { type: SurplusType }) {
 
       {error ? <AppText role="secondaryBody" tone="danger" accessibilityLiveRegion="polite">{error}</AppText> : null}
       <View style={s.actions}>
-        <Button variant="outlined" onPress={() => setError('Review and correct the highlighted details.')}>Edit</Button>
-        <Button variant="softNeutral" onPress={() => router.replace('/surplus')}>Discard</Button>
+        <Button disabled={saving} variant="outlined" onPress={() => setError('Review and correct the highlighted details.')}>Edit</Button>
+        <Button disabled={saving} variant="softNeutral" onPress={() => router.replace('/surplus')}>Discard</Button>
       </View>
-      <Button onPress={confirmListing}>Confirm Donation · Earn 25 coins</Button>
+      <Button disabled={saving} onPress={confirmListing}>Confirm Donation</Button>
     </Screen>
   );
 }

@@ -1,5 +1,6 @@
 import { BackButton } from '@/ui/BackButton';
-import { Redirect, useRouter } from 'expo-router';
+import { ScreenBackdrop } from '@/ui/ScreenBackdrop';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState, type PropsWithChildren } from 'react';
 import {
   Image,
@@ -22,6 +23,8 @@ import {
   type Collection,
 } from '@/shared/recipientSession';
 
+import { getPreviewMeal } from '@/shared/previewMeals';
+
 const photo = require('./assets/Image4.png');
 const options = {
   pickup: { label: 'Pickup', icon: require('./assets/PickupIcon.png') },
@@ -30,31 +33,23 @@ const options = {
     icon: require('./assets/VolunteerDeliveryIcon.png'),
   },
 };
-const details = [
-  [
-    'Preparation time',
-    'Prepared today at 1:30 PM',
-    require('./assets/PreparationTimeIcon.png'),
-  ],
-  [
-    'Location',
-    'Greenwood Kitchen (1.2 km)',
-    require('./assets/LocationIcon.png'),
-  ],
-  [
-    'Good for time',
-    'Until 8:00 PM today (4 hrs left)',
-    require('./assets/GoodForTimeIcon.png'),
-  ],
-  ['Quantity', '2 servings (Vegetarian)', require('./assets/QuantityIcon.png')],
-] as const;
-const meal = [
-  ['Food type', 'Home-cooked Vegetarian'],
-  ['Food', 'Home-Cooked Vegetable Meal'],
-  ['Quantity', '2 Meal Portions'],
-  ['Collection location', 'Greenwood Kitchen'],
-  ['Collection time', 'Before 8:00 PM today'],
-];
+function orderDetails(id?: string) {
+  const meal = getPreviewMeal(id);
+  return [
+    ['Food type', meal.foodType],
+    ['Food', meal.name],
+    ['Quantity', meal.quantity],
+    ['Collection location', meal.donor],
+    ['Collection time', 'Before ' + meal.collectBy + ' today'],
+  ];
+}
+
+function deliveryStatus(status: 'claimed' | 'accepted' | 'picked-up') {
+  if (status === 'claimed') return 'Waiting for volunteer acceptance';
+  if (status === 'accepted') return 'Volunteer accepted';
+  return 'On the way';
+}
+
 function Page({
   children,
   cancellation,
@@ -70,7 +65,8 @@ function Page({
   }, [cancellation]);
   return (
     <View style={s.page}>
-      <ScrollView style={s.page} contentContainerStyle={s.content}>
+      <ScreenBackdrop />
+      <ScrollView contentContainerStyle={s.content}>
         {children}
       </ScrollView>
       {cancellation != null && (
@@ -124,6 +120,16 @@ export function RecipientScreen() {
     s = useStyles(),
     { colors } = useTheme(),
     { verified, claim, cancelledAt, ready, error } = useRecipientSession();
+  const { meal: mealId } = useLocalSearchParams<{ meal?: string }>();
+  const meal = getPreviewMeal(mealId ?? claim?.mealId);
+  const current = claim && getPreviewMeal(claim.mealId).id === meal.id ? claim : null;
+  const vegetable = meal.id === 'vegetable-meal';
+  const details = [
+    ['Preparation time', 'Prepared today at ' + meal.prepared, require('./assets/PreparationTimeIcon.png')],
+    ['Location', meal.donor + ' (' + meal.distance + ')', require('./assets/LocationIcon.png')],
+    ['Good for time', 'Until ' + meal.collectBy + ' today (' + meal.hours + ' hrs left)', require('./assets/GoodForTimeIcon.png')],
+    ['Quantity', meal.quantity, require('./assets/QuantityIcon.png')],
+  ] as const;
   const photoWidth = Math.min(
     400,
     Math.max(0, useWindowDimensions().width - 40),
@@ -132,7 +138,7 @@ export function RecipientScreen() {
     [popup, setPopup] = useState(false);
   const [claimError, setClaimError] = useState('');
   const [claiming, setClaiming] = useState(false);
-  const selected = claim?.method ?? choice;
+  const selected = current?.method ?? choice;
   return (
     <Page cancellation={cancelledAt}>
       <View style={s.between}>
@@ -144,24 +150,25 @@ export function RecipientScreen() {
         />
         <View style={s.badge}>
           <AppText role="caption" tone="brand">
-            {claim ? 'Claimed' : '● Available Now'}
+            {current ? 'Claimed' : '● Available Now'}
           </AppText>
         </View>
       </View>
       <View style={s.stack}>
         <AppText role="pageHeading" tone="brand">
-          Home-Cooked Vegetable Meal
+          {meal.name}
         </AppText>
         <AppText role="secondaryBody" tone="muted">
-          Freshly prepared • Vegetarian • Ready for pickup
+          {vegetable ? 'Freshly prepared • Vegetarian • Ready for pickup' : 'Freshly prepared • Ready for pickup'}
         </AppText>
       </View>
       <Image
-        source={photo}
-        accessibilityLabel="Home-cooked vegetable rice and curry"
+        source={vegetable ? photo : meal.image}
+        accessibilityLabel={meal.name}
         resizeMode="cover"
         style={[
           s.photo,
+          !vegetable && { transform: [] },
           { width: photoWidth, height: (photoWidth * 225) / 400 },
         ]}
       />
@@ -201,7 +208,7 @@ export function RecipientScreen() {
           </Pressable>
         ))}
       </View>
-      {claim ? (
+      {current ? (
         <>
           <View
             accessibilityLabel="Food claimed"
@@ -215,25 +222,27 @@ export function RecipientScreen() {
           <Button
             onPress={() =>
               router.push(
-                claim.status === 'delivered'
+                current.status === 'delivered'
                   ? {
                       pathname: '/completion',
-                      params: { role: 'recipient', order: claim.id },
+                      params: { role: 'recipient', order: current.id },
                     }
                   : '/recipient/accepted',
               )
             }
           >
-            {claim.status === 'delivered'
+            {current.status === 'delivered'
               ? 'View completed order'
               : 'View request'}
           </Button>
         </>
       ) : (
         <>
-          <Button disabled={!verified || !ready} onPress={() => setPopup(true)}>
+          <Button disabled={!verified || !ready || !!claim} onPress={() => setPopup(true)}>
             Claim Food
           </Button>
+          {claim && <AppText role="secondaryBody">You already have an order in this preview.</AppText>}
+          {error ? <AppText tone="danger">{error}</AppText> : null}
           {!verified && (
             <AppText role="secondaryBody">
               Only verified recipients can claim food. Open this meal from the
@@ -247,7 +256,7 @@ export function RecipientScreen() {
           <View style={s.dialog} accessibilityViewIsModal>
             <AppText role="sectionHeading">Confirm claim</AppText>
             <AppText>
-              Claim 2 servings of Home-Cooked Vegetable Meal for{' '}
+              Claim {meal.quantity} of {meal.name} for{' '}
               {options[selected].label.toLowerCase()}?
             </AppText>
             {claimError ? <AppText tone="danger">{claimError}</AppText> : null}
@@ -257,7 +266,7 @@ export function RecipientScreen() {
                 setClaiming(true);
                 setClaimError('');
                 try {
-                  await confirmClaim(selected);
+                  await confirmClaim(selected, meal.id);
                   setPopup(false);
                 } catch (cause) {
                   setClaimError(
@@ -315,7 +324,7 @@ export function AcceptedScreen() {
     );
   const delivery = claim.method === 'delivery';
   const remaining =
-    claim.status === 'claimed'
+    claim.status === 'claimed' || claim.status === 'accepted'
       ? Math.max(0, Math.ceil((claim.cancelUntil - now) / 1000))
       : 0;
   const token = handoverCode(claim, delivery ? 'delivery' : 'pickup');
@@ -325,14 +334,14 @@ export function AcceptedScreen() {
       <View style={s.center}>
         <Image source={require('./assets/HappyPuppy.png')} style={s.puppy} />
         <AppText role="pageHeading" tone="brand">
-          Your meal is reserved!
+          {delivery && claim.status === 'claimed' ? 'Delivery requested' : 'Your meal is reserved!'}
         </AppText>
-        <AppText>Your food claim is confirmed. 💚</AppText>
+        <AppText>{delivery && claim.status === 'claimed'
+          ? 'Your meal claim is confirmed. A volunteer can now accept your delivery.'
+          : 'Your food claim is confirmed. 💚'}</AppText>
         <AppText role="secondaryBody" tone="muted">
           {delivery
-            ? claim.status === 'picked-up'
-              ? 'Your meal is on its way!'
-              : 'Waiting for the volunteer to confirm pickup.'
+            ? deliveryStatus(claim.status)
             : 'Collect your meal during the pickup window below.'}
         </AppText>
       </View>
@@ -348,7 +357,7 @@ export function AcceptedScreen() {
       </View>
       <AppText role="sectionHeading">Your meal details</AppText>
       <View style={s.card}>
-        {meal.map(([label, value]) => (
+        {orderDetails(claim.mealId).map(([label, value]) => (
           <Detail key={label} label={label} value={value} />
         ))}
       </View>
@@ -422,6 +431,14 @@ export function DeliveryScreen() {
   const s = useStyles(),
     { claim, ready, error } = useRecipientSession(),
     [qr, setQr] = useState(false);
+  const [now, setNow] = useState(Date.now);
+  const etaAt = claim?.etaAt;
+  useEffect(() => {
+    if (etaAt === undefined) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 15_000);
+    return () => clearInterval(timer);
+  }, [etaAt]);
   if (!ready)
     return (
       <Page>
@@ -447,30 +464,23 @@ export function DeliveryScreen() {
           </AppText>
           <View style={s.badge}>
             <AppText role="caption">
-              {claim.status === 'picked-up'
-                ? 'On the way'
-                : 'Waiting for pickup'}
+              {deliveryStatus(claim.status)}
             </AppText>
           </View>
         </View>
         <View style={s.steps}>
           <View style={s.line} />
-          {['Going to pickup', 'Picked up', 'On the way'].map((label, i) => (
+          {['Accepted', 'Picked up', 'On the way'].map((label, i) => {
+            const activeStep = claim.status === 'picked-up' ? 2 : claim.status === 'accepted' ? 0 : -1;
+            return (
             <View style={s.step} key={label}>
               <View style={s.dot}>
-                <AppText tone="inverse">
-                  {claim.status === 'picked-up'
-                    ? i === 2
-                      ? '●'
-                      : '✓'
-                    : i === 0
-                      ? '●'
-                      : '○'}
-                </AppText>
+                <AppText tone="inverse">{i < activeStep ? '✓' : i === activeStep ? '●' : '○'}</AppText>
               </View>
               <AppText role="caption">{label}</AppText>
             </View>
-          ))}
+            );
+          })}
         </View>
       </View>
       <Image
@@ -481,7 +491,15 @@ export function DeliveryScreen() {
       <View style={[s.between, s.eta]}>
         <Image source={require('./assets/ClockIcon.png')} style={s.icon} />
         <View style={{ flex: 1 }}>
-          <AppText tone="brand">Arrival time pending</AppText>
+          <AppText tone="brand">
+            {claim.status === 'claimed'
+              ? 'ETA available after a volunteer accepts'
+              : etaAt !== undefined
+                ? now >= etaAt
+                  ? 'Scheduled arrival time reached'
+                  : 'Estimated arrival in ' + Math.ceil((etaAt - now) / 60_000) + ' min'
+                : 'Estimated arrival in ' + getPreviewMeal(claim.mealId).minutes + ' min'}
+          </AppText>
         </View>
       </View>
       <Pressable
@@ -506,6 +524,7 @@ export function DeliveryScreen() {
           onPress={() => setQr(false)}
           style={s.qrOnly}
         >
+          <ScreenBackdrop lightSurface />
           <HandoverQr code={handoverCode(claim, 'delivery')} size={246} />
         </Pressable>
       </Modal>

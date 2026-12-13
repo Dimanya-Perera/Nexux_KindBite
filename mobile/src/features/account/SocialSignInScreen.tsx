@@ -1,3 +1,4 @@
+import { ScreenBackdrop } from '@/ui/ScreenBackdrop';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
@@ -187,14 +188,12 @@ export function SocialSignInScreen() {
     onFocus: () => setFocused(key),
     onBlur: () => setFocused(current => (current === key ? null : current)),
   });
-  const focusRing = (key: string) => (
-    Platform.OS === 'web' && focused === key ? styles.webFocused : undefined
-  );
 
   const ready = selected !== null && accounts[selected] !== undefined;
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <ScreenBackdrop lightSurface />
       <StatusBar style="dark" />
       <ScrollView
         style={styles.scroll}
@@ -395,12 +394,10 @@ export function SocialSignInScreen() {
             setCustomEmail('');
             setSelected(null);
           }}
-          {...focusProps('another')}
           style={({ pressed }) => [
             styles.another,
             { marginTop: DESIGN.linkTop * scale },
             Platform.OS === 'web' && styles.webTarget,
-            focusRing('another'),
             pressed && styles.pressed,
           ]}
         >
@@ -442,6 +439,7 @@ export function SocialSignInScreen() {
                 borderColor:
                   focused === 'custom-email' ? colors.button : colors.outline,
               },
+              Platform.OS === 'web' && styles.webInputNoRing,
             ]}
             value={customEmail}
           />
@@ -455,7 +453,6 @@ export function SocialSignInScreen() {
           accessibilityState={{ disabled: !ready }}
           disabled={!ready}
           onPress={continueToApp}
-          {...focusProps('continue')}
           style={({ pressed }) => [
             styles.button,
             {
@@ -466,7 +463,6 @@ export function SocialSignInScreen() {
             },
             Platform.OS === 'web' && styles.webTarget,
             ready && styles.buttonReady,
-            focusRing('continue'),
             pressed && ready && styles.pressed,
           ]}
         >
@@ -581,10 +577,8 @@ const styles = StyleSheet.create({
   },
   webTarget: { cursor: 'pointer' },
   pressed: { opacity: 0.7 },
-  webFocused: {
+  webInputNoRing: {
     outlineStyle: 'solid',
-    outlineWidth: 2,
-    outlineColor: colors.button,
-    outlineOffset: 2,
+    outlineWidth: 0,
   },
 });

@@ -1,3 +1,4 @@
+import { ScreenBackdrop } from '@/ui/ScreenBackdrop';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as DocumentPicker from 'expo-document-picker';
@@ -104,13 +105,12 @@ export function VolunteerDetailsScreen() {
     onFocus: () => setFocused(key),
     onBlur: () => setFocused(current => (current === key ? null : current)),
   });
-  const focusRing = (key: string) =>
-    Platform.OS === 'web' && focused === key ? authWeb.focusRing : undefined;
 
   if (account?.role !== 'volunteer') return null;
 
   return (
     <View style={styles.screen}>
+      <ScreenBackdrop lightSurface />
       <StatusBar style="dark" />
       <ScrollView
         style={styles.scroll}
@@ -362,11 +362,8 @@ export function VolunteerDetailsScreen() {
               marginTop: 44 * scale,
             },
             Platform.OS === 'web' && authWeb.target,
-            Platform.OS === 'web' && focused === 'continue' && authWeb.focusRing,
             pressed && canContinue && styles.pressed,
           ]}
-          onFocus={() => setFocused('continue')}
-          onBlur={() => setFocused(current => (current === 'continue' ? null : current))}
         >
           <Text
             maxFontSizeMultiplier={1.3}
@@ -459,13 +456,11 @@ export function VolunteerSafetyScreen() {
     else setBackName(asset.name);
   };
 
-  const focusRing = (key: string) =>
-    Platform.OS === 'web' && focused === key ? authWeb.focusRing : undefined;
-
   if (account?.role !== 'volunteer') return null;
 
   return (
     <View style={styles.screen}>
+      <ScreenBackdrop lightSurface />
       <StatusBar style="dark" />
       <ScrollView
         style={styles.scroll}
@@ -653,15 +648,12 @@ export function VolunteerSafetyScreen() {
           accessibilityState={{ disabled: !canComplete }}
           disabled={!canComplete}
           onPress={complete}
-          onFocus={() => setFocused('complete')}
-          onBlur={() => setFocused(current => (current === 'complete' ? null : current))}
           style={({ pressed }) => [
             styles.continueButton,
             {
               backgroundColor: canComplete ? colors.brand : colors.buttonDisabled,
               marginTop: 34 * scale,
             },
-            Platform.OS === 'web' && focused === 'complete' && authWeb.focusRing,
             pressed && canComplete && styles.pressed,
           ]}
         >

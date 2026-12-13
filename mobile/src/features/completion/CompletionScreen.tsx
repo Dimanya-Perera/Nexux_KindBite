@@ -5,19 +5,18 @@ import {
   Image,
   Modal,
   Pressable,
-  ScrollView,
-  StyleSheet,
   TextInput,
   View,
 } from 'react-native';
+import { BackdropScrollView } from '@/ui/ScreenBackdrop';
 import { AppText, Button } from '@/ui';
 import { themedStyles, useTheme } from '@/ui/ThemeProvider';
 import { fontKey } from '@/ui/theme';
 import { missions, missionRunKey } from '../volunteer/missions';
 import { isRole, type Role } from '@/shared/roles';
 
-import { useRecipientSession } from '@/shared/recipientSession';
-import { creditHandoverReward, handoverReward } from '@/shared/wallet';
+import { sendOrderGift, useRecipientSession } from '@/shared/recipientSession';
+import { creditHandoverReward, giftAmounts, handoverReward, useWallet, type GiftRole } from '@/shared/wallet';
 
 const heroes = {
   recipient: require('./assets/HappyPuppyWithHeart.png'),
@@ -115,7 +114,8 @@ export function CompletionScreen() {
     quantity?: string;
     type?: string;
   }>();
-  if (donation) {
+  const { claim, ready, error } = useRecipientSession();
+  if (role === 'donor' && donation === 'confirmed' && name && quantity) {
     return (
       <DonationSuccess
         name={Array.isArray(name) ? name[0] : name}
@@ -124,7 +124,6 @@ export function CompletionScreen() {
       />
     );
   }
-  const { claim, ready, error } = useRecipientSession();
   if (role === 'volunteer' && order && missions.some(mission => mission.id === order))
     return <MissionReceipt key={order} order={order} />;
   if (!ready) return <AppText>{error || 'Loading order…'}</AppText>;
@@ -136,7 +135,7 @@ export function CompletionScreen() {
     (role === 'volunteer' && claim.method !== 'delivery')
   )
     return <Redirect href="/home" />;
-  return <Receipt key={claim.id + role} role={role} order={claim.id} rewardEligible />;
+  return <Receipt key={claim.id + role} role={role} order={claim.id} rewardEligible delivery={claim.method === 'delivery'} />;
 }
 
 function DonationSuccess({
@@ -152,7 +151,7 @@ function DonationSuccess({
   const s = useStyles();
 
   return (
-    <ScrollView style={s.page} contentContainerStyle={s.donationContent}>
+    <BackdropScrollView style={s.page} contentContainerStyle={s.donationContent}>
       <View style={s.donationHero}>
         <View style={s.donationConfetti} accessible={false}>
           <View style={[s.confettiDot, s.confettiOne]} />
@@ -187,54 +186,20 @@ function DonationSuccess({
         </View>
         <View style={s.donationSummaryRow}>
           <View style={s.flex}>
-            <AppText role="secondaryBody" tone="brand">{name || 'Canned chickpeas'}</AppText>
+            <AppText role="secondaryBody" tone="brand">{name}</AppText>
             <AppText role="caption" tone="muted">{type === 'prepared' ? 'Prepared Food' : 'Packaged Food'}</AppText>
           </View>
           <View style={s.donationQuantity}>
             <AppText role="caption" tone="muted">Quantity donated</AppText>
-            <AppText role="secondaryBody" tone="brand">{quantity || '12 cans'}</AppText>
+            <AppText role="secondaryBody" tone="brand">{quantity}</AppText>
           </View>
         </View>
       </View>
 
-      <AppText role="subheading" tone="brand">Your Rewards</AppText>
-      <View style={s.rewardGrid}>
-        <View style={s.rewardCard}>
-          <Image source={require('./assets/GoldCoinImage.png')} style={s.rewardCoin} />
-          <AppText role="subheading" tone="brand">+20</AppText>
-          <AppText role="caption" tone="muted">KindBite Coins</AppText>
-        </View>
-        <View style={s.rewardCard}>
-          <Image source={heroes.volunteer} resizeMode="contain" style={s.rewardPet} />
-          <AppText role="subheading" tone="brand">+10</AppText>
-          <AppText role="caption" tone="muted">Pet XP</AppText>
-        </View>
-        <View style={s.rewardCard}>
-          <Image source={require('./assets/GoldCoinImage.png')} style={s.rewardCoin} />
-          <AppText role="subheading" tone="brand">+5</AppText>
-          <AppText role="caption" tone="muted">Bonus Coins</AppText>
-        </View>
-      </View>
-
-      <Button onPress={() => router.push('/profile')}>
-        Total Earned: 25 Coins + 10 Pet XP
-      </Button>
-
-      <View style={s.petProgressCard}>
-        <Image source={heroes.donor} resizeMode="contain" style={s.progressPet} />
-        <View style={s.flex}>
-          <AppText role="secondaryBody" tone="brand">Pengu is happy!</AppText>
-          <AppText role="caption" tone="muted">Happiness increased · +10 Pet XP</AppText>
-          <View style={s.progressTrack}>
-            <View style={s.progressFill} />
-          </View>
-          <AppText role="caption" tone="muted">370 / 500 XP</AppText>
-        </View>
-      </View>
-
+      <AppText tone="muted">Order rewards are available after the handover is confirmed.</AppText>
       <Button onPress={() => router.replace('/food-map')}>Back to Map</Button>
-      <Button variant="outlined" onPress={() => router.push('/profile')}>View My Rewards</Button>
-    </ScrollView>
+      <Button variant="outlined" onPress={() => router.replace('/surplus/history')}>View Donation History</Button>
+    </BackdropScrollView>
   );
 }
 
@@ -252,11 +217,69 @@ function MissionReceipt({ order }: { order: string }) {
   if (!confirmed) return <Redirect href="/home/volunteer" />;
   return <Receipt role="volunteer" order={order} />;
 }
-function Receipt({ role, order, rewardEligible = false }: { role: Role; order: string; rewardEligible?: boolean }) {
+function GiftPanel({ order, delivery }: { order: string; delivery: boolean }) {
+  const wallet = useWallet();
+  const [to, setTo] = useState<GiftRole>('donor');
+  const [coins, setCoins] = useState<number>(giftAmounts[0]);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+  const gifts = wallet.coinGifts?.filter((gift) => gift.orderId === order) ?? [];
+  const sent = gifts.some((gift) => gift.to === to);
+  return (
+    <Panel>
+      <AppText role="sectionHeading">Send a coin gift</AppText>
+      <AppText tone="muted">{wallet.ready ? wallet.coins.toLocaleString() + ' Kindness Coins available' : 'Loading coin balance…'}</AppText>
+      {gifts.map((gift) => (
+        <AppText key={gift.to} accessibilityLiveRegion="polite">
+          Sent {gift.coins} coins to the {gift.to}.
+        </AppText>
+      ))}
+      {delivery && (['donor', 'volunteer'] as const).map((role) => (
+        <Button
+          key={role}
+          variant={to === role ? 'mintToggle' : 'outlined'}
+          disabled={sending}
+          onPress={() => { setTo(role); setError(''); }}
+        >
+          {role === 'donor' ? 'Gift to donor' : 'Gift to volunteer'}
+        </Button>
+      ))}
+      {!sent && giftAmounts.map((amount) => (
+        <Button key={amount} variant={coins === amount ? 'mintToggle' : 'outlined'}
+          disabled={sending} onPress={() => { setCoins(amount); setError(''); }}>
+          {amount + ' coins'}
+        </Button>
+      ))}
+      {!sent && (
+        <Button
+          disabled={!wallet.ready || sending}
+          onPress={async () => {
+            setSending(true);
+            setError('');
+            try {
+              await sendOrderGift(order, to, coins);
+            } catch (cause) {
+              setError(cause instanceof Error ? cause.message : 'Could not send the coin gift.');
+            } finally {
+              setSending(false);
+            }
+          }}
+        >{'Send ' + coins + ' coins to the ' + to}</Button>
+      )}
+      {error || wallet.error ? <AppText tone="danger" accessibilityLiveRegion="polite">{error || wallet.error}</AppText> : null}
+    </Panel>
+  );
+}
+
+function Receipt({ role, order, rewardEligible = false, delivery = false }: {
+  role: Role; order: string; rewardEligible?: boolean; delivery?: boolean;
+}) {
   const router = useRouter(),
     s = useStyles(),
     { colors } = useTheme(),
     recipient = role === 'recipient';
+  const { coinGifts } = useWallet();
+  const receivedGift = coinGifts?.find((gift) => gift.orderId === order && gift.to === role);
   const [credited, setCredited] = useState(false);
   const [rewardError, setRewardError] = useState(false);
   const [rewardAttempt, setRewardAttempt] = useState(0);
@@ -352,7 +375,7 @@ function Receipt({ role, order, rewardEligible = false }: { role: Role; order: s
     />
   );
   return (
-    <ScrollView style={s.page} contentContainerStyle={s.content}>
+    <BackdropScrollView style={s.page} contentContainerStyle={s.content}>
       <View style={s.between}>
         <View style={s.status}>
           <Image
@@ -412,6 +435,7 @@ function Receipt({ role, order, rewardEligible = false }: { role: Role; order: s
           </Button>
         )}
       </Panel>
+      {recipient && rewardEligible && <GiftPanel order={order} delivery={delivery} />}
       {recipient ? (
         <Panel>
           <AppText role="sectionHeading">Send a little appreciation</AppText>
@@ -507,6 +531,11 @@ function Receipt({ role, order, rewardEligible = false }: { role: Role; order: s
                   {fromRecipient.message ?? 'No thank-you message yet.'}
                 </AppText>
               </View>
+              {receivedGift && (
+                <AppText role="subheading" tone="brand">
+                  +{receivedGift.coins} Kindness Coins gifted by your recipient
+                </AppText>
+              )}
               {role === 'donor' &&
                 !privateRecipient &&
                 fromRecipient.review && (
@@ -588,7 +617,7 @@ function Receipt({ role, order, rewardEligible = false }: { role: Role; order: s
           </View>
         </View>
       </Modal>
-    </ScrollView>
+    </BackdropScrollView>
   );
 }
 const useStyles = themedStyles(
@@ -623,25 +652,6 @@ const useStyles = themedStyles(
       },
       donationSummaryRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
       donationQuantity: { alignItems: 'flex-end' },
-      rewardGrid: { flexDirection: 'row', gap: 10 },
-      rewardCard: {
-        flex: 1, height: 112, borderWidth: 1, borderColor: c.cardBorder,
-        borderRadius: 14, backgroundColor: c.cream,
-        alignItems: 'center', justifyContent: 'center', gap: 2,
-      },
-      rewardCoin: { width: 38, height: 38, marginBottom: 2 },
-      rewardPet: { width: 42, height: 42, marginBottom: 2 },
-      petProgressCard: {
-        flexDirection: 'row', alignItems: 'center', gap: 12,
-        borderWidth: 1, borderColor: c.cardBorder, borderRadius: 16,
-        backgroundColor: c.cream, padding: 12,
-      },
-      progressPet: { width: 82, height: 82 },
-      progressTrack: {
-        height: 8, borderRadius: 4, backgroundColor: c.chromeBorder,
-        marginTop: 6, overflow: 'hidden',
-      },
-      progressFill: { width: '74%', height: '100%', backgroundColor: c.vibrant },
       between: {
         flexDirection: 'row',
         alignItems: 'center',
