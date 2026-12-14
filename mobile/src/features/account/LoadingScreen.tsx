@@ -13,13 +13,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fontKey, palette } from '@/ui/theme';
+import { LoadingLogo } from './LoadingLogo';
 
-const logo = require('./assets/loading-logo.png');
-
-// Timing is transcribed from design/Screens/01 - Loading.mp4 (30 fps, 3.53 s).
-const LOGO_FADE_MS = 430;
-const LOGO_GROW_MS = 450;
-const LOGO_SETTLE_MS = 150;
+// Keep the reference copy/progress timing and 3.53 s handoff. LoadingLogo uses
+// the requested Remotion entrance, which settles at 1.95 s before this handoff.
 const WORDMARK_START_MS = 410;
 const WORDMARK_FADE_MS = 340;
 const WORDMARK_RISE_MS = 370;
@@ -79,8 +76,6 @@ export function LoadingScreen() {
 
   const [reduceMotion, setReduceMotion] = useState<boolean | null>(null);
 
-  const logoOpacity = useRef(new Animated.Value(0)).current;
-  const logoScale = useRef(new Animated.Value(0.6)).current;
   const wordmarkOpacity = useRef(new Animated.Value(0)).current;
   const wordmarkRise = useRef(new Animated.Value(19 * scale)).current;
   const taglineOpacity = useRef(new Animated.Value(0)).current;
@@ -97,8 +92,6 @@ export function LoadingScreen() {
 
   const goLanguage = useCallback(() => router.replace('/language'), [router]);
   const jumpToEnd = useCallback(() => {
-    logoOpacity.setValue(1);
-    logoScale.setValue(1);
     wordmarkOpacity.setValue(1);
     wordmarkRise.setValue(0);
     taglineOpacity.setValue(1);
@@ -106,7 +99,7 @@ export function LoadingScreen() {
     loaderOpacity.setValue(1);
     dotScale.setValue(1);
     progress.setValue(1);
-  }, [dotScale, loaderOpacity, logoOpacity, logoScale, progress, taglineOpacity, taglineRise, wordmarkOpacity, wordmarkRise]);
+  }, [dotScale, loaderOpacity, progress, taglineOpacity, taglineRise, wordmarkOpacity, wordmarkRise]);
 
   useEffect(() => {
     let active = true;
@@ -130,19 +123,6 @@ export function LoadingScreen() {
     }
 
     const animation = Animated.parallel([
-      Animated.parallel([
-        Animated.timing(logoOpacity, {
-          toValue: 1, duration: LOGO_FADE_MS, easing: Easing.out(Easing.sin), useNativeDriver: USE_NATIVE_DRIVER,
-        }),
-        Animated.sequence([
-          Animated.timing(logoScale, {
-            toValue: 1.06, duration: LOGO_GROW_MS, easing: Easing.out(Easing.quad), useNativeDriver: USE_NATIVE_DRIVER,
-          }),
-          Animated.timing(logoScale, {
-            toValue: 1, duration: LOGO_SETTLE_MS, easing: Easing.inOut(Easing.quad), useNativeDriver: USE_NATIVE_DRIVER,
-          }),
-        ]),
-      ]),
       Animated.sequence([
         Animated.delay(WORDMARK_START_MS),
         Animated.parallel([
@@ -191,7 +171,7 @@ export function LoadingScreen() {
       animation.stop();
     };
   }, [
-    dotScale, goLanguage, jumpToEnd, loaderOpacity, logoOpacity, logoScale, progress,
+    dotScale, goLanguage, jumpToEnd, loaderOpacity, progress,
     reduceMotion, taglineOpacity, taglineRise, wordmarkOpacity, wordmarkRise,
   ]);
 
@@ -200,16 +180,11 @@ export function LoadingScreen() {
       <ScreenBackdrop lightSurface />
       <StatusBar style="dark" />
       <View style={[styles.content, { transform: [{ translateY: DESIGN.contentOffsetY * scale }] }]} pointerEvents="none">
-        <Animated.Image
-          source={logo}
-          accessible={false}
-          style={{
-            left: DESIGN.logoOffsetX * scale,
-            width: DESIGN.logoWidth * scale,
-            height: DESIGN.logoHeight * scale,
-            opacity: logoOpacity,
-            transform: [{ scale: logoScale }],
-          }}
+        <LoadingLogo
+          width={DESIGN.logoWidth * scale}
+          height={DESIGN.logoHeight * scale}
+          offsetX={DESIGN.logoOffsetX * scale}
+          reduceMotion={reduceMotion}
         />
         <Animated.Text
           allowFontScaling={false}
