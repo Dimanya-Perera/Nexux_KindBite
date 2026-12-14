@@ -2,25 +2,20 @@ import { uuid } from 'expo';
 import * as Picker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Image, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { BackButton } from '@/ui/BackButton';
 import { AppText, Button, Field, Screen } from '@/ui';
 import { themedStyles, useTheme } from '@/ui/ThemeProvider';
 import { publishDonation } from './donations';
+import { ExpiryDateSelector, formatExpiryDate } from './ExpiryDateSelector';
 
 const voiceSamples = {
-  prepared: { name: 'Rice and vegetable curry', quantity: '15 portions', text: 'Fifteen portions of rice and vegetable curry.' },
+  prepared: { name: 'Rice and vegetable curry', quantity: '15', text: 'Fifteen portions of rice and vegetable curry.' },
   packaged: { name: 'Canned chickpeas', quantity: '12 cans', text: 'Twelve unopened cans of chickpeas.' },
 };
 
-function validExpiry(value: string) {
-  const match = /^(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)(?:\s+(\d{4}))?$/i.exec(value.trim());
-  if (!match) return false;
-  const month = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].indexOf(match[2].toLowerCase());
-  const day = Number(match[1]);
-  return day > 0 && day <= new Date(Number(match[3] ?? new Date().getFullYear()), month + 1, 0).getDate();
-}
+const wholeNumber = /^[0-9]*$/;
+type Step = 'photo' | 'checking' | 'pass' | 'fail' | 'details';
 
 function createListingId() {
   if (Platform.OS !== 'web' || typeof globalThis.crypto?.randomUUID === 'function') return uuid.v4();
@@ -35,16 +30,19 @@ export function SurplusFormScreen({ type }: { type: 'packaged' | 'prepared' }) {
   const prepared = type === 'prepared';
   const [photoUri, setPhotoUri] = useState<string>();
   const [name, setName] = useState('');
-  const [quantity, setQuantity] = useState('');
+  const [quantity, setQuantity] = useState(prepared ? '1' : '');
   const [location, setLocation] = useState('');
-  const [expiryOrPreparation, setExpiryOrPreparation] = useState('');
+  const [preparationTime, setPreparationTime] = useState('');
+  const [expiryDate, setExpiryDate] = useState<Date>();
   const [description, setDescription] = useState('');
   const [storageNotes, setStorageNotes] = useState('');
-  const [goodFor, setGoodFor] = useState('3 hours');
+  const [goodFor, setGoodFor] = useState('3');
+  const [goodForUnit, setGoodForUnit] = useState<'hours' | 'minutes'>('hours');
   const [voicePreview, setVoicePreview] = useState<string>();
   const [listening, setListening] = useState(false);
   const voiceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const [quality, setQuality] = useState<'checking' | 'pass' | 'fail'>();
+  const [step, setStep] = useState<Step>('photo');
+  const [pickingPhoto, setPickingPhoto] = useState(false);
   const [showValidation, setShowValidation] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -52,14 +50,17 @@ export function SurplusFormScreen({ type }: { type: 'packaged' | 'prepared' }) {
   const listingId = useRef<string | undefined>(undefined);
   const sample = voiceSamples[type];
   const timeValid = prepared
-    ? /^(?:(?:[01]?\d|2[0-3]):[0-5]\d|(?:0?[1-9]|1[0-2]):[0-5]\d\s*[ap]m)$/i.test(expiryOrPreparation.trim())
-    : validExpiry(expiryOrPreparation);
+    ? /^(?:(?:[01]?\d|2[0-3]):[0-5]\d|(?:0?[1-9]|1[0-2]):[0-5]\d\s*[ap]m)$/i.test(preparationTime.trim())
+    : !!expiryDate;
   const count = Number(/^(\d+(?:\.\d+)?)(?:\s+\S.*)?$/.exec(quantity.trim())?.[1]);
-  const quantityValid = Number.isFinite(count) && count > 0 && (!prepared || Number.isInteger(count));
-  const windowValid = !prepared || /^[1-9]\d*\s*(?:mins?|minutes?|hrs?|hours?)$/i.test(goodFor.trim());
+  const quantityValid = count > 0 && (prepared ? wholeNumber.test(quantity) && Number.isSafeInteger(count) : Number.isFinite(count));
+  const windowValid = !prepared || (wholeNumber.test(goodFor) && Number.isSafeInteger(Number(goodFor)) && Number(goodFor) > 0);
+  const title = prepared ? 'Prepared Food' : 'Packaged Food';
   useEffect(() => () => clearTimeout(voiceTimer.current), []);
 
   async function choosePhoto() {
+    if (pickingPhoto) return;
+    setPickingPhoto(true);
     try {
       const result = await Picker.launchImageLibraryAsync({
         mediaTypes: ['images'],
@@ -72,14 +73,17 @@ export function SurplusFormScreen({ type }: { type: 'packaged' | 'prepared' }) {
         const asset = result.assets[0];
         const photo = asset.base64 ? 'data:image/jpeg;base64,' + asset.base64 : asset.uri;
         if (!photo.startsWith('data:') || photo.length > 600_000) {
-          setError('Choose a smaller photo or continue without one.');
+          setError('Choose a smaller photo to run the verification.');
           return;
         }
         setPhotoUri(photo);
         setError('');
+        setStep('checking');
       }
     } catch {
       setError('Could not open your photos. Please try again.');
+    } finally {
+      setPickingPhoto(false);
     }
   }
 
@@ -95,18 +99,17 @@ export function SurplusFormScreen({ type }: { type: 'packaged' | 'prepared' }) {
     }, 1400);
   }
 
-  function checkListing() {
+  async function confirmListing() {
+    if (step !== 'details' || !photoUri || savingRef.current) return;
     setShowValidation(true);
     if (!name.trim() || !location.trim() || !timeValid || !quantityValid || !windowValid) {
       setError('Check the highlighted fields above to continue.');
       return;
     }
-    setError('');
-    setQuality('checking');
-  }
-
-  async function confirmListing() {
-    if (savingRef.current) return;
+    const savedQuantity = prepared ? count + (count === 1 ? ' portion' : ' portions') : quantity.trim();
+    const duration = Number(goodFor);
+    const durationUnit = duration === 1 ? goodForUnit.slice(0, -1) : goodForUnit;
+    const until = prepared ? `Good for ${duration} ${durationUnit}` : expiryDate ? formatExpiryDate(expiryDate) : '';
     savingRef.current = true;
     setSaving(true);
     setError('');
@@ -115,43 +118,73 @@ export function SurplusFormScreen({ type }: { type: 'packaged' | 'prepared' }) {
       await publishDonation({
         id: listingId.current,
         name: name.trim(),
-        quantity: quantity.trim(),
+        quantity: savedQuantity,
         kind: prepared ? 'Prepared meals' : 'Packaged food',
         location: location.trim(),
-        until: prepared ? `Good for ${goodFor.trim()}` : expiryOrPreparation.trim(),
-        preparedAt: prepared ? expiryOrPreparation.trim() : undefined,
+        until,
+        preparedAt: prepared ? preparationTime.trim() : undefined,
         description: description.trim() || undefined,
         storageNotes: storageNotes.trim() || undefined,
         photo: photoUri,
         date: new Date().toLocaleDateString(),
       });
     } catch {
-      setError(photoUri ? 'Could not save the listing. Try again or edit it to remove the photo.' : 'Could not save the listing. Try again.');
+      setError('Could not save the listing. Try again or choose a smaller photo.');
       return;
     } finally {
       savingRef.current = false;
       setSaving(false);
     }
-    setQuality(undefined);
     router.replace({
       pathname: '/completion',
-      params: { role: 'donor', donation: 'confirmed', name: name.trim(), quantity: quantity.trim(), type },
+      params: { role: 'donor', donation: 'confirmed', name: name.trim(), quantity: savedQuantity, type },
     });
   }
 
   const required = (value: string) => showValidation && !value.trim() ? 'Required' : undefined;
 
+  if (step === 'checking' || step === 'pass' || step === 'fail') {
+    const result = step === 'pass' ? 'Check passed' : step === 'fail' ? 'Check failed' : 'Checking food photo…';
+    return (
+      <Screen key={step}>
+        <BackButton label="Back to photo" onPress={() => { setError(''); setStep('photo'); }} />
+        <AppText role="pageHeading" tone="brand" accessibilityRole="header">AI quality check</AppText>
+        {photoUri && <Image source={{ uri: photoUri }} resizeMode="contain" style={s.verificationPhoto} accessibilityLabel="Food photo under review" />}
+        <View style={s.aiCard}>
+          {step === 'checking' && <ActivityIndicator color={colors.primaryText} />}
+          <AppText role="subheading" tone={step === 'fail' ? 'danger' : 'brand'} accessibilityLiveRegion="polite">{result}</AppText>
+          <AppText role="secondaryBody" tone="muted">
+            {step === 'pass' ? 'You can now enter and review the listing details.'
+              : step === 'fail' ? 'Choose a clearer photo of the food or its label and try again.'
+                : 'Choose a simulated result for this photo.'}
+          </AppText>
+        </View>
+        <AppText role="caption" tone="muted">This is a simulated photo check. Review the food details before publishing.</AppText>
+        {step === 'checking' && (
+          <>
+            <Button variant="outlined" onPress={() => setStep('pass')}>Simulate pass</Button>
+            <Button variant="outlined" onPress={() => setStep('fail')}>Simulate fail</Button>
+          </>
+        )}
+        {step === 'pass' && <Button onPress={() => setStep('details')}>Enter listing details</Button>}
+        {step === 'fail' && <Button disabled={pickingPhoto} onPress={choosePhoto}>Choose another photo</Button>}
+        {!!error && <AppText role="secondaryBody" tone="danger" accessibilityLiveRegion="polite">{error}</AppText>}
+      </Screen>
+    );
+  }
+
   return (
-    <Screen>
-      <BackButton onPress={() => router.canGoBack() ? router.back() : router.replace('/surplus')} />
+    <Screen key={step}>
+      <BackButton onPress={() => {
+        if (saving) return;
+        setError('');
+        if (step === 'details') setStep('photo');
+        else if (router.canGoBack()) router.back();
+        else router.replace('/surplus');
+      }} />
       <AppText role="pageHeading" tone="brand" accessibilityRole="header">
-        {prepared ? 'Prepared Food' : 'Packaged Food'}
+        {title}
       </AppText>
-      <AppText tone="muted">
-        {prepared ? 'Add the meal details and a clear photo.' : 'List packaged food'}
-      </AppText>
-      {!prepared && <AppText role="subheading">List packaged food</AppText>}
-      {prepared && <AppText role="subheading">List prepared food</AppText>}
 
       <View style={s.uploadRow}>
         <View style={s.uploadLabel}>
@@ -167,60 +200,72 @@ export function SurplusFormScreen({ type }: { type: 'packaged' | 'prepared' }) {
         </View>
         {photoUri ? (
           <View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Change food photo" onPress={choosePhoto}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Change food photo" disabled={pickingPhoto || saving} onPress={choosePhoto}>
               <Image source={{ uri: photoUri }} resizeMode="cover" style={s.photoThumb} accessibilityLabel="Selected food photo" />
             </Pressable>
-            <Button variant="ghost" onPress={() => setPhotoUri(undefined)}>Remove photo</Button>
           </View>
         ) : (
-          <Button variant="outlined" onPress={choosePhoto}>Upload</Button>
+          <Button variant="outlined" disabled={pickingPhoto} onPress={choosePhoto}>Upload photo</Button>
         )}
       </View>
+      {step === 'photo' && photoUri && <Button onPress={() => { setError(''); setStep('checking'); }}>Verify photo</Button>}
 
-      <AppText role="subheading">Food details</AppText>
-      <View style={s.row}>
-        <View style={s.fieldHalf}>
-          <Field
-            label="Food name"
-            error={required(name)}
-            value={name}
-            onChangeText={setName}
-            placeholder={prepared ? 'Rice & veggie curry' : 'Canned chickpeas'}
-          />
-        </View>
-        <View style={s.fieldHalf}>
-          <Field
-            label={prepared ? 'Number of portions' : 'Quantity (e.g. cans or packs)'}
-            error={showValidation && !quantityValid
-              ? prepared ? 'Enter a whole number of portions greater than zero.' : 'Enter a positive quantity, such as 12 cans or 1.5 kg.'
-              : undefined}
-            value={quantity}
-            onChangeText={setQuantity}
-            placeholder={prepared ? '15 portions' : '12 cans'}
-          />
-        </View>
-      </View>
-      <View style={s.row}>
-        {prepared ? (
-          <>
+      {step === 'details' && (
+        <>
+          <AppText role="subheading">Food details</AppText>
+          <View style={s.row}>
             <View style={s.fieldHalf}>
-              <Field label="Preparation time" error={showValidation && !timeValid ? 'Use a time such as 8:30 PM or 20:30.' : undefined} value={expiryOrPreparation} onChangeText={setExpiryOrPreparation} placeholder="8:30 PM" />
+              <Field
+                label="Food name"
+                error={required(name)}
+                value={name}
+                onChangeText={setName}
+                placeholder={prepared ? 'Rice & veggie curry' : 'Canned chickpeas'}
+              />
             </View>
-            <View style={s.fieldHalf}>
-              <Field label="Good for" error={showValidation && !windowValid ? 'Use a duration such as 3 hours or 30 minutes.' : undefined} value={goodFor} onChangeText={setGoodFor} placeholder="3 hours" />
-            </View>
-          </>
-        ) : (
-          <>
-            <View style={s.fieldHalf}>
-              <Field label="Expiry date" error={showValidation && !timeValid ? 'Use a calendar date such as 15 Mar 2027.' : undefined} value={expiryOrPreparation} onChangeText={setExpiryOrPreparation} placeholder="15 Mar 2027" />
-            </View>
-            <View style={s.fieldHalf}>
+            {!prepared && <View style={s.fieldHalf}>
+              <Field
+                label="Quantity (e.g. cans or packs)"
+                error={showValidation && !quantityValid ? 'Enter a positive quantity, such as 12 cans or 1.5 kg.' : undefined}
+                value={quantity}
+                onChangeText={setQuantity}
+                placeholder="12 cans"
+              />
+            </View>}
+          </View>
+          {prepared ? (
+            <>
+              <View style={s.stepper}>
+                <View style={s.fieldHalf}>
+                  <Field label="Number of portions" inputMode="numeric" keyboardType="number-pad" maxLength={16}
+                    value={quantity} onChangeText={(value) => { if (wholeNumber.test(value)) setQuantity(value); }}
+                    error={showValidation && !quantityValid ? 'Enter a positive whole number.' : undefined} />
+                </View>
+                <Button variant="outlined" accessibilityLabel="Decrease portions" disabled={!(count > 1)}
+                  onPress={() => setQuantity(String(count - 1))}>−</Button>
+                <Button variant="outlined" accessibilityLabel="Increase portions" disabled={count >= Number.MAX_SAFE_INTEGER}
+                  onPress={() => setQuantity(String((Number.isSafeInteger(count) ? count : 0) + 1))}>+</Button>
+              </View>
+              <Field label="Preparation time" error={showValidation && !timeValid ? 'Use a time such as 8:30 PM or 20:30.' : undefined}
+                value={preparationTime} onChangeText={setPreparationTime} placeholder="8:30 PM" />
+              <Field label="Good for" inputMode="numeric" keyboardType="number-pad" maxLength={16}
+                error={showValidation && !windowValid ? 'Enter a positive whole number.' : undefined}
+                value={goodFor} onChangeText={(value) => { if (wholeNumber.test(value)) setGoodFor(value); }} />
+              <View style={s.row} accessibilityRole="radiogroup" accessibilityLabel="Duration unit">
+                {(['hours', 'minutes'] as const).map(unit => (
+                  <Pressable key={unit} accessibilityRole="radio" accessibilityState={{ checked: goodForUnit === unit }}
+                    accessibilityLabel={unit} onPress={() => setGoodForUnit(unit)} style={[s.unit, goodForUnit === unit && s.selectedUnit]}>
+                    <AppText role="secondaryBody">{unit === 'hours' ? 'Hours' : 'Minutes'}</AppText>
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          ) : (
+            <>
+              <ExpiryDateSelector value={expiryDate} onChange={setExpiryDate} error={showValidation && !expiryDate ? 'Select an expiry date.' : undefined} />
               <Field label="Food description" value={description} onChangeText={setDescription} placeholder="Unopened 400 g cans." />
-            </View>
-          </>
-        )}
-      </View>
+        </>
+      )}
       {prepared ? (
         <View style={s.row}>
           <View style={s.fieldHalf}>
@@ -264,45 +309,21 @@ export function SurplusFormScreen({ type }: { type: 'packaged' | 'prepared' }) {
         <Button variant="outlined" disabled={!voicePreview.trim()} onPress={() => {
           if (voicePreview === sample.text) {
             setName(current => current || sample.name);
-            setQuantity(current => current || sample.quantity);
+            setQuantity(current => (!current || (prepared && current === '1')) ? sample.quantity : current);
           }
           setDescription(voicePreview.trim());
         }}>Use voice details</Button>
       </View> : null}
+        </>
+      )}
 
       {error ? <AppText role="secondaryBody" tone="danger" accessibilityLiveRegion="polite">{error}</AppText> : null}
       <View style={s.actions}>
         <Button disabled={saving} variant="softNeutral" onPress={() => router.replace('/surplus')}>Discard</Button>
       </View>
-      <Button disabled={saving || listening} onPress={checkListing}>Review and save listing</Button>
-      <Modal visible={quality !== undefined} animationType="slide" onRequestClose={() => { if (!saving) setQuality(undefined); }}>
-        <SafeAreaView style={s.modal}>
-          <Screen>
-            <BackButton label="Back to listing" onPress={() => { if (!saving) setQuality(undefined); }} />
-            <AppText role="pageHeading" tone="brand" accessibilityRole="header">AI quality check</AppText>
-            <AppText role="secondaryBody" tone="muted">This check is simulated and advisory. Review the listing before sharing it.</AppText>
-            <View style={s.aiCard}>
-              {quality === 'checking' && <ActivityIndicator color={colors.primaryText} />}
-              <AppText role="subheading" tone={quality === 'fail' ? 'danger' : 'brand'} accessibilityLiveRegion="polite">
-                {quality === 'pass' ? 'Check passed' : quality === 'fail' ? 'Check could not verify the listing' : 'Checking food quality…'}
-              </AppText>
-              <AppText role="secondaryBody" tone="muted">{name} · {quantity}</AppText>
-              {quality === 'fail' && <AppText role="secondaryBody">Review the photo, food details and pickup window before confirming.</AppText>}
-            </View>
-            {quality === 'checking' ? <>
-              <Button variant="outlined" onPress={() => setQuality('pass')}>Simulate pass</Button>
-              <Button variant="outlined" onPress={() => setQuality('fail')}>Simulate fail</Button>
-            </> : <>
-              {!!error && <AppText tone="danger" accessibilityLiveRegion="polite">{error}</AppText>}
-              <Button disabled={saving} onPress={confirmListing}>
-                {saving ? 'Saving…' : quality === 'fail' ? 'Save after manual review' : 'Save listing'}
-              </Button>
-              <Button variant="outlined" disabled={saving} onPress={() => setQuality(undefined)}>Edit listing</Button>
-              <Button variant="softNeutral" disabled={saving} onPress={() => { setQuality(undefined); router.replace('/surplus'); }}>Discard listing</Button>
-            </>}
-          </Screen>
-        </SafeAreaView>
-      </Modal>
+      {step === 'details' && <Button disabled={saving || listening || pickingPhoto} onPress={confirmListing}>
+        {saving ? 'Saving…' : 'Save listing'}
+      </Button>}
     </Screen>
   );
 }
@@ -320,7 +341,11 @@ const useStyles = themedStyles(palette => StyleSheet.create({
   },
   uploadCopy: { flex: 1, gap: 2 },
   photoThumb: { width: 72, height: 72, borderRadius: 8 },
+  verificationPhoto: { width: '100%', height: 220, borderRadius: 12, backgroundColor: palette.softNeutral },
   row: { flexDirection: 'row', gap: 12 },
+  stepper: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  unit: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: palette.cardBorder, borderRadius: 12 },
+  selectedUnit: { backgroundColor: palette.mint, borderColor: palette.mintBorder },
   fieldHalf: { flex: 1 },
   voiceHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   transcript: { gap: 6 },
@@ -332,5 +357,4 @@ const useStyles = themedStyles(palette => StyleSheet.create({
     borderRadius: 12, backgroundColor: palette.cream, padding: 16, gap: 4,
   },
   actions: { flexDirection: 'row', gap: 12 },
-  modal: { flex: 1, backgroundColor: palette.surface },
 }));
