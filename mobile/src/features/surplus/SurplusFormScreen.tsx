@@ -225,7 +225,7 @@ export function SurplusFormScreen({ type }: { type: 'packaged' | 'prepared' }) {
             </View>
             {!prepared && <View style={s.fieldHalf}>
               <Field
-                label="Quantity (e.g. cans or packs)"
+                label="Quantity"
                 error={showValidation && !quantityValid ? 'Enter a positive quantity, such as 12 cans or 1.5 kg.' : undefined}
                 value={quantity}
                 onChangeText={setQuantity}
