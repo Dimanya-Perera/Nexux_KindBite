@@ -24,7 +24,7 @@ On the recipient’s delivery status screen, **Simulate successful delivery** op
 
 On recipient Home, **Explore Food** opens the searchable map. Use **Explore map** to see the places on the current map view and **More places** to browse the rest. Map locations and distances are illustrative.
 
-On donor Home, open **Add Surplus Food** and complete the manual fields or use **Record voice** for a sample transcript. **Review and save listing** opens the simulated quality check. Try **Simulate pass** or **Simulate fail**, then review and save the listing. Saved listings appear on the food map and in **Donation History**.
+On donor Home, open **Add Surplus Food**, choose the food type, and upload a photo. **Simulate fail** shows the retry screen. **Simulate pass → Enter listing details** unlocks the form and the optional **Record voice** preview. Choose an expiry date for packaged food, or set the portion count and select hours or minutes for prepared food. Saved listings appear on the food map and in **Donation History**.
 
 ## Repository guide
 
